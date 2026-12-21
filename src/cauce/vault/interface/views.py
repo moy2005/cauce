@@ -15,7 +15,11 @@ from cauce.shared.api import DomainError, NotFoundError
 from cauce.shared.interface.request_meta import client_ip
 from cauce.vault.application import credentials, rotation
 from cauce.vault.domain.credentials import CredentialInfo
-from cauce.vault.domain.errors import CredentialNameTakenError, InvalidCredentialError
+from cauce.vault.domain.errors import (
+    CredentialInUseError,
+    CredentialNameTakenError,
+    InvalidCredentialError,
+)
 from cauce.vault.domain.providers import PROVIDERS, Provider, get_provider
 from cauce.vault.interface import deps
 from cauce.workspaces.api import Access, Action, workspace_view
@@ -170,6 +174,9 @@ def delete_credential(request: HttpRequest, access: Access, credential_id: UUID)
         )
     except NotFoundError as missing:
         raise Http404 from missing
+    except CredentialInUseError as in_use:
+        messages.error(request, in_use.detail)
+        return _go(access)
     messages.success(request, "Borramos la credencial.")
     return _go(access)
 

@@ -17,6 +17,14 @@ class UnknownProviderError(DomainError):
     status = 422
 
 
+class CredentialInUseError(ConflictError):
+    code = "credential_in_use"
+    title = (
+        "La usan pasos de uno o más flujos (también versiones anteriores). Quítala de esos "
+        "pasos y publica, o borra esos flujos. Para cambiar su valor, reemplázala."
+    )
+
+
 class CredentialNameTakenError(ConflictError):
     code = "credential_name_taken"
     title = "Ya hay una credencial con ese nombre en este espacio."
