@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 2 cerradas (v0.1.0 y v0.2.0). Fase 3 (identidad, espacios y roles) terminada en local; se cierra con el CI en verde y la etiqueta v0.3.0.
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 3 cerradas (v0.1.0 a v0.3.0). Fase 4 (bóveda de credenciales) terminada en local; se cierra con el CI en verde y la etiqueta v0.4.0.
 
 **Contenido**
 
@@ -263,7 +263,7 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 |---|---|---|
 | `workspace` | id, name, slug, created_at | `slug` único |
 | `membership` | workspace_id, user_id, role | PK compuesta `(workspace_id, user_id)`; `role` en CHECK |
-| `credential` | id, workspace_id, name, provider, ciphertext `bytea`, key_id, fingerprint, created_by, rotated_at | único `(workspace_id, name)` |
+| `credential` | id, workspace_id, name, provider, ciphertext `bytea`, key_id, hint (últimos 4), created_by, created_at, replaced_at | único `(workspace_id, lower(name))`; `provider` y `key_id` en CHECK (ADR 0005) |
 | `workflow` | id, workspace_id, name, status (`draft`/`active`/`paused`/`archived`), current_version_id, max_concurrency, created_by | único `(workspace_id, name)` |
 | `workflow_version` | id, workflow_id, number, published_by, published_at, definition_hash | único `(workflow_id, number)`; **inmutable** (sin UPDATE, verificado con trigger SQL) |
 | `node` | version_id, key (slug), plugin, plugin_version, config `jsonb`, credential_id, on_error (`stop`/`continue`), retry_max, timeout_s, position_x, position_y | PK compuesta `(version_id, key)` |
@@ -555,7 +555,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 3. Identidad y espacios.** Registro, sesión, Argon2, 2FA TOTP, espacios, invitaciones, roles, política `can()`, bitácora, tokens de API. *Hecho:* matriz rol × acción probada; pruebas de IDOR en verde. Quedan para después, porque necesitan correo confiable en producción (ADR 0010, fase 11): recuperar la contraseña por correo y verificar el correo al registrarse. Cloudflare Turnstile en el registro pasa a la fase 10. El secreto TOTP se cifra con la bóveda en la fase 4.
 
-**Fase 4. Bóveda.** MultiFernet, credenciales de solo escritura, comando de rotación, redacción en logs, cifrado del secreto TOTP de la fase 3. *Hecho:* prueba de rotación sin pérdida y prueba de «el secreto nunca aparece».
+**Fase 4. Bóveda.** MultiFernet, credenciales de solo escritura, comando de rotación, redacción en logs, cifrado del secreto TOTP de la fase 3. *Hecho:* prueba de rotación sin pérdida y prueba de «el secreto nunca aparece». Guía: docs/operacion/rotar-llaves.md. Borrar una credencial que use un flujo se bloquea en la fase 5, cuando existan los flujos.
 
 **Fase 5. Flujos y grafo.** Modelos, versiones inmutables, validador (Kahn con ciclo explicado, raíz única, alcanzabilidad, referencias de plantilla), layout y SVG, editor por formularios. *Hecho:* pruebas de propiedades; ciclo → 400 con nodos culpables.
 

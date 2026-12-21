@@ -88,6 +88,8 @@ TOKEN_SCOPES: tuple[Action, ...] = (
     Action.TABLES_EDIT,
     Action.MEMBERS_VIEW,
     Action.AUDIT_VIEW,
+    Action.CREDENTIALS_VIEW,
+    Action.CREDENTIALS_EDIT,
 )
 
 

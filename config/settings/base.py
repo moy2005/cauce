@@ -6,7 +6,8 @@ import dj_database_url
 import django_stubs_ext
 import structlog
 
-from cauce.shared.infrastructure.logging import mask_sensitive
+from cauce.shared.infrastructure.encryption import parse_keys
+from cauce.shared.infrastructure.logging import mask_sensitive, redact_active_secrets
 from config.settings.env import get_env
 
 django_stubs_ext.monkeypatch()
@@ -15,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ENV = get_env()
 
 SECRET_KEY = ENV.django_secret_key.get_secret_value()
+ENCRYPTION_KEYS = parse_keys(ENV.encryption_keys.get_secret_value())
 DEBUG = ENV.django_debug
 ALLOWED_HOSTS = ENV.django_allowed_hosts
 CSRF_TRUSTED_ORIGINS = ENV.django_csrf_trusted_origins
@@ -33,6 +35,7 @@ INSTALLED_APPS = [
     "cauce.audit",
     "cauce.identity",
     "cauce.workspaces",
+    "cauce.vault",
 ]
 
 # Los modelos viven en `infrastructure`; sus migraciones, también.
@@ -40,6 +43,7 @@ MIGRATION_MODULES = {
     "audit": "cauce.audit.infrastructure.migrations",
     "identity": "cauce.identity.infrastructure.migrations",
     "workspaces": "cauce.workspaces.infrastructure.migrations",
+    "vault": "cauce.vault.infrastructure.migrations",
 }
 
 AUTH_USER_MODEL = "identity.User"
@@ -178,6 +182,7 @@ SHARED_PROCESSORS: list[structlog.typing.Processor] = [
     structlog.stdlib.add_log_level,
     structlog.processors.TimeStamper(fmt="iso", utc=True),
     mask_sensitive,
+    redact_active_secrets,
 ]
 structlog.configure(
     processors=[
@@ -198,6 +203,8 @@ LOGGING = {
             "processors": [
                 structlog.stdlib.ProcessorFormatter.remove_processors_meta,
                 structlog.processors.format_exc_info,
+                # Otra vez después de formatear la excepción: su texto puede traer un secreto.
+                redact_active_secrets,
                 structlog.processors.JSONRenderer()
                 if ENV.log_json
                 else structlog.dev.ConsoleRenderer(colors=False),

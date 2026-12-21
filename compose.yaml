@@ -12,6 +12,8 @@ x-app: &app
   environment: &app-env
     DJANGO_SETTINGS_MODULE: config.settings.local
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-insecure-local-dev-key-change-me-0123456789abcdefghijklmnop}
+    # base64 de «cauce-desarrollo-local-no-secret»: solo para tu equipo.
+    ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-Y2F1Y2UtZGVzYXJyb2xsby1sb2NhbC1uby1zZWNyZXQ=}
     DATABASE_URL: postgres://cauce_app:${CAUCE_APP_PASSWORD:-cauce_app_local}@db:5432/cauce
     REDIS_URL: redis://valkey:6379/0
     DISPATCHER: celery

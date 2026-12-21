@@ -94,6 +94,7 @@ jobs:
         run: >-
           docker run --rm
           -e DJANGO_SECRET_KEY="$(openssl rand -hex 40)"
+          -e ENCRYPTION_KEYS="$(openssl rand -base64 32 | tr '+/' '-_')"
           -e DJANGO_ALLOWED_HOSTS=cauce.example
           -e DATABASE_URL=postgres://ci@localhost/ci
           cauce:ci python manage.py check --deploy --fail-level WARNING

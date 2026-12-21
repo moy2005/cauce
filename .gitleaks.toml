@@ -5,3 +5,16 @@ useDefault = true
 description = "Clave de ejemplo pública del RFC 6238 (vectores de prueba de TOTP), no un secreto"
 regexTarget = "secret"
 regexes = ['''^GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ$''']
+
+[[allowlists]]
+description = "Llaves públicas de desarrollo y pruebas (base64 de «cauce-…»); producción las rechaza"
+regexTarget = "secret"
+regexes = [
+  '''^Y2F1Y2UtZGVzYXJyb2xsby1sb2NhbC1uby1zZWNyZXQ=$''',
+  '''^Y2F1Y2UtcHJ1ZWJhcy1hdXRvbWF0aWNhcy1uby1zZWM=$''',
+]
+
+[[allowlists]]
+description = "Valores de ejemplo de las pruebas de proveedores de credenciales"
+regexTarget = "secret"
+regexes = ['''^(tok|re)_1234567890(abcdef)?$''']

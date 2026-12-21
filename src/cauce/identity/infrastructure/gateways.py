@@ -9,6 +9,15 @@ from django.db import transaction
 
 from cauce.identity.domain.accounts import Account
 from cauce.identity.infrastructure.models import BackupCode, TotpDevice, User, normalize_email
+from cauce.shared.infrastructure.encryption import get_keyring
+
+
+def _context(user_id: UUID) -> str:
+    return f"totp:{user_id}"
+
+
+def _secret(device: TotpDevice) -> str:
+    return get_keyring().open(device.secret_ciphertext, _context(device.user_id)).decode()
 
 
 def to_account(user: User) -> Account:
@@ -56,13 +65,19 @@ class DjangoAccounts:
 
 class DjangoSecondFactors:
     def start(self, user_id: UUID, secret: str) -> None:
+        sealed = get_keyring().seal(secret.encode(), _context(user_id))
         TotpDevice.objects.update_or_create(
-            user_id=user_id, defaults={"secret": secret, "confirmed_at": None}
+            user_id=user_id,
+            defaults={
+                "secret_ciphertext": sealed.ciphertext,
+                "key_id": sealed.key_id,
+                "confirmed_at": None,
+            },
         )
 
     def pending_secret(self, user_id: UUID) -> str | None:
         device = TotpDevice.objects.filter(user_id=user_id, confirmed_at__isnull=True).first()
-        return device.secret if device else None
+        return _secret(device) if device else None
 
     @transaction.atomic
     def confirm(self, user_id: UUID, step: int, code_hashes: list[str], when: datetime) -> None:
@@ -71,7 +86,7 @@ class DjangoSecondFactors:
 
     def secret_and_last_step(self, user_id: UUID) -> tuple[str, int | None] | None:
         device = TotpDevice.objects.filter(user_id=user_id, confirmed_at__isnull=False).first()
-        return (device.secret, device.last_used_step) if device else None
+        return (_secret(device), device.last_used_step) if device else None
 
     def accept_step(self, user_id: UUID, step: int) -> bool:
         """Marca el paso como usado solo si es posterior al último (atómico ante carreras)."""
@@ -102,3 +117,22 @@ class DjangoSecondFactors:
     def remove(self, user_id: UUID) -> None:
         TotpDevice.objects.filter(user_id=user_id).delete()
         BackupCode.objects.filter(user_id=user_id).delete()
+
+
+def reseal_second_factors() -> int:
+    """Recifra con la llave principal los secretos TOTP cifrados con una anterior."""
+    keyring = get_keyring()
+    done = 0
+    stale = TotpDevice.objects.exclude(key_id=keyring.primary_id).only(
+        "user_id", "secret_ciphertext", "key_id"
+    )
+    for device in stale.iterator(chunk_size=200):
+        sealed = keyring.reseal(device.secret_ciphertext, _context(device.user_id))
+        done += TotpDevice.objects.filter(user_id=device.user_id, key_id=device.key_id).update(
+            secret_ciphertext=sealed.ciphertext, key_id=sealed.key_id
+        )
+    return done
+
+
+def count_stale_second_factors() -> int:
+    return TotpDevice.objects.exclude(key_id=get_keyring().primary_id).count()

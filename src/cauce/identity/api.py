@@ -4,6 +4,10 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from cauce.identity.domain.accounts import Account
+from cauce.identity.infrastructure.gateways import (
+    count_stale_second_factors,
+    reseal_second_factors,
+)
 from cauce.identity.interface import deps
 
 
@@ -21,4 +25,11 @@ def accounts_by_id(user_ids: Iterable[UUID]) -> dict[UUID, Account]:
     return deps.accounts.names(user_ids)
 
 
-__all__ = ["Account", "accounts_by_id", "find_account", "get_account"]
+__all__ = [
+    "Account",
+    "accounts_by_id",
+    "count_stale_second_factors",
+    "find_account",
+    "get_account",
+    "reseal_second_factors",
+]

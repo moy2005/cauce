@@ -4,7 +4,8 @@ from collections.abc import Callable
 
 import pytest
 
-from cauce.identity.infrastructure.models import User
+from cauce.identity.infrastructure.models import TotpDevice, User
+from cauce.shared.infrastructure.encryption import get_keyring
 from cauce.workspaces.domain.policy import Role
 from cauce.workspaces.infrastructure.models import Membership, Workspace
 
@@ -42,3 +43,8 @@ def make_workspace(db: None) -> MakeWorkspace:
 
 def add_member(workspace: Workspace, user: User, role: Role) -> None:
     Membership.objects.create(workspace=workspace, user=user, role=role)
+
+
+def totp_secret(device: TotpDevice) -> str:
+    """El secreto TOTP se guarda cifrado (fase 4); las pruebas lo necesitan para dar códigos."""
+    return get_keyring().open(device.secret_ciphertext, f"totp:{device.user_id}").decode()
