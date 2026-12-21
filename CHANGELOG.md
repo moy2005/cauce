@@ -6,6 +6,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Añadido
 
+- Fase 5: flujos con borrador y versiones publicadas inmutables (ADR 0004), protegidas por triggers de PostgreSQL; nodos y aristas con llaves compuestas.
+- Validador del grafo: ciclos con los pasos que lo forman (Kahn), un solo inicio, todo alcanzable y plantillas que citan solo pasos anteriores (análisis del árbol de Jinja2, sin ejecutarlas).
+- Editor por formularios con el grafo en SVG generado en el servidor (capas por camino más largo, baricentro, curvas Bézier, rama de error discontinua). Un ciclo responde 400 y marca los pasos culpables.
+- Historial de versiones con su grafo, y huella `definition_hash` que evita publicar dos veces lo mismo.
+- API `/api/v1/workflows/` (borrador, publicar, versiones); un grafo inválido responde 400 problem+json con `problems[].nodes`.
+- Ya no se puede borrar una credencial que use un paso de cualquier versión de un flujo.
+
+## [0.4.0] - 2026-12-21
+
+### Añadido
+
 - Fase 4: bóveda de credenciales para 9 proveedores (HTTP con token, encabezado o usuario y contraseña; SMTP; API de correo; Slack; Discord; Telegram; GitHub). Se guardan cifradas y nadie puede volver a leerlas: solo se ven nombre, proveedor y últimos 4 caracteres.
 - Cifrado con MultiFernet y el id del registro dentro del cifrado (ADR 0005); `ENCRYPTION_KEYS` admite varias llaves.
 - Comandos `generate_encryption_key` y `rotate_encryption_keys` (con `--check`) y guía para rotar llaves sin perder nada.
