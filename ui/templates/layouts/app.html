@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="app">
+  <aside class="rail" aria-label="Navegación principal">
+    <div class="rail-brand"><c-logo /></div>
+    {% include "layouts/_navigation.html" %}
+  </aside>
+  <div>
+    <header class="topbar">
+      <c-logo />
+      <button type="button" class="btn btn--ghost btn--icon" popovertarget="menu" aria-label="Abrir menú"><c-icon name="menu" /></button>
+    </header>
+    <div class="topbar-menu" id="menu" popover>{% include "layouts/_navigation.html" %}</div>
+    <main class="main" id="contenido">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fase 0 cerrada. Fase 1 (cimientos) terminada en local; se cierra con el CI en verde en GitHub y la etiqueta v0.1.0.
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 y 1 cerradas (v0.1.0). Fase 2 (sistema de diseño) terminada en local; se cierra con el CI en verde y la etiqueta v0.2.0.
 
 **Contenido**
 

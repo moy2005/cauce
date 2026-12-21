@@ -1,0 +1,2 @@
+{% load ui %}<c-vars state />
+{% status_meta state as meta %}<span class="status status--{{ meta.tone }}" {{ attrs }}><c-icon :name="meta.icon" class="{% if meta.spinning %}spinner{% endif %}" />{% if slot %}{{ slot }}{% else %}{{ meta.label }}{% endif %}</span>

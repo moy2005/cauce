@@ -6,7 +6,7 @@
 
 Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
 
-**Estado:** v0.1.0 en desarrollo. Fase 1, cimientos. Plan completo en [PLAN.md](PLAN.md).
+**Estado:** v0.1.0 (cimientos) cerrada. En curso: fase 2, sistema de diseño. Plan completo en [PLAN.md](PLAN.md).
 
 ## Arquitectura
 
@@ -26,7 +26,7 @@ PostgreSQL guarda el estado de cada ejecución y cada paso; la cola solo avisa q
 
 ## Tecnologías
 
-Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 · Celery 5 · Valkey (Redis) · HTMX · Docker · GitHub Actions.
+Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 · Celery 5 · Valkey (Redis) · HTMX · django-cotton · Docker · GitHub Actions.
 
 ## Arrancar en tu equipo
 
@@ -40,6 +40,7 @@ docker compose up --build
 |---|---|
 | Aplicación | http://localhost:8010 |
 | Salud | http://localhost:8010/health/ready |
+| Catálogo de componentes | http://localhost:8010/dev/componentes/ |
 | Correos de prueba (Mailpit) | http://localhost:8026 |
 | PostgreSQL | `localhost:5435` |
 
@@ -67,6 +68,7 @@ uv run pre-commit install
 
 - [Plan de desarrollo](PLAN.md)
 - [Producto: usuarios, glosario e historias](PRODUCT.md)
+- [Sistema de diseño](DESIGN.md)
 - [Decisiones de arquitectura](docs/adr/README.md)
 - [Cómo contribuir](CONTRIBUTING.md)
 - [Cambios](CHANGELOG.md)

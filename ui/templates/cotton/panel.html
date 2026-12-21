@@ -1,0 +1,2 @@
+<c-vars title="" level="2" />
+<section class="panel" {{ attrs }}>{% if title or actions %}<header class="panel-head">{% if level == "3" %}<h3>{{ title }}</h3>{% else %}<h2>{{ title }}</h2>{% endif %}{% if actions %}<div class="actions">{{ actions }}</div>{% endif %}</header>{% endif %}<div class="panel-body">{{ slot }}</div></section>

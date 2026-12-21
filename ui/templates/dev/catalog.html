@@ -1,0 +1,163 @@
+{% extends "layouts/app.html" %}
+{% block title %}Catálogo de componentes · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Catálogo de componentes" subtitle="Todos los componentes y sus estados, con datos de ejemplo. Solo existe con DEBUG activo.">
+  <c-slot name="crumbs">Desarrollo / Sistema de diseño</c-slot>
+  <c-slot name="actions"><c-button variant="secondary" icon="external" href="{% url 'home' %}">Portada</c-button></c-slot>
+</c-page-head>
+
+<div class="catalog">
+  <section class="catalog-section" aria-labelledby="s-marca">
+    <h2 id="s-marca">Marca</h2>
+    <div class="catalog-row"><c-logo size="lg" /><c-logo /></div>
+    <p class="muted">Una C abierta formada por un flujo: inicio, bifurcación y destino resaltado.</p>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-color">
+    <h2 id="s-color">Color</h2>
+    <div class="catalog-grid">
+      <div class="swatch swatch--ink"><span></span><span>Tinta · texto y barra lateral</span></div>
+      <div class="swatch swatch--canvas"><span></span><span>Papel · fondo</span></div>
+      <div class="swatch swatch--surface"><span></span><span>Hoja · paneles y tablas</span></div>
+      <div class="swatch swatch--panel"><span></span><span>Panel · zonas secundarias</span></div>
+      <div class="swatch swatch--accent"><span></span><span>Agua · acción principal</span></div>
+      <div class="swatch swatch--ok"><span></span><span>Completado</span></div>
+      <div class="swatch swatch--run"><span></span><span>En curso</span></div>
+      <div class="swatch swatch--fail"><span></span><span>Falló</span></div>
+      <div class="swatch swatch--idle"><span></span><span>Pendiente o saltado</span></div>
+    </div>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-letra">
+    <h2 id="s-letra">Letra</h2>
+    <h1>Título de página · IBM Plex Sans</h1>
+    <h2>Título de sección</h2>
+    <h3>Título de panel</h3>
+    <p>Texto normal para leer con calma: el flujo <code>alta_clientes</code> se ejecutó 1,250 veces este mes.</p>
+    <p class="muted small">Texto secundario y pequeño. Atajo: <kbd>Ctrl</kbd> + <kbd>K</kbd>.</p>
+    <p class="mono">IBM Plex Mono · {% templatetag openvariable %} nodes.obtener_usuario.output.email {% templatetag closevariable %}</p>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-botones">
+    <h2 id="s-botones">Botones</h2>
+    <div class="catalog-row">
+      <c-button variant="primary" icon="plus">Nuevo flujo</c-button>
+      <c-button icon="play">Ejecutar ahora</c-button>
+      <c-button variant="ghost" icon="copy">Copiar URL</c-button>
+      <c-button variant="danger" icon="trash">Eliminar</c-button>
+      <c-button variant="primary" disabled>Deshabilitado</c-button>
+      <c-button variant="primary" class="htmx-request" icon="retry">Reintentando…</c-button>
+    </div>
+    <div class="catalog-row">
+      <c-button size="sm" icon="retry">Reintentar desde el fallo</c-button>
+      <c-button size="sm" variant="ghost" icon="pause">Pausar</c-button>
+      <c-button size="sm" variant="ghost" class="btn--icon" icon="settings" label="Configuración" />
+    </div>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-campos">
+    <h2 id="s-campos">Campos</h2>
+    <form class="form" action="#">
+      <c-field label="Nombre del flujo" name="name" required value="Alta de clientes" hint="Visible para todo el espacio de trabajo." />
+      <c-field label="URL de destino" name="url" type="url" required value="http://169.254.169.254/latest" error="Cauce no permite direcciones internas o privadas." />
+      <c-select label="Plugin" name="plugin" :options="plugins" value="slack_message" required />
+      <c-field label="Cuerpo de la petición" name="body" multiline mono :value="example_body" hint="Usa plantillas con datos de pasos anteriores." />
+      <c-check label="Reintentar errores transitorios (429, 503, tiempo agotado)" name="retry" checked />
+    </form>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-estados">
+    <h2 id="s-estados">Estados</h2>
+    <p class="muted">Cada estado lleva ícono, texto y color. Nunca solo color.</p>
+    <div class="catalog-row">{% for state in statuses %}<c-status :state="state" />{% endfor %}</div>
+    <div class="catalog-row">
+      <c-tag icon="bolt">webhook</c-tag>
+      <c-tag icon="calendar">0 9 * * 1 · America/Mexico_City</c-tag>
+      <c-tag>http_request</c-tag>
+      <c-tag>enviar_slack</c-tag>
+    </div>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-avisos">
+    <h2 id="s-avisos">Avisos</h2>
+    <c-notice tone="info">El flujo se publicó como versión 4. Las ejecuciones en curso siguen con la versión 3.</c-notice>
+    <c-notice tone="ok" title="Credencial guardada">Solo verás sus últimos 4 caracteres: <code>••••a91f</code>.</c-notice>
+    <c-notice tone="warn" title="Servicio dormido">El servidor gratuito tarda cerca de un minuto en despertar. Los webhooks esperan en el buzón.</c-notice>
+    <c-notice tone="err" title="No se pudo publicar">El nodo <code>enviar_slack</code> usa <code>obtener_usuario</code>, que no corre antes.</c-notice>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-grafo">
+    <h2 id="s-grafo">Grafo de una ejecución</h2>
+    <p class="muted">Vista previa del lenguaje visual. Desde la fase 5 el SVG se genera en el servidor.</p>
+    <div class="graph">
+      <svg viewBox="0 0 980 330" role="img" aria-labelledby="g-title g-desc">
+        <title id="g-title">Ejecución de «Alta de clientes»</title>
+        <desc id="g-desc">webhook y validar completados; guardar_fila completado; avisar_slack en curso; enviar_correo pendiente; registrar_error saltado.</desc>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="graph-arrow" d="M0 0L10 5L0 10z"/></marker></defs>
+        <path class="graph-edge graph-edge--taken" d="M200 95 C 230 95, 230 95, 260 95" marker-end="url(#arrow)"/>
+        <path class="graph-edge graph-edge--taken" d="M440 95 C 480 95, 480 55, 520 55" marker-end="url(#arrow)"/>
+        <path class="graph-edge graph-edge--taken" d="M440 95 C 480 95, 480 155, 520 155" marker-end="url(#arrow)"/>
+        <path class="graph-edge graph-edge--error graph-edge--skipped" d="M350 123 C 350 200, 420 260, 520 260" marker-end="url(#arrow)"/>
+        <path class="graph-edge" d="M700 55 C 740 55, 740 105, 780 105" marker-end="url(#arrow)"/>
+        <path class="graph-edge" d="M700 155 C 740 155, 740 105, 780 105" marker-end="url(#arrow)"/>
+        <text x="368" y="225" class="graph-node-plugin">si falla</text>
+
+        <g class="graph-node graph-node--ok" transform="translate(20 67)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">webhook</text><text x="12" y="42" class="graph-node-plugin">Disparador</text><c-icon name="check" x="154" y="10" width="16" height="16" /></g>
+        <g class="graph-node graph-node--ok" transform="translate(260 67)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">validar</text><text x="12" y="42" class="graph-node-plugin">filter</text><c-icon name="check" x="154" y="10" width="16" height="16" /></g>
+        <g class="graph-node graph-node--ok" transform="translate(520 27)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">guardar_fila</text><text x="12" y="42" class="graph-node-plugin">datastore_insert · 0.2 s</text><c-icon name="check" x="154" y="10" width="16" height="16" /></g>
+        <g class="graph-node graph-node--run" transform="translate(520 127)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">avisar_slack</text><text x="12" y="42" class="graph-node-plugin">slack_message · intento 2</text><c-icon name="retry" x="154" y="10" width="16" height="16" /></g>
+        <g class="graph-node graph-node--idle" transform="translate(780 77)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">enviar_correo</text><text x="12" y="42" class="graph-node-plugin">send_email</text><c-icon name="clock" x="154" y="10" width="16" height="16" /></g>
+        <g class="graph-node graph-node--idle" transform="translate(520 232)"><rect width="180" height="56" rx="6"/><text x="12" y="23" class="graph-node-key">registrar_error</text><text x="12" y="42" class="graph-node-plugin">Saltado</text><c-icon name="skip" x="154" y="10" width="16" height="16" /></g>
+      </svg>
+    </div>
+    <div class="catalog-row"><c-status state="succeeded" /><c-status state="running" /><c-status state="pending" /><c-status state="skipped" /><span class="muted small">Línea discontinua: rama de error.</span></div>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-tabla">
+    <h2 id="s-tabla">Tabla con datos extremos</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="visually-hidden">Ejecuciones recientes</caption>
+        <thead><tr><th scope="col">Ejecución</th><th scope="col">Flujo</th><th scope="col">Estado</th><th scope="col" class="num">Duración</th><th scope="col" class="num">Pasos</th></tr></thead>
+        <tbody>
+          {% for run_id, name, state, duration, steps in runs %}
+          <tr><td><code>{{ run_id }}</code></td><td class="break">{{ name }}</td><td><c-status :state="state" /></td><td class="num">{{ duration }}</td><td class="num">{{ steps }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-paneles">
+    <h2 id="s-paneles">Panel, datos y bloque de código</h2>
+    <c-panel title="Paso avisar_slack">
+      <c-slot name="actions"><c-status state="retrying" /><c-button size="sm" icon="retry">Reintentar</c-button></c-slot>
+      <dl class="facts">
+        <dt>Plugin</dt><dd><c-tag>slack_message</c-tag></dd>
+        <dt>Intentos</dt><dd>2 de 3 · próximo en 25 s</dd>
+        <dt>Último error</dt><dd>HTTP 503 Service Unavailable (transitorio)</dd>
+        <dt>Clave de idempotencia</dt><dd class="break"><code>01JFX3K9QA:avisar_slack</code></dd>
+      </dl>
+      <h3 class="label">Salida del paso anterior</h3>
+      <pre class="code-block">{"id": 4815, "email": "ana@ejemplo.com", "plan": "pro", "token": "•••"}</pre>
+    </c-panel>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-vacio">
+    <h2 id="s-vacio">Estado vacío</h2>
+    <c-empty icon="flow" title="Aún no hay flujos">
+      <p>Un flujo conecta un disparador con los pasos que quieres automatizar. Empieza con una plantilla o desde cero.</p>
+      <c-slot name="actions"><c-button variant="primary" icon="plus">Nuevo flujo</c-button><c-button icon="copy">Usar una plantilla</c-button></c-slot>
+    </c-empty>
+  </section>
+
+  <section class="catalog-section" aria-labelledby="s-dialogo">
+    <h2 id="s-dialogo">Diálogo</h2>
+    <div class="catalog-row"><button type="button" class="btn btn--danger" commandfor="confirmar" command="show-modal"><c-icon name="cancel" />Cancelar ejecución</button></div>
+    <c-dialog id="confirmar" title="¿Cancelar esta ejecución?">
+      <p>Los pasos en curso terminan su intento actual; los pendientes no se ejecutan. No se puede deshacer.</p>
+      <c-slot name="footer"><button type="button" class="btn btn--secondary" commandfor="confirmar" command="close">Volver</button><button type="button" class="btn btn--danger" commandfor="confirmar" command="close">Cancelar ejecución</button></c-slot>
+    </c-dialog>
+  </section>
+</div>
+{% endblock %}

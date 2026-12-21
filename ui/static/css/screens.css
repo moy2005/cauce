@@ -1,0 +1,34 @@
+/* Reglas propias de cada pantalla. */
+
+/* Portada */
+.hero {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 40rem;
+  padding: var(--space-7) var(--space-6);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  & .lead { font-size: var(--text-lg); color: var(--color-ink-2); }
+}
+
+/* Catálogo de componentes (solo desarrollo) */
+.catalog { display: grid; gap: var(--space-7); }
+.catalog-section { display: grid; gap: var(--space-4); & > h2 { padding-block-end: var(--space-2); border-block-end: var(--border) solid var(--color-line); } }
+.catalog-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-4); }
+.swatch {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  & span:first-child { height: 3rem; border: var(--border) solid var(--color-line); border-radius: var(--radius-sm); }
+}
+.swatch--ink span:first-child { background: var(--color-ink); }
+.swatch--canvas span:first-child { background: var(--color-canvas); }
+.swatch--surface span:first-child { background: var(--color-surface); }
+.swatch--panel span:first-child { background: var(--color-panel); }
+.swatch--accent span:first-child { background: var(--color-accent); }
+.swatch--ok span:first-child { background: var(--color-ok); }
+.swatch--run span:first-child { background: var(--color-run); }
+.swatch--fail span:first-child { background: var(--color-fail); }
+.swatch--idle span:first-child { background: var(--color-idle); }
