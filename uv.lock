@@ -169,7 +169,7 @@ dev = [
     { name = "djangorestframework-stubs", specifier = ">=3.16" },
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "import-linter", specifier = ">=2.1" },
-    { name = "mypy", specifier = ">=1.13" },
+    { name = "mypy", specifier = ">=1.13,<2" },
     { name = "pre-commit", specifier = ">=4" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6" },

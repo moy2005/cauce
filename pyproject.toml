@@ -28,7 +28,8 @@ dev = [
     "pytest-cov>=6",
     "hypothesis>=6.120",
     "ruff>=0.17",
-    "mypy>=1.13",
+    # Tope: django-stubs 5.2 no acepta mypy 2 (ver .github/dependabot.yml).
+    "mypy>=1.13,<2",
     "django-stubs[compatible-mypy]>=5.2,<5.3",
     "djangorestframework-stubs>=3.16",
     "celery-types>=0.23",

@@ -7,6 +7,18 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      # Django 5.2 es LTS hasta abril de 2028 (PLAN.md §3): sin saltos a 5.3 o 6.x.
+      # Sus tipos y django-stubs-ext siguen la misma versión de Django.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "django-stubs"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "django-stubs-ext"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # django-stubs 5.2 marca el máximo de mypy que acepta; mypy 2 no es compatible.
+      - dependency-name: "mypy"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -15,3 +27,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # El proyecto exige Python 3.13 (pyproject.toml): solo parches de la imagen.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
