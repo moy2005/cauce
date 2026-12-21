@@ -4,7 +4,7 @@ El motor (fase 7) lo usa para cada intento; aquí solo se conectan los adaptador
 """
 
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +15,7 @@ from cauce.datastore.api import InvalidRowError, TableFullError, TableNotFoundEr
 from cauce.datastore.api import insert_row as _insert_row
 from cauce.datastore.api import query_rows as _query_rows
 from cauce.plugins.domain.contract import ConfigError, PermanentError, StepContext
+from cauce.plugins.infrastructure.http import TIMEOUT_S as HTTP_TIMEOUT_S
 from cauce.plugins.infrastructure.http import SafeHttpClient
 from cauce.plugins.infrastructure.smtp import SafeSmtpSender
 
@@ -42,6 +43,19 @@ class WorkspaceTables:
             raise ConfigError(missing.detail, code="table_not_found") from missing
 
 
+def interruptible_sleep(should_stop: Callable[[], bool]) -> Callable[[float], None]:
+    """Espera en tramos de un segundo y corta si cancelaron la ejecución."""
+
+    def sleep(seconds: float) -> None:
+        deadline = time.monotonic() + seconds
+        while (left := deadline - time.monotonic()) > 0:
+            if should_stop():
+                raise PermanentError("La ejecución se canceló.", code="cancelled")
+            time.sleep(min(1.0, left))
+
+    return sleep
+
+
 def live_context(
     *,
     workspace_id: UUID,
@@ -49,18 +63,21 @@ def live_context(
     idempotency_key: str,
     credential: Mapping[str, str] | None = None,
     credential_provider: str | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> StepContext:
     logger = structlog.get_logger("cauce.plugins").bind(node=node_key)
     return StepContext(
         workspace_id=workspace_id,
         node_key=node_key,
         idempotency_key=idempotency_key,
-        http=SafeHttpClient(),
+        # El tiempo límite del paso también acota cada petición.
+        http=SafeHttpClient(timeout=min(timeout_s, HTTP_TIMEOUT_S)),
         tables=WorkspaceTables(workspace_id),
         smtp=SafeSmtpSender(),
         credential=credential,
         credential_provider=credential_provider,
         now=timezone.now,
-        sleep=time.sleep,
+        sleep=interruptible_sleep(should_stop),
         log=logger.info,
     )

@@ -22,6 +22,7 @@ from cauce.plugins.domain.contract import (
     TransientError,
 )
 from cauce.plugins.domain.forms import PREFIX, FormField, form_fields, initial_values, parse_form
+from cauce.plugins.infrastructure.context import live_context
 
 # Orden en que se ofrecen al agregar un paso.
 _ORDER = (
@@ -80,5 +81,6 @@ __all__ = [
     "config_form",
     "get_plugin",
     "initial_values",
+    "live_context",
     "parse_form",
 ]
