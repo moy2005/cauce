@@ -1,13 +1,21 @@
 """Producción. Rechaza arrancar con valores inseguros."""
 
+import base64
+
 from django.core.exceptions import ImproperlyConfigured
 
 from config.settings.base import *  # noqa: F403
-from config.settings.base import ALLOWED_HOSTS, ENV, SECRET_KEY
+from config.settings.base import ALLOWED_HOSTS, ENCRYPTION_KEYS, ENV, SECRET_KEY
 
 INSECURE_MARKERS = ("insecure", "local", "change", "prueba", "dev")
 if len(SECRET_KEY) < 50 or any(marker in SECRET_KEY.lower() for marker in INSECURE_MARKERS):
     raise ImproperlyConfigured("DJANGO_SECRET_KEY debe ser aleatoria y de al menos 50 caracteres.")
+# Las llaves de desarrollo y pruebas están en el repositorio: decodificadas empiezan con «cauce-».
+if any(base64.urlsafe_b64decode(key).startswith(b"cauce-") for key in ENCRYPTION_KEYS):
+    raise ImproperlyConfigured(
+        "ENCRYPTION_KEYS usa una llave pública de desarrollo. Genera una propia con "
+        "`python manage.py generate_encryption_key`."
+    )
 if ENV.django_debug:
     raise ImproperlyConfigured("DJANGO_DEBUG debe ser false en producción.")
 if not ALLOWED_HOSTS:

@@ -6,6 +6,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Añadido
 
+- Fase 4: bóveda de credenciales para 9 proveedores (HTTP con token, encabezado o usuario y contraseña; SMTP; API de correo; Slack; Discord; Telegram; GitHub). Se guardan cifradas y nadie puede volver a leerlas: solo se ven nombre, proveedor y últimos 4 caracteres.
+- Cifrado con MultiFernet y el id del registro dentro del cifrado (ADR 0005); `ENCRYPTION_KEYS` admite varias llaves.
+- Comandos `generate_encryption_key` y `rotate_encryption_keys` (con `--check`) y guía para rotar llaves sin perder nada.
+- Redacción: los valores de una credencial en uso se reemplazan por «•••» en los logs.
+- API `/api/v1/credentials/` con valores de solo escritura y nuevos alcances de token `credentials.view` y `credentials.edit`.
+
+### Cambiado
+
+- El secreto de la verificación en dos pasos se guarda cifrado; una migración cifra los existentes.
+- `ENCRYPTION_KEYS` es obligatoria; producción rechaza las llaves públicas de desarrollo.
+
+### Corregido
+
+- Dependabot también ignora `django-stubs[compatible-mypy]` escrita con su extra.
+
+## [0.3.0] - 2026-12-21
+
+### Añadido
+
 - Fase 3: cuentas con correo y contraseña (Argon2), límite de intentos por cuenta y por IP, y límite de altas por IP.
 - Verificación en dos pasos opcional con app de autenticación (TOTP, QR generado en el servidor) y 10 códigos de respaldo de un solo uso.
 - Espacios de trabajo con cuatro roles (propietario, editor, operador, lector) y política central `can()` (ADR 0011).

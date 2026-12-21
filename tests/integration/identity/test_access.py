@@ -10,7 +10,7 @@ from django.urls import reverse
 from cauce.audit.infrastructure.models import AuditEvent
 from cauce.identity.domain import totp
 from cauce.identity.infrastructure.models import TotpDevice, User
-from tests.conftest import PASSWORD, MakeUser
+from tests.conftest import PASSWORD, MakeUser, totp_secret
 
 LOGIN = "/entrar/"
 NEW_PASSWORD = "otra frase larga y distinta"
@@ -106,7 +106,7 @@ def _enable_second_factor(client: Client, user: User) -> list[str]:
     page = client.get("/cuenta/verificacion/activar/")
     assert page.status_code == 200
     assert "<svg" in page.content.decode()
-    secret = TotpDevice.objects.get(user=user).secret
+    secret = totp_secret(TotpDevice.objects.get(user=user))
     code = totp.code_at(secret, int(time.time() // totp.STEP_SECONDS))
     assert client.post("/cuenta/verificacion/activar/", {"code": code}).status_code == 302
     html = client.get("/cuenta/").content.decode()
@@ -146,7 +146,7 @@ class TestSecondFactor:
         client.post("/salir/")
         device = TotpDevice.objects.get(user=user)
         # El código de la activación ya se usó: el mismo paso no se acepta otra vez.
-        code = totp.code_at(device.secret, device.last_used_step or 0)
+        code = totp.code_at(totp_secret(device), device.last_used_step or 0)
         client.post(LOGIN, {"email": "ana@ejemplo.com", "password": PASSWORD})
         assert client.post("/entrar/verificacion/", {"code": code}).status_code == 422
 

@@ -21,6 +21,8 @@ class Env(BaseSettings):
     django_allowed_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
     django_csrf_trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     database_url: str
+    # Llaves Fernet separadas por comas: la primera cifra, todas descifran (rotación).
+    encryption_keys: SecretStr = Field(min_length=1)
     redis_url: str | None = None
     # «celery»: workers aparte (local o plan de pago). «embedded»: hilo dentro del servicio
     # web, para Render gratis (PLAN.md §3, ADR 0007).

@@ -59,4 +59,17 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             return f"creó el token «{metadata.get('name')}» (cau_{metadata.get('prefix')}_…)"
         case "api_token.revoked":
             return f"revocó el token «{metadata.get('name')}» (cau_{metadata.get('prefix')}_…)"
+        case "credential.created":
+            return f"guardó la credencial «{metadata.get('name')}»"
+        case "credential.replaced":
+            old_name, new_name = metadata.get("before"), metadata.get("name")
+            renamed = f" (antes «{old_name}»)" if old_name and old_name != new_name else ""
+            return f"reemplazó el valor de la credencial «{new_name}»{renamed}"
+        case "credential.deleted":
+            return f"borró la credencial «{metadata.get('name')}»"
+        case "credential.resealed":
+            text = f"recifró {metadata.get('count')} credenciales con la llave actual"
+            if metadata.get("unreadable"):
+                text += f"; {metadata['unreadable']} no se pudieron abrir"
+            return text
     return action

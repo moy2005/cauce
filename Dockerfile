@@ -26,6 +26,7 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-ins
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable \
     && DJANGO_SECRET_KEY=build-only DATABASE_URL=postgres://build@localhost/build \
+       ENCRYPTION_KEYS=Y2F1Y2UtZGVzYXJyb2xsby1sb2NhbC1uby1zZWNyZXQ= \
        DJANGO_SETTINGS_MODULE=config.settings.local python manage.py collectstatic --noinput \
     && chown -R app:app /app
 USER app

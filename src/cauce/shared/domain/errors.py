@@ -13,6 +13,13 @@ class DomainError(Exception):
         super().__init__(self.detail)
 
 
+class DecryptionError(Exception):
+    """Un cifrado no abre con ninguna llave, fue alterado o es de otro registro.
+
+    No es un error de quien usa la app: indica llaves mal configuradas o datos dañados.
+    """
+
+
 class NotFoundError(DomainError):
     """También se usa cuando no hay permiso, para no revelar que el recurso existe."""
 

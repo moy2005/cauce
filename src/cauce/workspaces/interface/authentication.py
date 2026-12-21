@@ -47,7 +47,10 @@ class HasTokenScope(permissions.BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         token: Any = request.auth
-        scope: Action | None = getattr(view, "required_scope", None)
+        scope_for = getattr(view, "scope_for", None)
+        scope: Action | None = (
+            scope_for(request.method) if scope_for else getattr(view, "required_scope", None)
+        )
         if not isinstance(token, TokenAccess):
             return False
         return scope is None or token.allows(scope)

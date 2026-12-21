@@ -1,12 +1,15 @@
 """Enmascarado de datos sensibles en los logs.
 
-Es la primera barrera. La segunda llega con la bóveda (fase 4): cualquier valor de una
-credencial que aparezca en un log o en la salida de un paso se reemplaza por «•••».
+Dos barreras: `mask_sensitive` oculta campos con nombres delicados («password», «token»…)
+y correos; `redact_active_secrets` reemplaza por «•••» cualquier valor de una credencial
+descifrada en este contexto, aunque aparezca dentro de un mensaje o de un error.
 """
 
 import re
 from collections.abc import MutableMapping
 from typing import Any
+
+from cauce.shared.domain.redaction import redact
 
 SENSITIVE_KEY_PARTS = (
     "password",
@@ -39,4 +42,12 @@ def mask_sensitive(
 ) -> MutableMapping[str, Any]:
     for key, value in list(event_dict.items()):
         event_dict[key] = _mask(key, value)
+    return event_dict
+
+
+def redact_active_secrets(
+    _logger: Any, _method: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    for key, value in list(event_dict.items()):
+        event_dict[key] = redact(value)
     return event_dict

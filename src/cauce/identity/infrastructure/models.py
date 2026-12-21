@@ -73,7 +73,9 @@ class TotpDevice(models.Model):
     user = models.OneToOneField(
         User, on_delete=models.CASCADE, primary_key=True, related_name="totp_device"
     )
-    secret = models.CharField(max_length=64)
+    # Secreto TOTP cifrado con `ENCRYPTION_KEYS` (contexto `totp:<user_id>`), fase 4.
+    secret_ciphertext = models.BinaryField()
+    key_id = models.CharField(max_length=8)
     created_at = models.DateTimeField(default=timezone.now)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     # Último paso de 30 s aceptado: impide reutilizar un código.

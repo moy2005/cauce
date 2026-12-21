@@ -100,7 +100,7 @@ Licencia OFL en `ui/static/fonts/OFL-IBM-Plex.txt`. Solo el subconjunto latino (
 | `<c-icon name label>` | Íconos de trazo propio (24 px) | Decorativos ocultos a lectores; con `label` se anuncian |
 | `<c-logo size>` | Marca | — |
 
-Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol.
+Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial (tarjetas con ícono, nombre y descripción). Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
 
 ## Grafo
 
