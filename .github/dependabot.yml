@@ -19,9 +19,9 @@ updates:
       # Desde la 3.17, los tipos de DRF exigen django-stubs 6 (Django 6).
       - dependency-name: "djangorestframework-stubs"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # django-stubs 5.2 marca el máximo de mypy que acepta; mypy 2 no es compatible.
+      # django-stubs 5.2 exige mypy<1.20: solo parches de mypy.
       - dependency-name: "mypy"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
