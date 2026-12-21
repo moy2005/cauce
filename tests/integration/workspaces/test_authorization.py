@@ -16,6 +16,8 @@ from django.test import Client
 from django.urls import URLPattern, URLResolver, reverse
 from django.utils import timezone
 
+from cauce.datastore.infrastructure.models import DataRow, DataTable
+from cauce.datastore.interface.urls import workspace_patterns as datastore_patterns
 from cauce.identity.infrastructure.models import User
 from cauce.vault.infrastructure.models import Credential
 from cauce.vault.interface.urls import workspace_patterns as vault_patterns
@@ -59,6 +61,7 @@ ROUTES: list[Route] = [
         ("workspaces", workspace_patterns),
         ("vault", vault_patterns),
         ("workflows", workflow_patterns),
+        ("datastore", datastore_patterns),
     )
     for route in _flatten(namespace, patterns)
 ]
@@ -86,6 +89,8 @@ class World:
     other_credential: Credential
     workflow_id: UUID
     other_workflow_id: UUID
+    row: DataRow
+    other_row: DataRow
 
 
 def _invitation(workspace: Workspace, inviter: User, email: str) -> Invitation:
@@ -130,6 +135,11 @@ def _workflow(workspace: Workspace, owner: User, name: str) -> UUID:
     return info.id
 
 
+def _row(workspace: Workspace, owner: User) -> DataRow:
+    table = DataTable.objects.create(workspace=workspace, name="clientes", created_by=owner)
+    return DataRow.objects.create(table=table, values={"correo": "ana@ejemplo.com"})
+
+
 @pytest.fixture
 def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
     owner = make_user()
@@ -160,6 +170,8 @@ def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
         other_credential=_credential(other, "ajena"),
         workflow_id=_workflow(workspace, owner, "Propio"),
         other_workflow_id=_workflow(other, outsider, "Ajeno"),
+        row=_row(workspace, owner),
+        other_row=_row(other, outsider),
     )
 
 
@@ -178,6 +190,8 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "token_id": world.other_token.id,
             "credential_id": world.other_credential.id,
             "workflow_id": world.other_workflow_id,
+            "table_id": world.other_row.table_id,
+            "row_id": world.other_row.id,
         }
         if foreign_ids
         else {
@@ -186,13 +200,22 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "token_id": world.token.id,
             "credential_id": world.credential.id,
             "workflow_id": world.workflow_id,
+            "table_id": world.row.table_id,
+            "row_id": world.row.id,
         }
     )
     return reverse(f"{namespace}:{route.name}", kwargs=_kwargs(full, world.workspace.slug, ids))
 
 
 # Datos válidos para que un POST llegue hasta el caso de uso.
-POST_DATA = {"role": Role.EDITOR.value, "source": "inicio", "target": "aviso", "kind": "success"}
+POST_DATA = {
+    "role": Role.EDITOR.value,
+    "source": "inicio",
+    "target": "aviso",
+    "kind": "success",
+    "name": "pedidos",
+    "values": '{"total": 10}',
+}
 
 
 def _call(client: Client, item: Route, url: str) -> int:
@@ -250,6 +273,8 @@ def test_ids_from_another_workspace_are_not_found(
     assert other_workflow.name == "Ajeno"
     assert other_workflow.status == "active"
     assert other_workflow.versions.count() == 1
+    assert DataRow.objects.filter(id=world.other_row.id).exists()
+    assert DataTable.objects.filter(workspace=world.other).count() == 1
 
 
 def test_unknown_workspace_is_not_found(client: Client, world: World) -> None:

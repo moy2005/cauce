@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% block title %}Tablas · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Tablas" subtitle="Filas en JSON que tus flujos guardan y consultan con los pasos «Guardar fila» y «Buscar filas»." />
+
+{% if can_edit %}
+<c-panel title="Nueva tabla">
+  <form method="post" action="{% url 'datastore:new' access.workspace.slug %}" class="form form--row" novalidate>
+    {% csrf_token %}
+    <c-field label="Nombre" name="name" id="campo-nombre" mono="1" spellcheck="false" autocomplete="off" value="{{ name }}" error="{{ error }}" hint="Minúsculas, números y _; así la citan los pasos. Por ejemplo clientes." required="1" maxlength="60" />
+    <span></span>
+    <c-button type="submit" variant="primary" icon="plus">Crear tabla</c-button>
+  </form>
+</c-panel>
+{% endif %}
+
+<c-panel title="Tablas del espacio">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Nombre</th><th scope="col" class="num">Filas</th><th scope="col" class="num">Creada</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td class="break"><a href="{% url 'datastore:table' access.workspace.slug item.id %}"><code>{{ item.name }}</code></a></td>
+          <td class="num">{{ item.rows }}</td>
+          <td class="num">{{ item.created_at|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Hasta {{ max_tables }} tablas por espacio y {{ max_rows }} filas por tabla.</p>
+  {% else %}
+  <c-empty icon="table" title="Aún no hay tablas"><p>Una tabla guarda filas en JSON, por ejemplo los clientes que llegan por un formulario. Créala aquí y úsala desde un flujo.</p></c-empty>
+  {% endif %}
+</c-panel>
+{% endblock %}

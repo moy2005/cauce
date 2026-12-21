@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "cauce.identity",
     "cauce.workspaces",
     "cauce.vault",
+    "cauce.datastore",
     "cauce.workflows",
 ]
 
@@ -45,6 +46,7 @@ MIGRATION_MODULES = {
     "identity": "cauce.identity.infrastructure.migrations",
     "workspaces": "cauce.workspaces.infrastructure.migrations",
     "vault": "cauce.vault.infrastructure.migrations",
+    "datastore": "cauce.datastore.infrastructure.migrations",
     "workflows": "cauce.workflows.infrastructure.migrations",
 }
 

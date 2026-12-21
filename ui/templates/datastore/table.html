@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ table.name }} · Tablas · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="{{ table.name }}" subtitle="{{ table.rows }} fila{{ table.rows|pluralize }}. Las más recientes primero.">
+  <c-slot name="crumbs"><a href="{% url 'datastore:tables' access.workspace.slug %}">Tablas</a></c-slot>
+  {% if can_edit %}<c-slot name="actions"><c-button variant="danger" icon="trash" commandfor="borrar-tabla" command="show-modal">Borrar tabla</c-button></c-slot>{% endif %}
+</c-page-head>
+
+<c-panel title="Filas">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col"><span class="visually-hidden">Detalle y acciones</span></th>{% for column in columns %}<th scope="col"><code>{{ column }}</code></th>{% endfor %}<th scope="col" class="num">Agregada</th></tr></thead>
+      <tbody>
+      {% for item in rows %}
+        <tr>
+          <td>
+            <div class="inline-form">
+              <c-button size="sm" variant="ghost" class="btn--icon" icon="search" commandfor="fila-{{ forloop.counter }}" command="show-modal" label="Ver la fila completa" />
+              {% if can_edit %}<form method="post" action="{% url 'datastore:delete-row' access.workspace.slug table.id item.row.id %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" class="btn--icon" icon="trash" label="Borrar la fila" /></form>{% endif %}
+            </div>
+            <c-dialog id="fila-{{ forloop.counter }}" title="Fila completa"><pre class="code-block">{{ item.json }}</pre><p class="small muted">Id: <code>{{ item.row.id }}</code></p></c-dialog>
+          </td>
+          {% for cell in item.cells %}<td class="break">{{ cell|truncatechars:40 }}</td>{% endfor %}
+          <td class="num">{{ item.row.created_at|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if hidden_columns %}<p class="small muted">{{ hidden_columns }} columna{{ hidden_columns|pluralize }} más: ábrelas con el ícono de la lupa.</p>{% endif %}
+  <nav class="actions" aria-label="Páginas">
+    {% if page > 1 %}<c-button size="sm" variant="secondary" href="?pagina={{ page|add:'-1' }}">Anteriores</c-button>{% endif %}
+    {% if has_next %}<c-button size="sm" variant="secondary" href="?pagina={{ page|add:'1' }}">Siguientes</c-button>{% endif %}
+  </nav>
+  {% else %}
+  <c-empty icon="table" title="Sin filas"><p>Las filas llegan desde un flujo con el paso «Guardar fila»{% if can_edit %}, o puedes agregar una aquí{% endif %}.</p></c-empty>
+  {% endif %}
+</c-panel>
+
+{% if can_edit %}
+<c-panel title="Agregar fila">
+  <form method="post" action="{% url 'datastore:add-row' access.workspace.slug table.id %}" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Valores (JSON)" name="values" id="campo-valores" multiline="1" mono="1" spellcheck="false" rows="4" value="{{ new_row }}" placeholder='{"correo": "ana@ejemplo.com"}' hint="Un objeto JSON de hasta 16 KB." required="1" />
+    <div class="actions"><c-button type="submit" icon="plus">Agregar</c-button></div>
+  </form>
+</c-panel>
+<c-dialog id="borrar-tabla" title="¿Borrar «{{ table.name }}»?">
+  <p>Se borran sus {{ table.rows }} filas. Los flujos que la usen fallarán en ese paso. No se puede deshacer.</p>
+  <c-slot name="footer">
+    <button type="button" class="btn btn--secondary" commandfor="borrar-tabla" command="close">Volver</button>
+    <form method="post" action="{% url 'datastore:delete' access.workspace.slug table.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Borrar</button></form>
+  </c-slot>
+</c-dialog>
+{% endif %}
+{% endblock %}

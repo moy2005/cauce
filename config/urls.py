@@ -20,6 +20,7 @@ urlpatterns = [
     path("", include("cauce.workspaces.interface.urls")),
     path("", include("cauce.vault.interface.urls")),
     path("", include("cauce.workflows.interface.urls")),
+    path("", include("cauce.datastore.interface.urls")),
     path("", pages.home, name="home"),
 ]
 
