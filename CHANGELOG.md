@@ -6,6 +6,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Añadido
 
+- Fase 3: cuentas con correo y contraseña (Argon2), límite de intentos por cuenta y por IP, y límite de altas por IP.
+- Verificación en dos pasos opcional con app de autenticación (TOTP, QR generado en el servidor) y 10 códigos de respaldo de un solo uso.
+- Espacios de trabajo con cuatro roles (propietario, editor, operador, lector) y política central `can()` (ADR 0011).
+- Invitaciones por correo de un solo uso que vencen a los 7 días; el enlace también se muestra una vez a quien invita.
+- Miembros: cambiar rol, quitar y salir, sin dejar nunca un espacio sin propietario.
+- Tokens de API por espacio con alcances, limitados por el rol actual de quien los creó; API `/api/v1/token/`, `/members/` y `/audit-events/`.
+- Bitácora de solo inserción, protegida con un trigger de PostgreSQL, y su pantalla con paginación.
+- Pruebas de autorización que recorren cada ruta de espacio con cada rol, con una persona de otro espacio y sin sesión, incluidas pruebas de IDOR con ids de otro espacio.
+
+### Corregido
+
+- Dependabot ya no propone versiones incompatibles con Django 5.2 LTS (mypy 1.20+ y 2, tipos de DRF 3.17+) ni Python 3.14 en la imagen.
+- En las tablas, un texto largo ya no se parte letra por letra; las fechas quedan en una línea.
+
+## [0.2.0] - 2026-12-21
+
+### Añadido
+
 - Fase 2: sistema de diseño «Plano técnico» con tokens, CSS por capas sin compilación y fuentes IBM Plex alojadas en el proyecto.
 - Componentes cotton: botón, campo, lista, casilla, estado, etiqueta, aviso, panel, encabezado de página, estado vacío, diálogo, ícono y logotipo.
 - Tabla única de estados (paso, ejecución y flujo) con ícono, texto y color.

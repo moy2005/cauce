@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% block title %}Bitácora · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Bitácora" subtitle="Quién cambió qué y cuándo. Nadie puede editar ni borrar estos registros." />
+{% if rows %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Qué hizo</th><th scope="col">IP</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="num"><time datetime="{{ row.event.at|date:'c' }}">{{ row.event.at|date:"j M Y, H:i:s" }}</time></td>
+        <td class="break">{{ row.actor }}</td>
+        <td class="break">{{ row.text }}</td>
+        <td><code>{{ row.event.ip|default:"—" }}</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if next_before %}<div class="actions"><c-button href="?antes={{ next_before }}" icon="chevron">Más antiguos</c-button></div>{% endif %}
+{% else %}
+<c-empty icon="log" title="Aún no hay eventos" />
+{% endif %}
+{% endblock %}

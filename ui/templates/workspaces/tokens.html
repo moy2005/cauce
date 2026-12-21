@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% block title %}Tokens de API · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Tokens de API" subtitle="Para que otros sistemas usen la API de este espacio. Un token nunca puede más que el rol de quien lo creó." />
+{% if new_token %}
+<c-notice tone="ok" title="Copia tu token ahora">
+  <p>Solo lo mostramos esta vez. Guardamos su huella, no el token.</p>
+  <p><code class="secret">{{ new_token }}</code></p>
+  <p class="small">Úsalo así: <code>Authorization: Bearer {{ new_token|truncatechars:16 }}</code></p>
+</c-notice>
+{% endif %}
+
+<c-panel title="Tokens activos">
+  {% if tokens %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Token</th><th scope="col">Permisos</th><th scope="col">Vence</th><th scope="col">Último uso</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+      <tbody>
+      {% for token in tokens %}
+        <tr>
+          <td class="break">{{ token.name }}</td>
+          <td><code>cau_{{ token.prefix }}_…</code></td>
+          <td><div class="tag-list">{% for scope in token.scopes %}<c-tag>{{ scope }}</c-tag>{% endfor %}</div></td>
+          <td class="num">{{ token.expires_at|date:"j M Y" }}</td>
+          <td class="num">{{ token.last_used_at|date:"j M Y, H:i"|default:"Nunca" }}</td>
+          <td><form method="post" action="{% url 'workspaces:revoke_token' access.workspace.slug token.id %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" icon="cancel" aria-label="Revocar el token {{ token.name }}">Revocar</c-button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <c-empty icon="token" title="No hay tokens activos"><p>Crea uno abajo cuando otro sistema necesite llamar a la API.</p></c-empty>
+  {% endif %}
+</c-panel>
+
+<c-panel title="Crear un token">
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Nombre" name="name" value="{{ form.name.value|default:'' }}" error="{{ form.name.errors.0|default:'' }}" hint="Para reconocerlo después, por ejemplo «ERP producción»." required="1" />
+    <fieldset class="fieldset">
+      <legend>Permisos</legend>
+      {% if form.scopes.errors %}<p class="field-error"><c-icon name="error" />Elige al menos un permiso.</p>{% endif %}
+      <div class="check-grid">{% for value, label in scopes %}<c-check label="{{ label }} ({{ value }})" name="scopes" id="alcance-{{ forloop.counter }}" value="{{ value }}" />{% endfor %}</div>
+    </fieldset>
+    <c-select label="Vence en" name="days" :options="form.fields.days.choices" value="90" required="1" />
+    <div class="actions"><c-button type="submit" variant="primary" icon="plus">Crear token</c-button></div>
+  </form>
+</c-panel>
+{% endblock %}

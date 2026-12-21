@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pytest
+from django.core.management import call_command
 from django.test import Client, override_settings
 
 
@@ -50,3 +53,11 @@ def test_navigation_lists_future_sections_without_links(client: Client) -> None:
         html = client.get("/dev/componentes/").content.decode()
     assert "Flujos" in html
     assert "llega en la fase 5" in html
+
+
+def test_api_schema_builds_without_warnings(tmp_path: Path) -> None:
+    """El CI corre `check --deploy --fail-level WARNING`; un aviso del esquema lo rompería."""
+    call_command("spectacular", "--fail-on-warn", "--validate", "--file", str(tmp_path / "s.yaml"))
+    schema = (tmp_path / "s.yaml").read_text(encoding="utf-8")
+    assert "tokenDeEspacio" in schema
+    assert "/api/v1/members/" in schema

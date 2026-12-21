@@ -17,6 +17,7 @@ dependencies = [
     "whitenoise>=6.8,<7",
     "structlog>=24.4",
     "argon2-cffi>=23.1",
+    "segno>=1.6,<2",
     "django-stubs-ext>=5.2,<5.3",
     "django-cotton>=2,<3",
 ]
@@ -28,8 +29,8 @@ dev = [
     "pytest-cov>=6",
     "hypothesis>=6.120",
     "ruff>=0.17",
-    # Tope: django-stubs 5.2 no acepta mypy 2 (ver .github/dependabot.yml).
-    "mypy>=1.13,<2",
+    # Tope: django-stubs 5.2 exige mypy<1.20 (ver .github/dependabot.yml).
+    "mypy>=1.13,<1.20",
     "django-stubs[compatible-mypy]>=5.2,<5.3",
     # Desde la 3.17 exige django-stubs 6 (Django 6); seguimos en Django 5.2 LTS.
     "djangorestframework-stubs>=3.16,<3.17",

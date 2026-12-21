@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}
+{% block title %}Ajustes · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Ajustes del espacio" />
+<c-panel title="Nombre">
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Nombre del espacio" name="name" value="{{ form.name.value|default:'' }}" error="{{ form.name.errors.0|default:'' }}" hint="La dirección del espacio (/e/{{ access.workspace.slug }}/) no cambia." required="1" />
+    <div class="actions"><c-button type="submit" variant="primary">Guardar</c-button></div>
+  </form>
+</c-panel>
+<c-panel title="Borrar el espacio">
+  <p>Se borran sus miembros, invitaciones y tokens. La bitácora se conserva. No se puede deshacer.</p>
+  <form method="post" action="{% url 'workspaces:delete' access.workspace.slug %}" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Escribe «{{ access.workspace.name }}» para confirmar" name="confirmation" id="confirmacion" autocomplete="off" required="1" />
+    <div class="actions"><c-button type="submit" variant="danger" icon="trash">Borrar el espacio</c-button></div>
+  </form>
+</c-panel>
+{% endblock %}

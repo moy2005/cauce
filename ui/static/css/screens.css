@@ -32,3 +32,107 @@
 .swatch--run span:first-child { background: var(--color-run); }
 .swatch--fail span:first-child { background: var(--color-fail); }
 .swatch--idle span:first-child { background: var(--color-idle); }
+
+/* Tarjeta de acceso y cuenta (fondo de plano) */
+.card {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 28rem);
+  padding: var(--space-6);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  & h1 { font-size: var(--text-2xl); }
+  & .form { max-width: none; }
+}
+.card--wide { width: min(100%, 44rem); }
+.card-brand { justify-self: start; text-decoration: none; }
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.messages { display: grid; gap: var(--space-2); }
+
+/* Lista de espacios */
+.workspace-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  & a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border) solid var(--color-line);
+    border-radius: var(--radius);
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: none;
+    &:hover { border-color: var(--color-accent); background: var(--color-hover); }
+  }
+}
+
+.permission-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  & li { display: flex; gap: var(--space-2); align-items: center; }
+  & .icon { color: var(--color-ok); }
+}
+
+/* Secretos que se muestran una sola vez: enlaces de invitación y tokens */
+.secret {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Verificación en dos pasos */
+.steps { display: grid; gap: var(--space-4); margin: 0; padding-inline-start: var(--space-5); }
+.qr { width: 12rem; margin: var(--space-2) 0; & svg { display: block; width: 100%; height: auto; } }
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-5); }
+
+/* Miembros, tokens y bitácora */
+.inline-form { display: flex; gap: var(--space-2); align-items: center; & .input { width: auto; } }
+.form--row {
+  grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) auto;
+  align-items: end;
+  max-width: none;
+  @media (width < 40rem) { grid-template-columns: minmax(0, 1fr); }
+}
+.matrix {
+  & td { text-align: center; }
+  & tbody th { font-weight: 500; }
+  & .icon { color: var(--color-ok); }
+}
+.tag-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  & legend { margin-block-end: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+}
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-2); }

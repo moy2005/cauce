@@ -71,9 +71,38 @@
   font-weight: 600;
 }
 
-.rail-foot { margin-block-start: auto; }
+.rail-foot {
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border) solid var(--color-rail-line);
+}
+.rail-workspace a { color: var(--color-on-rail); }
+.rail-workspace .small a { color: var(--color-on-rail-2); }
+
+/* Botón de la barra con aspecto de enlace (cerrar sesión va por POST). */
+.rail-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-on-rail-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  &:hover { background: var(--color-rail-hover); color: var(--color-on-rail); }
+  & .icon { width: 1.125rem; height: 1.125rem; }
+}
 
 .main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-5);
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;

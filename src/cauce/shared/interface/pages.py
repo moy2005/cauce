@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 
 from cauce.shared.templatetags.ui import STATUSES
@@ -10,6 +10,8 @@ from cauce.shared.templatetags.ui import STATUSES
 
 @require_GET
 def home(request: HttpRequest) -> HttpResponse:
+    if request.user.is_authenticated:
+        return redirect("workspaces:list")
     return render(request, "home.html", {"show_catalog": settings.DEBUG})
 
 

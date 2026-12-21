@@ -1,0 +1,30 @@
+{% extends "layouts/card.html" %}
+{% block title %}Mis espacios · Cauce{% endblock %}
+{% block card_class %}card--wide{% endblock %}
+{% block card %}
+<header class="card-head">
+  <div><h1>Mis espacios de trabajo</h1><p class="muted break">{{ account.full_name }} · {{ account.email }}</p></div>
+  <div class="actions">
+    <c-button variant="ghost" icon="user" href="{% url 'identity:account' %}">Tu cuenta</c-button>
+    <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}<c-button type="submit" variant="ghost" icon="logout">Salir</c-button></form>
+  </div>
+</header>
+{% if workspaces %}
+<ul class="workspace-list">
+  {% for workspace, role in workspaces %}
+  <li><a href="{% url 'workspaces:overview' workspace.slug %}"><span class="break">{{ workspace.name }}</span><c-tag>{{ role.label }}</c-tag></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<c-empty icon="flow" title="Aún no estás en ningún espacio">
+  <p>Crea uno para empezar o pide a alguien que te invite al suyo.</p>
+</c-empty>
+{% endif %}
+<c-panel title="Crear un espacio">
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Nombre del espacio" name="name" value="{{ form.name.value|default:'' }}" error="{{ form.name.errors.0|default:'' }}" hint="Por ejemplo, el nombre de tu equipo o empresa. Serás su propietario." required="1" />
+    <div class="actions"><c-button type="submit" variant="primary" icon="plus">Crear espacio</c-button></div>
+  </form>
+</c-panel>
+{% endblock %}

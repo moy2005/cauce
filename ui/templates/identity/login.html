@@ -1,0 +1,14 @@
+{% extends "layouts/card.html" %}
+{% block title %}Entrar · Cauce{% endblock %}
+{% block card %}
+<form method="post" action="{% url 'identity:login' %}" class="form" novalidate>
+  {% csrf_token %}
+  <h1>Entrar</h1>
+  {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
+  <c-field label="Correo" name="email" type="email" value="{{ form.email.value|default:'' }}" autocomplete="username" required="1" />
+  <c-field label="Contraseña" name="password" type="password" autocomplete="current-password" required="1" />
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="actions"><c-button type="submit" variant="primary">Entrar</c-button></div>
+  <p class="small">¿No tienes cuenta? <a href="{% url 'identity:signup' %}?next={{ next|urlencode }}">Crea una</a>.</p>
+</form>
+{% endblock %}

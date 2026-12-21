@@ -1,0 +1,20 @@
+{% extends "layouts/card.html" %}
+{% block title %}Invitación · Cauce{% endblock %}
+{% block card %}
+{% if not invitation %}
+<h1>Invitación no válida</h1>
+<c-notice tone="err">{{ error }}</c-notice>
+<div class="actions"><c-button href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% else %}
+<h1>Te invitaron a «{{ invitation.workspace.name }}»</h1>
+<p>Entrarás como <strong>{{ invitation.role.label }}</strong>. La invitación es para <strong class="break">{{ invitation.email }}</strong> y vence el {{ invitation.expires_at|date:"j M Y" }}.</p>
+{% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
+{% if account %}
+<form method="post">{% csrf_token %}<div class="actions"><c-button type="submit" variant="primary" icon="check">Aceptar invitación</c-button></div></form>
+<p class="small muted">Entraste como {{ account.email }}.</p>
+{% else %}
+<p>Para aceptarla, entra o crea una cuenta con ese correo.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'identity:login' %}?next={{ next|urlencode }}">Entrar</c-button><c-button href="{% url 'identity:signup' %}?next={{ next|urlencode }}">Crear cuenta</c-button></div>
+{% endif %}
+{% endif %}
+{% endblock %}
