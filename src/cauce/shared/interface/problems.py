@@ -24,7 +24,13 @@ _DRF_CODES: dict[type[exceptions.APIException], str] = {
 
 
 def problem(
-    *, code: str, title: str, http_status: int, request: Any, detail: Any = None
+    *,
+    code: str,
+    title: str,
+    http_status: int,
+    request: Any,
+    detail: Any = None,
+    extra: dict[str, Any] | None = None,
 ) -> Response:
     body: dict[str, Any] = {
         "type": f"urn:cauce:error:{code}",
@@ -36,6 +42,7 @@ def problem(
     }
     if detail is not None:
         body["detail"] = detail
+    body.update(extra or {})
     return Response(body, status=http_status, content_type=CONTENT_TYPE)
 
 
@@ -48,6 +55,7 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
             http_status=exc.status,
             request=request,
             detail=exc.detail,
+            extra=exc.extra(),
         )
 
     response = exception_handler(exc, context)

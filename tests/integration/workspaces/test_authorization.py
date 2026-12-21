@@ -5,6 +5,7 @@ fallar `test_every_workspace_route_declares_its_action`.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -12,28 +13,58 @@ from uuid import UUID
 
 import pytest
 from django.test import Client
-from django.urls import URLPattern, reverse
+from django.urls import URLPattern, URLResolver, reverse
 from django.utils import timezone
 
 from cauce.identity.infrastructure.models import User
 from cauce.vault.infrastructure.models import Credential
 from cauce.vault.interface.urls import workspace_patterns as vault_patterns
+from cauce.workflows.domain.definition import (
+    Definition,
+    EdgeSpec,
+    NodeSpec,
+    definition_hash,
+    starter,
+)
+from cauce.workflows.infrastructure.models import Workflow
+from cauce.workflows.infrastructure.store import DjangoWorkflowStore
+from cauce.workflows.interface.urls import workspace_patterns as workflow_patterns
 from cauce.workspaces.domain.policy import Action, Role, can
 from cauce.workspaces.infrastructure.models import ApiToken, Invitation, Workspace
 from cauce.workspaces.interface.access import ALLOWED_METHODS, REQUIRED_ACTION
 from cauce.workspaces.interface.urls import workspace_patterns
 from tests.conftest import MakeUser, MakeWorkspace, add_member
 
-# (espacio de nombres, ruta): las de `workspaces` y las de cada módulo con pantallas de espacio.
-ROUTES: list[tuple[str, URLPattern]] = [
-    (namespace, pattern)
-    for namespace, patterns in (("workspaces", workspace_patterns), ("vault", vault_patterns))
-    for pattern in patterns
-    if isinstance(pattern, URLPattern)
+# (espacio de nombres, ruta, patrón completo): las de `workspaces` y las de cada módulo con
+# pantallas de espacio, incluidas las anidadas (por ejemplo, `flujos/<uuid:workflow_id>/…`).
+type Route = tuple[str, URLPattern, str]
+
+
+def _flatten(
+    namespace: str, patterns: Sequence[URLPattern | URLResolver], prefix: str = ""
+) -> list[Route]:
+    routes: list[Route] = []
+    for pattern in patterns:
+        full = prefix + str(pattern.pattern)
+        if isinstance(pattern, URLPattern):
+            routes.append((namespace, pattern, full))
+        else:
+            routes += _flatten(namespace, pattern.url_patterns, full)
+    return routes
+
+
+ROUTES: list[Route] = [
+    route
+    for namespace, patterns in (
+        ("workspaces", workspace_patterns),
+        ("vault", vault_patterns),
+        ("workflows", workflow_patterns),
+    )
+    for route in _flatten(namespace, patterns)
 ]
 
 
-def _route_id(item: tuple[str, URLPattern]) -> str:
+def _route_id(item: Route) -> str:
     return f"{item[0]}:{item[1].name}"
 
 
@@ -53,6 +84,8 @@ class World:
     other_token: ApiToken
     credential: Credential
     other_credential: Credential
+    workflow_id: UUID
+    other_workflow_id: UUID
 
 
 def _invitation(workspace: Workspace, inviter: User, email: str) -> Invitation:
@@ -84,6 +117,19 @@ def _credential(workspace: Workspace, name: str) -> Credential:
     )
 
 
+def _workflow(workspace: Workspace, owner: User, name: str) -> UUID:
+    """Flujo publicado (v1) con inicio → aviso, más un paso suelto en el borrador."""
+    store, now = DjangoWorkflowStore(), timezone.now()
+    info = store.create(workspace.id, name, owner.id, now, starter())
+    definition = Definition(
+        nodes=(*starter().nodes, NodeSpec("aviso", "transform")),
+        edges=(EdgeSpec("inicio", "aviso"),),
+    )
+    store.edit(workspace.id, info.id, lambda _base: definition, now)
+    store.publish(workspace.id, info.id, lambda d, _h: definition_hash(d), owner.id, now)
+    return info.id
+
+
 @pytest.fixture
 def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
     owner = make_user()
@@ -112,22 +158,26 @@ def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
         other_token=_token(other, outsider, "ajeno"),
         credential=_credential(workspace, "propia"),
         other_credential=_credential(other, "ajena"),
+        workflow_id=_workflow(workspace, owner, "Propio"),
+        other_workflow_id=_workflow(other, outsider, "Ajeno"),
     )
 
 
-def _kwargs(route: URLPattern, slug: str, ids: dict[str, UUID]) -> dict[str, object]:
-    names = re.findall(r"<\w+:(\w+)>", str(route.pattern))
+def _kwargs(full: str, slug: str, ids: dict[str, object]) -> dict[str, object]:
+    names = re.findall(r"<\w+:(\w+)>", full)
     return {"slug": slug, **{name: ids[name] for name in names}}
 
 
-def _url(item: tuple[str, URLPattern], world: World, *, foreign_ids: bool = False) -> str:
-    namespace, route = item
-    ids = (
+def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
+    namespace, route, full = item
+    shared = {"key": "aviso", "number": 1}
+    ids: dict[str, object] = shared | (
         {
             "user_id": world.other_member.id,
             "invitation_id": world.other_invitation.id,
             "token_id": world.other_token.id,
             "credential_id": world.other_credential.id,
+            "workflow_id": world.other_workflow_id,
         }
         if foreign_ids
         else {
@@ -135,16 +185,17 @@ def _url(item: tuple[str, URLPattern], world: World, *, foreign_ids: bool = Fals
             "invitation_id": world.invitation.id,
             "token_id": world.token.id,
             "credential_id": world.credential.id,
+            "workflow_id": world.workflow_id,
         }
     )
-    return reverse(f"{namespace}:{route.name}", kwargs=_kwargs(route, world.workspace.slug, ids))
+    return reverse(f"{namespace}:{route.name}", kwargs=_kwargs(full, world.workspace.slug, ids))
 
 
 # Datos válidos para que un POST llegue hasta el caso de uso.
-POST_DATA = {"role": Role.EDITOR.value}
+POST_DATA = {"role": Role.EDITOR.value, "source": "inicio", "target": "aviso", "kind": "success"}
 
 
-def _call(client: Client, item: tuple[str, URLPattern], url: str) -> int:
+def _call(client: Client, item: Route, url: str) -> int:
     """GET si la vista lo acepta; si no, POST (acciones que cambian algo)."""
     route = item[1]
     if "GET" in getattr(route.callback, ALLOWED_METHODS):
@@ -155,14 +206,12 @@ def _call(client: Client, item: tuple[str, URLPattern], url: str) -> int:
 def test_every_workspace_route_declares_its_action() -> None:
     missing = [_route_id(item) for item in ROUTES if not hasattr(item[1].callback, REQUIRED_ACTION)]
     assert missing == []
-    assert len(ROUTES) >= 17
+    assert len(ROUTES) >= 30
 
 
 @pytest.mark.parametrize("caller", CALLERS)
 @pytest.mark.parametrize("route", ROUTES, ids=_route_id)
-def test_route_by_caller(
-    client: Client, world: World, route: tuple[str, URLPattern], caller: str
-) -> None:
+def test_route_by_caller(client: Client, world: World, route: Route, caller: str) -> None:
     action: Action = getattr(route[1].callback, REQUIRED_ACTION)
     if caller != "anonymous":
         client.force_login(world.people[caller])
@@ -181,15 +230,15 @@ def test_route_by_caller(
 
 @pytest.mark.parametrize(
     "route",
-    [item for item in ROUTES if re.search(r"<uuid:", str(item[1].pattern))],
+    [item for item in ROUTES if re.search(r"<uuid:", item[2])],
     ids=_route_id,
 )
 def test_ids_from_another_workspace_are_not_found(
-    client: Client, world: World, route: tuple[str, URLPattern]
+    client: Client, world: World, route: Route
 ) -> None:
     """IDOR: el propietario de A pone en la URL de A el id de algo que es de B."""
     client.force_login(world.people[Role.OWNER.value])
-    assert client.post(_url(route, world, foreign_ids=True), POST_DATA).status_code == 404
+    assert _call(client, route, _url(route, world, foreign_ids=True)) == 404
     world.other_invitation.refresh_from_db()
     world.other_token.refresh_from_db()
     assert world.other_invitation.revoked_at is None
@@ -197,6 +246,10 @@ def test_ids_from_another_workspace_are_not_found(
     assert world.other.memberships.filter(user=world.other_member, role=Role.VIEWER).exists()
     world.other_credential.refresh_from_db()
     assert world.other_credential.name == "ajena"
+    other_workflow = Workflow.objects.get(id=world.other_workflow_id)
+    assert other_workflow.name == "Ajeno"
+    assert other_workflow.status == "active"
+    assert other_workflow.versions.count() == 1
 
 
 def test_unknown_workspace_is_not_found(client: Client, world: World) -> None:
@@ -216,7 +269,10 @@ def test_inactive_member_loses_access(client: Client, world: World) -> None:
 def test_interface_code_never_queries_tenant_models_directly() -> None:
     """PLAN.md §7: toda consulta con inquilino pasa por el caso de uso y `for_workspace()`."""
     root = Path(__file__).resolve().parents[3] / "src" / "cauce"
-    pattern = re.compile(r"\b(Membership|Invitation|ApiToken|ApiTokenScope|Credential)\.objects\b")
+    pattern = re.compile(
+        r"\b(Membership|Invitation|ApiToken|ApiTokenScope|Credential|Workflow|WorkflowVersion"
+        r"|Node|Edge)\.objects\b"
+    )
     offenders = [
         str(path.relative_to(root))
         for path in root.glob("*/interface/*.py")

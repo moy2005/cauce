@@ -5,6 +5,7 @@ from drf_spectacular.views import SpectacularAPIView
 
 from cauce.shared.interface import health, pages
 from cauce.vault.interface.urls import api_urlpatterns as vault_api
+from cauce.workflows.interface.urls import api_urlpatterns as workflows_api
 from cauce.workspaces.interface.urls import api_urlpatterns
 
 urlpatterns = [
@@ -13,10 +14,12 @@ urlpatterns = [
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("api/v1/", include(api_urlpatterns)),
     path("api/v1/", include(vault_api)),
+    path("api/v1/", include(workflows_api)),
     path("dev/componentes/", pages.catalog, name="dev-catalog"),
     path("", include("cauce.identity.interface.urls")),
     path("", include("cauce.workspaces.interface.urls")),
     path("", include("cauce.vault.interface.urls")),
+    path("", include("cauce.workflows.interface.urls")),
     path("", pages.home, name="home"),
 ]
 

@@ -298,4 +298,11 @@ select.input { appearance: base-select; }
 .graph-node--idle { --state: var(--color-idle); }
 .graph-node-state { fill: var(--state, var(--color-ink-2)); }
 .graph-node .icon { color: var(--state, var(--color-ink-2)); }
+/* Tamaño real: un grafo chico no se agranda; uno grande se desplaza en horizontal. */
+.graph--natural svg { width: auto; min-width: 0; max-width: none; }
+.graph-edge-label { fill: var(--color-ink-2); font: 12px var(--font-ui); text-anchor: middle; paint-order: stroke; stroke: var(--color-surface); stroke-width: 4px; stroke-linejoin: round; }
+.graph-link { cursor: pointer; text-decoration: none; & text { text-decoration: none; } }
+.graph-link:hover rect { stroke: var(--color-accent); }
+.graph-link:focus-visible { outline: none; }
+.graph-link:focus-visible rect { stroke: var(--color-accent); stroke-width: 3; }
 @keyframes pulse { 50% { stroke-width: 3; } }

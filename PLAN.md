@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 3 cerradas (v0.1.0 a v0.3.0). Fase 4 (bóveda de credenciales) terminada en local; se cierra con el CI en verde y la etiqueta v0.4.0.
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 4 cerradas (v0.1.0 a v0.4.0). Fase 5 (flujos y grafo) terminada en local; se cierra con el CI en verde y la etiqueta v0.5.0.
 
 **Contenido**
 
@@ -557,7 +557,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 4. Bóveda.** MultiFernet, credenciales de solo escritura, comando de rotación, redacción en logs, cifrado del secreto TOTP de la fase 3. *Hecho:* prueba de rotación sin pérdida y prueba de «el secreto nunca aparece». Guía: docs/operacion/rotar-llaves.md. Borrar una credencial que use un flujo se bloquea en la fase 5, cuando existan los flujos.
 
-**Fase 5. Flujos y grafo.** Modelos, versiones inmutables, validador (Kahn con ciclo explicado, raíz única, alcanzabilidad, referencias de plantilla), layout y SVG, editor por formularios. *Hecho:* pruebas de propiedades; ciclo → 400 con nodos culpables.
+**Fase 5. Flujos y grafo.** Modelos, versiones inmutables, validador (Kahn con ciclo explicado, raíz única, alcanzabilidad, referencias de plantilla), layout y SVG, editor por formularios. *Hecho:* pruebas de propiedades; ciclo → 400 con nodos culpables. Decisión: ADR 0004. La configuración de cada paso se edita como JSON hasta que la fase 6 dé a cada plugin su formulario; el catálogo de plugins ya existe para validar tipos y credenciales. Borrar una credencial que usa cualquier versión de un flujo queda bloqueado (pendiente de la fase 4).
 
 **Fase 6. Plugins y plantillas.** Contrato, registro, cliente HTTP con filtro SSRF, sandbox con límites, plugins incluidos, formulario generado desde JSON Schema. *Hecho:* suites SSRF y SSTI en verde; prueba de contrato para todos.
 

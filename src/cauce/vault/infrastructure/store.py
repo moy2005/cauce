@@ -1,13 +1,16 @@
 """Implementación con el ORM del puerto `CredentialStore`. Toda consulta va por espacio."""
 
+import builtins
 from collections.abc import Iterator
 from datetime import datetime
 from uuid import UUID
 
 from django.db import transaction
+from django.db.models import RestrictedError
 from django.db.models.functions import Lower
 
 from cauce.vault.domain.credentials import CredentialInfo, SealedCredential
+from cauce.vault.domain.errors import CredentialInUseError
 from cauce.vault.infrastructure.models import Credential
 
 
@@ -99,10 +102,24 @@ class DjangoCredentialStore:
         return self.get(workspace_id, credential_id) if updated else None
 
     def delete(self, workspace_id: UUID, credential_id: UUID) -> bool:
-        deleted, _ = (
-            Credential.objects.for_workspace(workspace_id).filter(id=credential_id).delete()
-        )
+        rows = Credential.objects.for_workspace(workspace_id).filter(id=credential_id)
+        try:
+            with transaction.atomic():
+                deleted, _ = rows.delete()
+        except RestrictedError as in_use:
+            raise CredentialInUseError from in_use
         return deleted > 0
+
+    def summaries(
+        self, workspace_id: UUID, *, ids: set[UUID] | None = None, providers: set[str] | None = None
+    ) -> builtins.list[tuple[UUID, str, str]]:
+        """(id, nombre, proveedor) sin tocar el cifrado: para elegir credencial en un paso."""
+        query = Credential.objects.for_workspace(workspace_id)
+        if ids is not None:
+            query = query.filter(id__in=ids)
+        if providers is not None:
+            query = query.filter(provider__in=providers)
+        return list(query.order_by(Lower("name")).values_list("id", "name", "provider"))
 
     def count_stale(self, primary_key_id: str, workspace_id: UUID | None = None) -> int:
         query = Credential.objects.exclude(key_id=primary_key_id)

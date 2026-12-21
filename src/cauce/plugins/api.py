@@ -1,1 +1,5 @@
-"""Única entrada pública del módulo `plugins` para los demás módulos. Se llena en su fase."""
+"""Única entrada pública del módulo `plugins` para los demás módulos."""
+
+from cauce.plugins.domain.catalog import PLUGINS, TRIGGER, PluginInfo, get_plugin
+
+__all__ = ["PLUGINS", "TRIGGER", "PluginInfo", "get_plugin"]

@@ -100,16 +100,17 @@ Licencia OFL en `ui/static/fonts/OFL-IBM-Plex.txt`. Solo el subconjunto latino (
 | `<c-icon name label>` | Íconos de trazo propio (24 px) | Decorativos ocultos a lectores; con `label` se anuncian |
 | `<c-logo size>` | Marca | — |
 
-Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial (tarjetas con ícono, nombre y descripción). Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
+Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial o tipo de paso (tarjetas con ícono, nombre y descripción). `.step-list` para pasos y conexiones de un flujo, `.split--wide` para ponerlas lado a lado y `.problem-list` para los problemas del grafo. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
 
 ## Grafo
 
-El grafo de una ejecución es SVG generado en el servidor desde la fase 5 (capas a partir del orden de Kahn, heurística del baricentro para reducir cruces).
+El grafo es SVG generado en el servidor (`workflows/_graph.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace a su formulario; los pasos con problemas se marcan como fallidos.
 
 - Nodo: tarjeta de 180 × 56 con clave en monoespaciada, plugin debajo y el ícono de estado arriba a la derecha.
 - Estados: borde y fondo suave del color del estado; en curso, el borde late (se detiene con «reducir movimiento»); pendiente, borde punteado; falló, borde grueso.
 - Aristas: curvas Bézier con flecha; rama de error en línea discontinua; aristas no tomadas en color de filete.
-- Con menos de 48 rem de ancho, el grafo se desplaza en horizontal en lugar de encogerse.
+- Etiquetas de arista cortas («si falla», «condición») sobre un halo del color del fondo; la condición completa va en el `<title>` de la arista y en la lista de conexiones.
+- El grafo se dibuja a su tamaño real (`.graph--natural`): uno chico no se agranda y uno ancho se desplaza en horizontal en lugar de encogerse.
 - Cada SVG lleva `<title>` y `<desc>` con el resumen de estados para lectores de pantalla.
 
 ## Pantallas estrechas

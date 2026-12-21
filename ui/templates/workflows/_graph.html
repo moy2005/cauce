@@ -1,0 +1,23 @@
+{% comment %}Grafo de un flujo. Contexto: graph (GraphView), graph_title.{% endcomment %}
+<div class="graph graph--natural">
+  <svg viewBox="0 0 {{ graph.width }} {{ graph.height }}" width="{{ graph.width }}" height="{{ graph.height }}" role="{% if graph.nodes.0.href %}group{% else %}img{% endif %}" aria-labelledby="grafo-titulo grafo-desc">
+    <title id="grafo-titulo">{{ graph_title }}</title>
+    <desc id="grafo-desc">{{ graph.description }}</desc>
+    <defs><marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="graph-arrow" d="M0 0L10 5L0 10z"/></marker></defs>
+    {% for edge in graph.edges %}
+    <path class="graph-edge graph-edge--taken{% if edge.kind == 'error' %} graph-edge--error{% endif %}" d="{{ edge.path }}" marker-end="url(#flecha)"><title>{{ edge.title }}</title></path>
+    {% if edge.label %}<text x="{{ edge.label_x }}" y="{{ edge.label_y }}" class="graph-edge-label">{{ edge.label }}</text>{% endif %}
+    {% endfor %}
+    {% for node in graph.nodes %}
+    {% if node.href %}<a href="{{ node.href }}" class="graph-link" aria-label="Editar el paso {{ node.key }}: {{ node.plugin }}">{% endif %}
+    <g class="graph-node{% if node.tone %} graph-node--{{ node.tone }}{% endif %}" transform="translate({{ node.x }} {{ node.y }})">
+      <title>{{ node.key }} · {{ node.plugin }}</title>
+      <rect width="{{ graph.node_width }}" height="{{ graph.node_height }}" rx="6"/>
+      <text x="12" y="23" class="graph-node-key">{{ node.short_key }}</text>
+      <text x="12" y="42" class="graph-node-plugin">{{ node.plugin }}</text>
+      {% if node.icon %}<c-icon :name="node.icon" x="154" y="10" width="16" height="16" />{% endif %}
+    </g>
+    {% if node.href %}</a>{% endif %}
+    {% endfor %}
+  </svg>
+</div>
