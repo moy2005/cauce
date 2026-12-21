@@ -29,10 +29,12 @@ class Editor:
         return self.url(f"{workflow.id}/{path}")
 
     def add_step(self, workflow: Workflow, key: str, **fields: Any) -> Any:
+        # `config` es el «Resultado» (JSON) de un paso Transformar; otros campos de la
+        # configuración van con su nombre de formulario, por ejemplo `cfg-text`.
         data = {
             "plugin": "transform",
             "key": key,
-            "config": "{}",
+            "cfg-output": fields.pop("config", "{}"),
             "on_error": "stop",
             "retry_max": "3",
             "timeout_s": "30",

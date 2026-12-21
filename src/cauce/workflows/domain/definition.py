@@ -142,7 +142,7 @@ def _node_problems(node: NodeSpec, plugins: Mapping[str, PluginInfo]) -> list[Pr
         problems.append(
             Problem("missing_credential", f"«{node.key}» necesita una credencial.", culprit)
         )
-    elif not plugin.needs_credential and node.credential_id is not None:
+    elif not plugin.accepts_credential and node.credential_id is not None:
         problems.append(
             Problem("unexpected_credential", f"«{node.key}» no usa credenciales.", culprit)
         )
@@ -263,6 +263,9 @@ def publish_problems(definition: Definition, plugins: Mapping[str, PluginInfo]) 
         return problems
     before = ancestors(keys, edges)
     for node in definition.nodes:
+        plugin = plugins[node.plugin]
+        for message in plugin.config_messages(node.config):
+            problems.append(Problem("invalid_config", f"«{node.key}»: {message}", (node.key,)))
         try:
             refs = value_references(dict(node.config))
         except TemplateProblemError as error:

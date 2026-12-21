@@ -1,9 +1,14 @@
-"""Catálogo de plugins (PLAN.md §6). En la fase 5 solo describe; ejecutar llega en la fase 6.
+"""Catálogo de pasos: el inicio del flujo más cada plugin registrado.
 
-`trigger` es el inicio de todo flujo: recibe la entrada (webhook, horario o a mano, fase 8).
+`trigger` no es un plugin: marca el inicio y recibe la entrada (webhook, horario o a mano,
+fase 8). Por eso no lleva configuración ni credencial.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
+
+from cauce.plugins.domain.contract import REGISTRY, ActionPlugin
 
 TRIGGER = "trigger"
 
@@ -14,38 +19,52 @@ class PluginInfo:
     label: str
     description: str
     credential_providers: tuple[str, ...] = ()
+    plugin: type[ActionPlugin[Any]] | None = None
+    optional_credential: bool = False
+
+    @property
+    def accepts_credential(self) -> bool:
+        return bool(self.credential_providers)
 
     @property
     def needs_credential(self) -> bool:
-        return bool(self.credential_providers)
+        return self.accepts_credential and not self.optional_credential
+
+    @property
+    def version(self) -> int:
+        return self.plugin.version if self.plugin else 1
+
+    def config_errors(self, config: Mapping[str, Any]) -> dict[str, str]:
+        if self.plugin is None:
+            return {"__all__": "El inicio no lleva configuración."} if config else {}
+        return self.plugin.config_errors(config)
+
+    def config_messages(self, config: Mapping[str, Any]) -> list[str]:
+        """Errores con el nombre visible del campo, para la lista de «falta resolver»."""
+        titles = (
+            {name: info.title or name for name, info in self.plugin.Config.model_fields.items()}
+            if self.plugin
+            else {}
+        )
+        return [
+            f"{titles.get(name, name)}: {message}" if name != "__all__" else message
+            for name, message in self.config_errors(config).items()
+        ]
 
 
-_HTTP = ("http_bearer", "http_header", "http_basic")
+TRIGGER_INFO = PluginInfo(TRIGGER, "Disparador", "Inicio del flujo: recibe los datos de entrada.")
 
-PLUGINS: dict[str, PluginInfo] = {
-    plugin.key: plugin
-    for plugin in (
-        PluginInfo(TRIGGER, "Disparador", "Inicio del flujo: recibe los datos de entrada."),
-        PluginInfo("http_request", "Petición HTTP", "Llama a cualquier API.", _HTTP),
-        PluginInfo("transform", "Transformar", "Arma un JSON nuevo con plantillas."),
-        PluginInfo("condition", "Condición", "Elige una rama según una expresión."),
-        PluginInfo("filter", "Filtro", "Detiene el flujo si no se cumple una condición."),
-        PluginInfo("wait", "Esperar", "Pausa hasta 15 minutos."),
-        PluginInfo("set_variables", "Variables", "Guarda valores para los pasos siguientes."),
-        PluginInfo(
-            "send_email", "Enviar correo", "Por SMTP o por API de correo.", ("smtp", "email_api")
-        ),
-        PluginInfo("slack_message", "Mensaje de Slack", "Publica en un canal.", ("slack",)),
-        PluginInfo("discord_message", "Mensaje de Discord", "Publica en un canal.", ("discord",)),
-        PluginInfo("telegram_message", "Mensaje de Telegram", "Envía con un bot.", ("telegram",)),
-        PluginInfo(
-            "github_issue", "Issue de GitHub", "Abre un issue en un repositorio.", ("github",)
-        ),
-        PluginInfo("datastore_insert", "Guardar fila", "Agrega una fila a una tabla del espacio."),
-        PluginInfo("datastore_query", "Buscar filas", "Consulta una tabla del espacio."),
+
+def info_of(plugin: type[ActionPlugin[Any]]) -> PluginInfo:
+    return PluginInfo(
+        plugin.key,
+        plugin.label,
+        plugin.description,
+        plugin.credential_providers,
+        plugin,
+        plugin.optional_credential,
     )
-}
 
 
-def get_plugin(key: str) -> PluginInfo | None:
-    return PLUGINS.get(key)
+def catalog() -> dict[str, PluginInfo]:
+    return {TRIGGER: TRIGGER_INFO, **{key: info_of(cls) for key, cls in REGISTRY.items()}}

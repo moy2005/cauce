@@ -72,6 +72,10 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             if metadata.get("unreadable"):
                 text += f"; {metadata['unreadable']} no se pudieron abrir"
             return text
+        case "table.created":
+            return f"creó la tabla «{metadata.get('name')}»"
+        case "table.deleted":
+            return f"borró la tabla «{metadata.get('name')}» ({metadata.get('rows')} filas)"
         case "workflow.created":
             return f"creó el flujo «{metadata.get('name')}»"
         case "workflow.renamed":

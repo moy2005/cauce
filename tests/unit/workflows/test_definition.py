@@ -31,7 +31,7 @@ def _codes(problems: list) -> set[str]:  # type: ignore[type-arg]
 
 def test_a_simple_chain_can_be_published() -> None:
     flow = _flow(
-        NodeSpec("armar", "transform", {"texto": "{{ nodes.inicio.output.email }}"}),
+        NodeSpec("armar", "transform", {"output": {"texto": "{{ nodes.inicio.output.email }}"}}),
         edges=(EdgeSpec("inicio", "armar"),),
     )
     assert draft_problems(flow, PLUGINS) == []
@@ -98,8 +98,8 @@ def test_publish_needs_one_root_everything_reachable_and_ancestor_references() -
     loose = _flow(NodeSpec("suelto", "transform"))
     assert _codes(publish_problems(loose, PLUGINS)) == {"unreachable"}
     sideways = _flow(
-        NodeSpec("a", "transform", {"x": "{{ nodes.b.output }}"}),
-        NodeSpec("b", "transform", {"x": "{{ nodes[algo] }}"}),
+        NodeSpec("a", "transform", {"output": {"x": "{{ nodes.b.output }}"}}),
+        NodeSpec("b", "transform", {"output": {"x": "{{ nodes[algo] }}"}}),
         edges=(
             EdgeSpec("inicio", "a"),
             EdgeSpec("inicio", "b", condition="nodes.a.output.ok"),

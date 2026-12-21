@@ -1,5 +1,84 @@
-"""Única entrada pública del módulo `plugins` para los demás módulos."""
+"""Única entrada pública del módulo `plugins` para los demás módulos.
 
-from cauce.plugins.domain.catalog import PLUGINS, TRIGGER, PluginInfo, get_plugin
+Importarlo registra los plugins incluidos.
+"""
 
-__all__ = ["PLUGINS", "TRIGGER", "PluginInfo", "get_plugin"]
+from cauce.plugins.application import builtin  # noqa: F401 - registra los plugins
+from cauce.plugins.domain.catalog import TRIGGER, PluginInfo, catalog
+from cauce.plugins.domain.contract import (
+    REGISTRY,
+    ActionPlugin,
+    ConfigError,
+    Email,
+    HttpClient,
+    HttpResponse,
+    PermanentError,
+    PluginConfig,
+    PluginError,
+    SmtpSender,
+    StepContext,
+    StopBranch,
+    Tables,
+    TransientError,
+)
+from cauce.plugins.domain.forms import PREFIX, FormField, form_fields, initial_values, parse_form
+
+# Orden en que se ofrecen al agregar un paso.
+_ORDER = (
+    "trigger",
+    "http_request",
+    "transform",
+    "condition",
+    "filter",
+    "set_variables",
+    "wait",
+    "send_email",
+    "slack_message",
+    "discord_message",
+    "telegram_message",
+    "github_issue",
+    "datastore_insert",
+    "datastore_query",
+)
+PLUGINS: dict[str, PluginInfo] = dict(
+    sorted(
+        catalog().items(),
+        key=lambda item: _ORDER.index(item[0]) if item[0] in _ORDER else len(_ORDER),
+    )
+)
+
+
+def get_plugin(key: str) -> PluginInfo | None:
+    return PLUGINS.get(key)
+
+
+def config_form(plugin: PluginInfo) -> list[FormField]:
+    """Campos del formulario de un paso, generados desde el esquema de su configuración."""
+    return form_fields(plugin.plugin.Config) if plugin.plugin else []
+
+
+__all__ = [
+    "PLUGINS",
+    "PREFIX",
+    "REGISTRY",
+    "TRIGGER",
+    "ActionPlugin",
+    "ConfigError",
+    "Email",
+    "FormField",
+    "HttpClient",
+    "HttpResponse",
+    "PermanentError",
+    "PluginConfig",
+    "PluginError",
+    "PluginInfo",
+    "SmtpSender",
+    "StepContext",
+    "StopBranch",
+    "Tables",
+    "TransientError",
+    "config_form",
+    "get_plugin",
+    "initial_values",
+    "parse_form",
+]
