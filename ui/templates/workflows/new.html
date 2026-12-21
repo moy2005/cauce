@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% block title %}Nuevo flujo · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Nuevo flujo" subtitle="Empieza con un nombre. El flujo nace con su paso de inicio; después agregas los demás.">
+  <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a></c-slot>
+</c-page-head>
+<c-panel>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Nombre" name="name" id="campo-nombre" value="{{ name }}" error="{{ error }}" hint="Por ejemplo «Alta de clientes». Hasta 100 caracteres." required="1" maxlength="100" />
+    <div class="actions">
+      <c-button type="submit" variant="primary" icon="plus">Crear flujo</c-button>
+      <c-button variant="ghost" href="{% url 'workflows:list' access.workspace.slug %}">Cancelar</c-button>
+    </div>
+  </form>
+</c-panel>
+{% endblock %}

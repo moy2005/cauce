@@ -1,6 +1,6 @@
 """Errores de dominio. Se traducen a respuestas HTTP en un solo lugar."""
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 
 class DomainError(Exception):
@@ -11,6 +11,10 @@ class DomainError(Exception):
     def __init__(self, detail: str | None = None) -> None:
         self.detail = detail or self.title
         super().__init__(self.detail)
+
+    def extra(self) -> dict[str, Any]:
+        """Campos adicionales para la respuesta de la API (por ejemplo, nodos culpables)."""
+        return {}
 
 
 class DecryptionError(Exception):

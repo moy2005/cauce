@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ workflow.name }} · Flujos · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="{{ workflow.name }}" subtitle="{% if workflow.current_version %}Versión publicada: v{{ workflow.current_version }}.{% else %}Aún sin publicar.{% endif %}{% if workflow.has_draft and workflow.current_version %} Tienes cambios en borrador.{% endif %}">
+  <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a></c-slot>
+  <c-slot name="actions">
+    <c-status :state="workflow.status" />
+    {% if workflow.current_version %}<c-button variant="ghost" icon="log" href="{% url 'workflows:versions' access.workspace.slug workflow.id %}">Versiones</c-button>{% endif %}
+    {% if can_edit and workflow.has_draft %}
+      {% if workflow.current_version %}<c-button variant="secondary" commandfor="descartar" command="show-modal">Descartar borrador</c-button>{% endif %}
+      <form method="post" action="{% url 'workflows:publish' access.workspace.slug workflow.id %}">{% csrf_token %}<c-button type="submit" variant="primary" icon="play">Publicar</c-button></form>
+    {% endif %}
+  </c-slot>
+</c-page-head>
+
+{% if rejected %}
+<c-notice tone="err" title="No pudimos aplicar ese cambio">{% include "workflows/_problems.html" with problems=rejected %}<p class="small">Los pasos con problemas están marcados en rojo en el grafo.</p></c-notice>
+{% elif pending and can_edit %}
+<c-notice tone="warn" title="Para publicar falta resolver">{% include "workflows/_problems.html" with problems=pending %}</c-notice>
+{% endif %}
+
+<c-panel title="Grafo">
+  {% include "workflows/_graph.html" %}
+  <p class="small muted">{% if can_edit %}Toca un paso para editarlo. {% endif %}Línea discontinua: rama que corre si el paso anterior falla.</p>
+</c-panel>
+
+<div class="split split--wide">
+  <c-panel title="Pasos" id="pasos">
+    {% if can_edit %}<c-slot name="actions"><c-button size="sm" icon="plus" href="{% url 'workflows:new-node' access.workspace.slug workflow.id %}">Agregar paso</c-button></c-slot>{% endif %}
+    <ul class="step-list">
+      {% for step in steps %}
+      <li>
+        <div><code>{{ step.node.key }}</code><br><span class="small muted">{{ step.plugin }}{% if step.credential %} · {{ step.credential }}{% endif %}</span></div>
+        {% if can_edit %}<div class="inline-form">
+          <c-button size="sm" variant="ghost" class="btn--icon" icon="edit" href="{% url 'workflows:node' access.workspace.slug workflow.id step.node.key %}" label="Editar {{ step.node.key }}" />
+          {% if not step.is_root %}<form method="post" action="{% url 'workflows:delete-node' access.workspace.slug workflow.id step.node.key %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" class="btn--icon" icon="trash" label="Quitar {{ step.node.key }}" /></form>{% endif %}
+        </div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </c-panel>
+
+  <c-panel title="Conexiones" id="conexiones">
+    {% if definition.edges %}
+    <ul class="step-list">
+      {% for edge in definition.edges %}
+      <li>
+        <div><code>{{ edge.source }}</code> → <code>{{ edge.target }}</code><br><span class="small muted">{% if edge.kind == "error" %}Si falla{% else %}Si termina bien{% endif %}{% if edge.condition %} y se cumple <code>{{ edge.condition }}</code>{% endif %}</span></div>
+        {% if can_edit %}<form method="post" action="{% url 'workflows:delete-edge' access.workspace.slug workflow.id %}">{% csrf_token %}<input type="hidden" name="source" value="{{ edge.source }}"><input type="hidden" name="target" value="{{ edge.target }}"><input type="hidden" name="kind" value="{{ edge.kind }}"><c-button type="submit" size="sm" variant="ghost" class="btn--icon" icon="trash" label="Quitar la conexión {{ edge.source }} a {{ edge.target }}" /></form>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Aún no hay conexiones.</p>{% endif %}
+    {% if can_edit and key_choices|length > 1 %}
+    <form method="post" action="{% url 'workflows:new-edge' access.workspace.slug workflow.id %}" class="form form--compact" novalidate>
+      {% csrf_token %}
+      <h3>Nueva conexión</h3>
+      <div class="split">
+        <c-select label="Desde" name="source" id="conexion-desde" :options="key_choices" value="{{ edge_form.source|default:'' }}" required="1" />
+        <c-select label="Hacia" name="target" id="conexion-hacia" :options="key_choices" value="{{ edge_form.target|default:'' }}" required="1" />
+      </div>
+      <c-select label="Cuándo" name="kind" id="conexion-tipo" :options="kind_choices" value="{{ edge_form.kind|default:'success' }}" required="1" />
+      <c-field label="Condición" name="condition" id="conexion-condicion" mono="1" spellcheck="false" value="{{ edge_form.condition|default:'' }}" placeholder="nodes.validar.output.ok" hint="Expresión opcional: la conexión solo se sigue si da verdadero. Solo puede usar pasos anteriores." />
+      <div class="actions"><c-button type="submit" icon="plus">Conectar</c-button></div>
+    </form>
+    {% endif %}
+  </c-panel>
+</div>
+
+{% if can_edit %}
+<c-panel title="Ajustes del flujo" id="ajustes">
+  <form method="post" action="{% url 'workflows:rename' access.workspace.slug workflow.id %}" class="form form--row">
+    {% csrf_token %}
+    <c-field label="Nombre" name="name" id="campo-nombre" value="{{ workflow.name }}" required="1" maxlength="100" />
+    <span></span>
+    <c-button type="submit">Renombrar</c-button>
+  </form>
+  <div class="actions">
+    <form method="post" action="{% url 'workflows:archive' access.workspace.slug workflow.id %}">{% csrf_token %}{% if workflow.status == "archived" %}<input type="hidden" name="archived" value="0"><c-button type="submit" icon="retry">Restaurar</c-button>{% else %}<input type="hidden" name="archived" value="1"><c-button type="submit" icon="archive">Archivar</c-button>{% endif %}</form>
+    <c-button variant="danger" icon="trash" commandfor="borrar-flujo" command="show-modal">Borrar flujo</c-button>
+  </div>
+  <c-dialog id="borrar-flujo" title="¿Borrar «{{ workflow.name }}»?">
+    <p>Se borran el borrador y todas sus versiones. No se puede deshacer. Si solo quieres dejar de usarlo, archívalo.</p>
+    <c-slot name="footer">
+      <button type="button" class="btn btn--secondary" commandfor="borrar-flujo" command="close">Volver</button>
+      <form method="post" action="{% url 'workflows:delete' access.workspace.slug workflow.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Borrar</button></form>
+    </c-slot>
+  </c-dialog>
+  {% if workflow.has_draft and workflow.current_version %}
+  <c-dialog id="descartar" title="¿Descartar el borrador?">
+    <p>Se pierden los cambios sin publicar y vuelves a la versión v{{ workflow.current_version }}.</p>
+    <c-slot name="footer">
+      <button type="button" class="btn btn--secondary" commandfor="descartar" command="close">Volver</button>
+      <form method="post" action="{% url 'workflows:discard' access.workspace.slug workflow.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Descartar</button></form>
+    </c-slot>
+  </c-dialog>
+  {% endif %}
+</c-panel>
+{% endif %}
+{% endblock %}

@@ -19,6 +19,13 @@ class NavItem:
     url_name: str
     phase: int
     action: str
+    # Marca la sección como actual en cualquier pantalla de su módulo (por ejemplo, un flujo).
+    whole_namespace: bool = False
+
+    def is_current(self, view_name: str) -> bool:
+        if self.whole_namespace:
+            return view_name.split(":")[0] == self.url_name.split(":")[0]
+        return view_name == self.url_name
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,7 +39,7 @@ NAVIGATION = (
         "",
         (
             NavItem("Panel", "dashboard", "insights:dashboard", 9, "runs.view"),
-            NavItem("Flujos", "flow", "workflows:list", 5, "workflows.view"),
+            NavItem("Flujos", "flow", "workflows:list", 5, "workflows.view", whole_namespace=True),
             NavItem("Ejecuciones", "runs", "engine:runs", 9, "runs.view"),
             NavItem("Tablas", "table", "datastore:tables", 6, "tables.view"),
         ),
@@ -69,7 +76,7 @@ def navigation(request: HttpRequest) -> dict[str, Any]:
                 "label": item.label,
                 "icon": item.icon,
                 "href": _href(item.url_name, slug),
-                "current": item.url_name == current,
+                "current": item.is_current(current),
                 "phase": item.phase,
             }
             for item in group.items

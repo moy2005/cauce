@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "cauce.identity",
     "cauce.workspaces",
     "cauce.vault",
+    "cauce.workflows",
 ]
 
 # Los modelos viven en `infrastructure`; sus migraciones, también.
@@ -44,6 +45,7 @@ MIGRATION_MODULES = {
     "identity": "cauce.identity.infrastructure.migrations",
     "workspaces": "cauce.workspaces.infrastructure.migrations",
     "vault": "cauce.vault.infrastructure.migrations",
+    "workflows": "cauce.workflows.infrastructure.migrations",
 }
 
 AUTH_USER_MODEL = "identity.User"

@@ -72,4 +72,18 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             if metadata.get("unreadable"):
                 text += f"; {metadata['unreadable']} no se pudieron abrir"
             return text
+        case "workflow.created":
+            return f"creó el flujo «{metadata.get('name')}»"
+        case "workflow.renamed":
+            return f"renombró el flujo «{metadata.get('before')}» a «{metadata.get('name')}»"
+        case "workflow.published":
+            return f"publicó la versión {metadata.get('version')} de «{metadata.get('name')}»"
+        case "workflow.draft_discarded":
+            return f"descartó el borrador de «{metadata.get('name')}»"
+        case "workflow.archived":
+            return f"archivó el flujo «{metadata.get('name')}»"
+        case "workflow.restored":
+            return f"restauró el flujo «{metadata.get('name')}»"
+        case "workflow.deleted":
+            return f"borró el flujo «{metadata.get('name')}»"
     return action

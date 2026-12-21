@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% block title %}Flujos · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Flujos" subtitle="Cada flujo es una serie de pasos conectados. Edita un borrador y publícalo como versión cuando esté listo.">
+  {% if can_edit %}<c-slot name="actions"><c-button variant="primary" icon="plus" href="{% url 'workflows:new' access.workspace.slug %}">Nuevo flujo</c-button></c-slot>{% endif %}
+</c-page-head>
+<c-panel title="Flujos del espacio">
+  {% if items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col" class="num">Versión</th><th scope="col">Último cambio</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td class="break"><a href="{% url 'workflows:editor' access.workspace.slug item.id %}">{{ item.name }}</a>{% if item.has_draft and item.current_version %}<br><span class="small muted">Con cambios sin publicar</span>{% endif %}</td>
+          <td><c-status :state="item.status" /></td>
+          <td class="num">{% if item.current_version %}v{{ item.current_version }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num">{{ item.updated_at|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <c-empty icon="flow" title="Aún no hay flujos"><p>Un flujo empieza con un disparador y sigue con pasos: pedir datos a una API, transformarlos, avisar por Slack. Crea el primero y arma sus pasos con formularios.</p>
+    {% if can_edit %}<c-slot name="actions"><c-button variant="primary" icon="plus" href="{% url 'workflows:new' access.workspace.slug %}">Nuevo flujo</c-button></c-slot>{% endif %}
+  </c-empty>
+  {% endif %}
+</c-panel>
+{% endblock %}
