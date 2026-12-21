@@ -69,7 +69,9 @@ class TestEditor:
         response = editor.add_step(workflow, "inicio")
         assert response.status_code == 422
         assert "Claves repetidas" in response.content.decode()
-        response = editor.add_step(workflow, "slack", plugin="slack_message")
+        response = editor.add_step(
+            workflow, "slack", plugin="slack_message", **{"cfg-text": "Hola"}
+        )
         assert response.status_code == 422
         assert "necesita una credencial" in response.content.decode()
 
@@ -81,14 +83,18 @@ class TestEditor:
         data = {
             "plugin": "transform",
             "key": "armar",
-            "config": '{"x": 1}',
+            "cfg-output": '{"x": 1}',
             "on_error": "continue",
             "retry_max": "0",
             "timeout_s": "5",
         }
         assert editor.client.post(url, data).status_code == 302
         node = Node.objects.get(version__workflow=workflow, key="armar")
-        assert (node.config, node.on_error, node.retry_max) == ({"x": 1}, "continue", 0)
+        assert (node.config, node.on_error, node.retry_max) == (
+            {"output": {"x": 1}},
+            "continue",
+            0,
+        )
         assert Edge.objects.filter(version__workflow=workflow, target_key="armar").exists()
         root_delete = editor.client.post(editor.flow_url(workflow, "pasos/inicio/borrar/"))
         assert root_delete.status_code == 400
@@ -289,6 +295,7 @@ class TestCredentials:
             plugin="slack_message",
             credential=str(credential.id),
             after="inicio",
+            **{"cfg-text": "Listo"},
         )
         assert response.status_code == 302
         delete_url = f"/e/{editor.workspace.slug}/credenciales/{credential.id}/borrar/"
@@ -303,7 +310,11 @@ class TestCredentials:
         credential = self._credential(editor)
         workflow = editor.create()
         response = editor.add_step(
-            workflow, "pedir", plugin="http_request", credential=str(credential.id)
+            workflow,
+            "pedir",
+            plugin="http_request",
+            credential=str(credential.id),
+            **{"cfg-url": "https://ejemplo.com/"},
         )
         assert response.status_code == 422
         assert "no acepta esa credencial" in response.content.decode()
@@ -312,6 +323,7 @@ class TestCredentials:
             "avisar",
             plugin="slack_message",
             credential="01890000-0000-7000-8000-000000000000",
+            **{"cfg-text": "Hola"},
         )
         assert "credencial que no existe" in response.content.decode()
 
@@ -341,7 +353,7 @@ class TestApi:
                 {
                     "key": "armar",
                     "plugin": "transform",
-                    "config": {"x": "{{ nodes.inicio.output }}"},
+                    "config": {"output": {"x": "{{ nodes.inicio.output }}"}},
                 },
             ],
             "edges": [{"source": "inicio", "target": "armar"}],
@@ -415,3 +427,46 @@ class TestApi:
         api = Client(HTTP_AUTHORIZATION=f"Bearer {token}")
         assert api.get("/api/v1/workflows/").status_code == 200
         assert api.post("/api/v1/workflows/", {"name": "x"}).status_code == 403
+
+
+class TestPluginConfig:
+    def test_step_form_is_drawn_from_the_plugin_schema(self, editor: Editor) -> None:
+        workflow = editor.create()
+        page = editor.client.get(editor.flow_url(workflow, "pasos/nuevo/?tipo=http_request"))
+        html = page.content.decode()
+        assert 'name="cfg-url"' in html
+        assert 'name="cfg-method"' in html
+        assert "Sin credencial" in html
+        response = editor.add_step(workflow, "esperar", plugin="wait", **{"cfg-seconds": "0"})
+        assert response.status_code == 422
+        assert "Mínimo 1." in response.content.decode()
+        response = editor.add_step(
+            workflow, "esperar", plugin="wait", after="inicio", **{"cfg-seconds": "30"}
+        )
+        assert response.status_code == 302
+        node = Node.objects.get(version__workflow=workflow, key="esperar")
+        assert node.config == {"seconds": 30}
+
+    def test_invalid_config_is_saved_in_the_draft_but_blocks_publishing(
+        self, editor: Editor
+    ) -> None:
+        token = editor.api_token(["workflows.view", "workflows.edit"])
+        api = Client(HTTP_AUTHORIZATION=f"Bearer {token}")
+        workflow_id = api.post("/api/v1/workflows/", {"name": "Config"}).json()["id"]
+        body = {
+            "nodes": [
+                {"key": "inicio", "plugin": "trigger"},
+                {"key": "esperar", "plugin": "wait", "config": {"seconds": 5000}},
+            ],
+            "edges": [{"source": "inicio", "target": "esperar"}],
+        }
+        saved = api.put(
+            f"/api/v1/workflows/{workflow_id}/draft/",
+            data=json.dumps(body),
+            content_type="application/json",
+        )
+        assert saved.status_code == 200
+        problems = saved.json()["problems"]
+        assert [p["code"] for p in problems] == ["invalid_config"]
+        assert "Máximo 900." in problems[0]["message"]
+        assert api.post(f"/api/v1/workflows/{workflow_id}/publish/").status_code == 400

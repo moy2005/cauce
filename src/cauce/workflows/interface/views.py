@@ -17,7 +17,16 @@ from django.utils import timezone
 
 from cauce.graphs.api import Problem
 from cauce.identity.api import accounts_by_id
-from cauce.plugins.api import PLUGINS, TRIGGER, PluginInfo, get_plugin
+from cauce.plugins.api import (
+    PLUGINS,
+    PREFIX,
+    TRIGGER,
+    PluginInfo,
+    config_form,
+    get_plugin,
+    initial_values,
+    parse_form,
+)
 from cauce.shared.api import DomainError, NotFoundError
 from cauce.shared.interface.request_meta import client_ip
 from cauce.vault.api import credential_summaries
@@ -177,13 +186,12 @@ def _node_fields(
     request: HttpRequest, plugin: PluginInfo
 ) -> tuple[NodeSpec | None, dict[str, str]]:
     data, errors = request.POST, {}
-    try:
-        config = json.loads(data.get("config", "").strip() or "{}")
-        if not isinstance(config, dict):
-            errors["config"] = "La configuración debe ser un objeto JSON: {…}."
-    except json.JSONDecodeError as bad:
-        config = {}
-        errors["config"] = f"JSON inválido (línea {bad.lineno}, columna {bad.colno})."
+    fields = config_form(plugin)
+    config, config_errors = parse_form(fields, data)
+    if not config_errors:
+        config_errors = plugin.config_errors(config)
+    for name, message in config_errors.items():
+        errors["config" if name == "__all__" else PREFIX + name] = message
     numbers = {}
     for name, label, low, high in (
         ("retry_max", "Los reintentos", 0, MAX_RETRIES),
@@ -245,7 +253,30 @@ def _node_form(
     def value(name: str, default: Any) -> str:
         return str(source.get(name, default)) if posted else str(default)
 
-    choices = [("", "Elige una credencial")] + [
+    fields = config_form(plugin)
+    shown = initial_values(fields, base.config)
+    config_fields = [
+        {
+            "spec": spec,
+            "value": source.get(spec.input_name, "") if posted else shown[spec.name],
+            "error": errors.get(spec.input_name, ""),
+            "options": list(spec.choices),
+            "label": spec.label
+            + (" (JSON)" if spec.kind == "json" and "JSON" not in spec.label else ""),
+            "required": "1" if spec.required else "",
+            "inputmode": "numeric" if spec.kind == "integer" else "decimal",
+            "help": spec.help
+            or (
+                "Objeto o lista en JSON; los textos pueden usar plantillas."
+                if spec.kind == "json"
+                else ""
+            ),
+        }
+        for spec in fields
+    ]
+
+    empty = "Elige una credencial" if plugin.needs_credential else "Sin credencial"
+    choices = [("", empty)] + [
         (str(cid), name)
         for cid, name, _ in credential_summaries(
             access.workspace.id, providers=set(plugin.credential_providers)
@@ -260,7 +291,7 @@ def _node_form(
         "errors": errors,
         "general": general,
         "key": value("key", base.key),
-        "config": value("config", json.dumps(dict(base.config), indent=2, ensure_ascii=False)),
+        "config_fields": config_fields,
         "credential": value("credential", base.credential_id or ""),
         "credential_choices": choices,
         "on_error": value("on_error", base.on_error),
