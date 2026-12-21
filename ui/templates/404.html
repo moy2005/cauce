@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}No encontrado · Cauce{% endblock %}
+{% block card %}
+<h1>No encontramos esta página</h1>
+<p>Puede que el enlace esté mal escrito o que no tengas acceso a ese espacio de trabajo.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}

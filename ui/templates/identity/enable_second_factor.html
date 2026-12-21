@@ -1,0 +1,21 @@
+{% extends "layouts/card.html" %}
+{% block title %}Activar verificación en dos pasos · Cauce{% endblock %}
+{% block card %}
+<h1>Activar verificación en dos pasos</h1>
+<ol class="steps">
+  <li><p>Abre una app de autenticación en tu teléfono, como Google Authenticator, Microsoft Authenticator o 1Password.</p></li>
+  <li>
+    <p>Escanea este código:</p>
+    <figure class="qr">{{ qr|safe }}</figure>
+    <p>O escribe esta clave a mano: <code class="secret">{{ secret }}</code></p>
+  </li>
+  <li>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
+      <c-field label="Código de 6 dígitos que muestra la app" name="code" autocomplete="one-time-code" inputmode="numeric" mono="1" required="1" />
+      <div class="actions"><c-button type="submit" variant="primary">Activar</c-button><c-button variant="ghost" href="{% url 'identity:account' %}">Cancelar</c-button></div>
+    </form>
+  </li>
+</ol>
+{% endblock %}

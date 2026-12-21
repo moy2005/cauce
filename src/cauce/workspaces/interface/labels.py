@@ -1,0 +1,62 @@
+"""Textos para mostrar: permisos y acciones de la bitácora."""
+
+from typing import Any
+
+from cauce.workspaces.domain.policy import ROLE_LABELS, Action, Role
+
+ACTION_LABELS: dict[Action, str] = {
+    Action.WORKSPACE_VIEW: "Ver el espacio",
+    Action.WORKSPACE_RENAME: "Renombrar el espacio",
+    Action.WORKSPACE_DELETE: "Borrar el espacio",
+    Action.MEMBERS_VIEW: "Ver miembros",
+    Action.MEMBERS_MANAGE: "Invitar, cambiar roles y quitar miembros",
+    Action.WORKFLOWS_VIEW: "Ver flujos",
+    Action.WORKFLOWS_EDIT: "Crear y editar flujos",
+    Action.TRIGGERS_EDIT: "Configurar disparadores",
+    Action.RUNS_VIEW: "Ver ejecuciones",
+    Action.RUNS_EXECUTE: "Ejecutar flujos",
+    Action.RUNS_RETRY: "Reintentar ejecuciones",
+    Action.RUNS_CANCEL: "Cancelar ejecuciones",
+    Action.CREDENTIALS_VIEW: "Ver credenciales (sin su valor)",
+    Action.CREDENTIALS_EDIT: "Crear y reemplazar credenciales",
+    Action.CREDENTIALS_ROTATE_KEYS: "Rotar las llaves de cifrado",
+    Action.TABLES_VIEW: "Ver tablas",
+    Action.TABLES_EDIT: "Editar tablas",
+    Action.TOKENS_MANAGE: "Administrar tokens de API",
+    Action.AUDIT_VIEW: "Ver la bitácora",
+}
+
+
+def _role(value: Any) -> str:
+    try:
+        return ROLE_LABELS[Role(value)]
+    except ValueError:
+        return str(value)
+
+
+def describe(action: str, metadata: dict[str, Any]) -> str:
+    """Frase corta de un evento de la bitácora, sin el nombre de quien lo hizo."""
+    email = metadata.get("email", "")
+    match action:
+        case "workspace.created":
+            return f"creó el espacio «{metadata.get('name', '')}»"
+        case "workspace.renamed":
+            return f"renombró el espacio de «{metadata.get('before')}» a «{metadata.get('after')}»"
+        case "workspace.deleted":
+            return "borró el espacio"
+        case "member.role_changed":
+            before, after = _role(metadata.get("before")), _role(metadata.get("after"))
+            return f"cambió el rol de {email} de {before} a {after}"
+        case "member.removed":
+            return "salió del espacio" if metadata.get("left") else f"quitó a {email} del espacio"
+        case "invitation.sent":
+            return f"invitó a {email} como {_role(metadata.get('role'))}"
+        case "invitation.revoked":
+            return f"revocó la invitación de {email}"
+        case "invitation.accepted":
+            return f"aceptó la invitación como {_role(metadata.get('role'))}"
+        case "api_token.created":
+            return f"creó el token «{metadata.get('name')}» (cau_{metadata.get('prefix')}_…)"
+        case "api_token.revoked":
+            return f"revocó el token «{metadata.get('name')}» (cau_{metadata.get('prefix')}_…)"
+    return action

@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 y 1 cerradas (v0.1.0). Fase 2 (sistema de diseño) terminada en local; se cierra con el CI en verde y la etiqueta v0.2.0.
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 2 cerradas (v0.1.0 y v0.2.0). Fase 3 (identidad, espacios y roles) terminada en local; se cierra con el CI en verde y la etiqueta v0.3.0.
 
 **Contenido**
 
@@ -161,8 +161,8 @@ Versiones a fijar con lockfile en la fase 1 (se comprueban en PyPI ese día).
 |---|---|---|
 | `shared` | Tipos base, errores, reloj, ids, resultado | Ninguno |
 | `audit` | Bitácora | `shared` |
-| `identity` | Usuarios, sesiones, 2FA, tokens de API | `shared`, `audit` |
-| `workspaces` | Espacios, membresías, roles y **política de acceso** | `identity` |
+| `identity` | Usuarios, sesiones y 2FA | `shared`, `audit` |
+| `workspaces` | Espacios, membresías, invitaciones, roles, **política de acceso** y tokens de API (ADR 0011) | `identity` |
 | `vault` | Credenciales cifradas, rotación, redacción de secretos | `workspaces` |
 | `graphs` | Algoritmos puros de grafo: Kahn, alcanzabilidad, ancestros, capas | `shared` (sin Django) |
 | `plugins` | Clase base, registro, plugins incluidos, cliente HTTP seguro | `shared`, `vault` (solo puerto) |
@@ -551,11 +551,11 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 1. Cimientos.** Repo con `uv`, settings por ambiente, Docker Compose (web, worker, beat, db, redis, mailpit), módulos vacíos con import-linter, CI completo, `/healthz`, pre-commit. *Hecho:* `docker compose up --build` levanta todo y CI pasa.
 
-**Fase 2. Sistema de diseño.** Tokens CSS, componentes cotton (botón, campo, tabla, insignia de estado, diálogo), logo final, favicon, página de muestra. *Hecho:* DESIGN.md y componentes con sus estados y contraste AA.
+**Fase 2. Sistema de diseño.** Tokens CSS, componentes cotton (botón, campo, tabla, insignia de estado, diálogo), logo final, favicon, página de muestra. *Hecho:* DESIGN.md y componentes con sus estados y contraste AA. **Cerrada el 21/12/2026 (v0.2.0).**
 
-**Fase 3. Identidad y espacios.** Registro, sesión, Argon2, 2FA TOTP, espacios, invitaciones, roles, política `can()`, bitácora, tokens de API. *Hecho:* matriz rol × acción probada; pruebas de IDOR en verde.
+**Fase 3. Identidad y espacios.** Registro, sesión, Argon2, 2FA TOTP, espacios, invitaciones, roles, política `can()`, bitácora, tokens de API. *Hecho:* matriz rol × acción probada; pruebas de IDOR en verde. Quedan para después, porque necesitan correo confiable en producción (ADR 0010, fase 11): recuperar la contraseña por correo y verificar el correo al registrarse. Cloudflare Turnstile en el registro pasa a la fase 10. El secreto TOTP se cifra con la bóveda en la fase 4.
 
-**Fase 4. Bóveda.** MultiFernet, credenciales de solo escritura, comando de rotación, redacción en logs. *Hecho:* prueba de rotación sin pérdida y prueba de «el secreto nunca aparece».
+**Fase 4. Bóveda.** MultiFernet, credenciales de solo escritura, comando de rotación, redacción en logs, cifrado del secreto TOTP de la fase 3. *Hecho:* prueba de rotación sin pérdida y prueba de «el secreto nunca aparece».
 
 **Fase 5. Flujos y grafo.** Modelos, versiones inmutables, validador (Kahn con ciclo explicado, raíz única, alcanzabilidad, referencias de plantilla), layout y SVG, editor por formularios. *Hecho:* pruebas de propiedades; ciclo → 400 con nodos culpables.
 

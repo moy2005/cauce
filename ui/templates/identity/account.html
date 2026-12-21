@@ -1,0 +1,42 @@
+{% extends "layouts/card.html" %}
+{% block title %}Tu cuenta · Cauce{% endblock %}
+{% block card_class %}card--wide{% endblock %}
+{% block card %}
+<header class="card-head">
+  <div><h1>Tu cuenta</h1><p class="muted break">{{ account.full_name }} · {{ account.email }}</p></div>
+  <c-button variant="ghost" icon="chevron" href="{% url 'workspaces:list' %}">Mis espacios</c-button>
+</header>
+{% if notice %}{% if notice.0 == "ok" %}<c-notice tone="ok">{{ notice.1 }}</c-notice>{% elif notice.0 == "err" %}<c-notice tone="err">{{ notice.1 }}</c-notice>{% else %}<c-notice tone="info">{{ notice.1 }}</c-notice>{% endif %}{% endif %}
+{% if new_codes %}
+<c-notice tone="warn" title="Guarda tus códigos de respaldo">
+  <p>Cada código sirve una sola vez para entrar si no tienes el teléfono. No los volverás a ver.</p>
+  <ul class="codes">{% for code in new_codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+</c-notice>
+{% endif %}
+
+<c-panel title="Contraseña">
+  <p>Al cambiarla se cierran tus demás sesiones.</p>
+  <div class="actions"><c-button href="{% url 'identity:change_password' %}" icon="key">Cambiar contraseña</c-button></div>
+</c-panel>
+
+<c-panel title="Verificación en dos pasos">
+  {% if account.has_second_factor %}
+  <p><c-status state="active">Activa</c-status> Al entrar te pedimos un código de tu app. Te quedan {{ backup_codes_left }} código{{ backup_codes_left|pluralize }} de respaldo.</p>
+  <div class="split">
+    <form method="post" action="{% url 'identity:regenerate_codes' %}" class="form">
+      {% csrf_token %}
+      <c-field label="Contraseña actual" name="password" type="password" id="clave-codigos" autocomplete="current-password" required="1" />
+      <div class="actions"><c-button type="submit" icon="retry">Generar códigos nuevos</c-button></div>
+    </form>
+    <form method="post" action="{% url 'identity:disable_2fa' %}" class="form">
+      {% csrf_token %}
+      <c-field label="Contraseña actual" name="password" type="password" id="clave-desactivar" autocomplete="current-password" required="1" />
+      <div class="actions"><c-button type="submit" variant="danger">Desactivar</c-button></div>
+    </form>
+  </div>
+  {% else %}
+  <p><c-status state="paused">Inactiva</c-status> Es opcional y protege tu cuenta aunque alguien conozca tu contraseña.</p>
+  <div class="actions"><c-button variant="primary" href="{% url 'identity:enable_2fa' %}">Activar</c-button></div>
+  {% endif %}
+</c-panel>
+{% endblock %}

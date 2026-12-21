@@ -100,6 +100,8 @@ Licencia OFL en `ui/static/fonts/OFL-IBM-Plex.txt`. Solo el subconjunto latino (
 | `<c-icon name label>` | Íconos de trazo propio (24 px) | Decorativos ocultos a lectores; con `label` se anuncian |
 | `<c-logo size>` | Marca | — |
 
+Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol.
+
 ## Grafo
 
 El grafo de una ejecución es SVG generado en el servidor desde la fase 5 (capas a partir del orden de Kahn, heurística del baricentro para reducir cruces).

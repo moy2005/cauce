@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}Sin permiso · Cauce{% endblock %}
+{% block card %}
+<h1>Tu rol no permite esta acción</h1>
+<p>Si la necesitas, pide a un propietario del espacio que cambie tu rol.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}

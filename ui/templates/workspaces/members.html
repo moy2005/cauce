@@ -1,0 +1,85 @@
+{% extends "layouts/app.html" %}
+{% block title %}Miembros · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Miembros y roles" subtitle="Quién trabaja en este espacio y qué puede hacer." />
+{% if new_link %}
+<c-notice tone="ok" title="Enlace de invitación">
+  <p>También te lo mostramos aquí por si el correo no llega. Sirve una vez y vence en 7 días; no lo volverás a ver.</p>
+  <p><code class="secret">{{ new_link }}</code></p>
+</c-notice>
+{% endif %}
+
+<c-panel title="Personas ({{ members|length }})">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Persona</th><th scope="col">Rol</th><th scope="col">Desde</th>{% if can_manage %}<th scope="col"><span class="visually-hidden">Acciones</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for member in members %}
+        <tr>
+          <td class="break"><strong>{{ member.full_name }}</strong>{% if member.user_id == access.user_id %} <span class="muted">(tú)</span>{% endif %}<br><span class="muted small">{{ member.email }}</span></td>
+          <td>{% if can_manage %}
+            <form method="post" action="{% url 'workspaces:change_role' access.workspace.slug member.user_id %}" class="inline-form">
+              {% csrf_token %}
+              <label class="visually-hidden" for="rol-{{ member.user_id }}">Rol de {{ member.full_name }}</label>
+              <select class="input" id="rol-{{ member.user_id }}" name="role">{% for value, label in roles %}<option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <c-button type="submit" size="sm">Guardar</c-button>
+            </form>
+          {% else %}<c-tag>{{ member.role.label }}</c-tag>{% endif %}</td>
+          <td class="num">{{ member.joined_at|date:"j M Y" }}</td>
+          {% if can_manage %}<td>
+            <form method="post" action="{% url 'workspaces:remove_member' access.workspace.slug member.user_id %}">
+              {% csrf_token %}
+              <c-button type="submit" size="sm" variant="ghost" icon="trash" aria-label="Quitar a {{ member.full_name }} del espacio">Quitar</c-button>
+            </form>
+          </td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</c-panel>
+
+{% if can_manage %}
+<c-panel title="Invitar a alguien">
+  <form method="post" action="{% url 'workspaces:invite' access.workspace.slug %}" class="form form--row" novalidate>
+    {% csrf_token %}
+    <c-field label="Correo" name="email" type="email" autocomplete="off" required="1" />
+    <c-select label="Rol" name="role" :options="roles" value="editor" required="1" />
+    <div class="actions"><c-button type="submit" variant="primary" icon="plus">Invitar</c-button></div>
+  </form>
+</c-panel>
+
+{% if invitations %}
+<c-panel title="Invitaciones abiertas">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Vence</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+      <tbody>
+      {% for invitation in invitations %}
+        <tr>
+          <td class="break">{{ invitation.email }}</td>
+          <td><c-tag>{{ invitation.role.label }}</c-tag></td>
+          <td class="num">{{ invitation.expires_at|date:"j M Y, H:i" }}</td>
+          <td><form method="post" action="{% url 'workspaces:revoke_invitation' access.workspace.slug invitation.id %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" icon="cancel" aria-label="Revocar la invitación de {{ invitation.email }}">Revocar</c-button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</c-panel>
+{% endif %}
+{% endif %}
+
+<c-panel title="Qué puede hacer cada rol">
+  <div class="table-wrap">
+    <table class="table matrix">
+      <thead><tr><th scope="col">Acción</th>{% for value, label in roles %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for label, allowed in matrix %}
+        <tr><th scope="row">{{ label }}</th>{% for yes in allowed %}<td>{% if yes %}<c-icon name="check" /><span class="visually-hidden">Sí</span>{% else %}<span aria-hidden="true">—</span><span class="visually-hidden">No</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</c-panel>
+{% endblock %}

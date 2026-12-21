@@ -1,0 +1,17 @@
+from django.urls import path
+
+from cauce.identity.interface import views
+
+app_name = "identity"
+
+urlpatterns = [
+    path("entrar/", views.sign_in, name="login"),
+    path("entrar/verificacion/", views.second_factor, name="second_factor"),
+    path("registro/", views.sign_up, name="signup"),
+    path("salir/", views.sign_out, name="logout"),
+    path("cuenta/", views.account, name="account"),
+    path("cuenta/contrasena/", views.change_password, name="change_password"),
+    path("cuenta/verificacion/activar/", views.enable_second_factor, name="enable_2fa"),
+    path("cuenta/verificacion/desactivar/", views.disable_second_factor, name="disable_2fa"),
+    path("cuenta/verificacion/codigos/", views.regenerate_backup_codes, name="regenerate_codes"),
+]

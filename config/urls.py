@@ -4,13 +4,16 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
 from cauce.shared.interface import health, pages
+from cauce.workspaces.interface.urls import api_urlpatterns
 
 urlpatterns = [
     path("health/live", health.live, name="health-live"),
     path("health/ready", health.ready, name="health-ready"),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="api-schema"),
-    path("api/v1/", include([])),
+    path("api/v1/", include(api_urlpatterns)),
     path("dev/componentes/", pages.catalog, name="dev-catalog"),
+    path("", include("cauce.identity.interface.urls")),
+    path("", include("cauce.workspaces.interface.urls")),
     path("", pages.home, name="home"),
 ]
 

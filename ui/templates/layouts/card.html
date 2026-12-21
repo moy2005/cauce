@@ -1,0 +1,9 @@
+{% extends "layouts/plain.html" %}
+{% comment %}Tarjeta centrada para acceso y cuenta. Las páginas anchas llenan `card_class`.{% endcomment %}
+{% block content %}
+<div class="card {% block card_class %}{% endblock %}">
+  <a href="{% url 'home' %}" class="card-brand" aria-label="Cauce, inicio"><c-logo /></a>
+  {% include "layouts/_messages.html" %}
+  {% block card %}{% endblock %}
+</div>
+{% endblock %}

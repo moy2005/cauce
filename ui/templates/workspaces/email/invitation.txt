@@ -1,0 +1,9 @@
+{% autoescape off %}Hola:
+
+{{ inviter }} te invitó a colaborar en el espacio «{{ workspace }}» de Cauce.
+
+Acepta la invitación aquí:
+{{ url }}
+
+El enlace sirve una sola vez y vence el {{ expires_at|date:"j \d\e F \d\e Y" }}. Si no esperabas este correo, ignóralo.
+{% endautoescape %}

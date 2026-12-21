@@ -30,7 +30,22 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_cotton",
     "cauce.shared",
+    "cauce.audit",
+    "cauce.identity",
+    "cauce.workspaces",
 ]
+
+# Los modelos viven en `infrastructure`; sus migraciones, también.
+MIGRATION_MODULES = {
+    "audit": "cauce.audit.infrastructure.migrations",
+    "identity": "cauce.identity.infrastructure.migrations",
+    "workspaces": "cauce.workspaces.infrastructure.migrations",
+}
+
+AUTH_USER_MODEL = "identity.User"
+AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+LOGIN_URL = "identity:login"
+LOGIN_REDIRECT_URL = "/espacios/"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -115,6 +130,7 @@ DEFAULT_FROM_EMAIL = ENV.default_from_email
 SITE_URL = ENV.site_url
 
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
