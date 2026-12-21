@@ -1,0 +1,2 @@
+<c-vars tone="info" title="" />
+<div class="notice notice--{{ tone }}" role="{% if tone == 'err' %}alert{% else %}status{% endif %}" {{ attrs }}>{% if tone == "ok" %}<c-icon name="check" />{% elif tone == "warn" %}<c-icon name="alert" />{% elif tone == "err" %}<c-icon name="error" />{% else %}<c-icon name="info" />{% endif %}<div class="notice-body">{% if title %}<p class="notice-title">{{ title }}</p>{% endif %}{{ slot }}</div></div>

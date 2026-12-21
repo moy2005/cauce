@@ -1,0 +1,84 @@
+/*
+ * Tokens del sistema de diseño «Plano técnico» (DESIGN.md).
+ * Único archivo con valores de color. Contraste WCAG 2.2 AA comprobado por
+ * tests/unit/test_design_tokens.py. Modo oscuro: fase posterior.
+ * Regla: el estado de un paso nunca se comunica solo con color; lleva ícono y texto.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Barra lateral: tinta */
+  --color-rail: #10223A;
+  --color-on-rail: #F7F5F0;
+  --color-on-rail-2: #B4BFCD;
+  --color-rail-hover: #1B3352;
+  --color-rail-line: #2A4566;
+
+  /* Papel y tinta */
+  --color-canvas: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-panel: #EFECE5;
+  --color-line: #D9D6CE;
+  --color-grid: #E9E6DF;
+  --color-control: #7E7C75;
+  --color-ink: #10223A;
+  --color-ink-2: #4A5668;
+  --color-on-ink: #F7F5F0;
+  --color-hover: #E8E5DD;
+  --color-backdrop: rgb(16 34 58 / 0.45);
+
+  /* Agua: acción principal y enlaces de la interfaz */
+  --color-accent: #1B6E7E;
+  --color-accent-hover: #155967;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #E0F0F2;
+
+  /* Estados de un paso. «-soft» es el fondo del nodo y de la insignia. */
+  --color-ok: #24683F;
+  --color-ok-soft: #E2F0E6;
+  --color-run: #845300;
+  --color-run-soft: #FAEBCF;
+  --color-fail: #A8201A;
+  --color-fail-soft: #FBE4E1;
+  --color-idle: #555D69;
+  --color-idle-soft: #ECEDEE;
+  --color-info: #1B6E7E;
+  --color-info-soft: #E0F0F2;
+
+  /* Letra */
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+
+  /* Espacios (escala de 4 px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Forma */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --border: 1px;
+  --border-node: 1.5px;
+  --rail-width: 15rem;
+  --content-max: 72rem;
+  --control-height: 2.5rem;
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+  --pulse: 1.6s;
+}

@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#10223A">
+  <title>{% block title %}Cauce{% endblock %}</title>
+  <link rel="icon" href="{% static 'brand/cauce-icon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'brand/cauce-icon-180.png' %}">
+  <link rel="manifest" href="{% static 'brand/cauce.webmanifest' %}">
+  <link rel="preload" href="{% static 'fonts/ibm-plex-sans-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  {% block body %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,7 @@
+<div class="rail-workspace"><p class="label">Espacio de trabajo</p><p>{{ workspace_name|default:"Sin espacio" }}</p></div>
+<nav class="rail-nav">
+  {% for group in navigation %}
+    {% if group.title %}<p class="rail-group-title">{{ group.title }}</p>{% endif %}
+    {% for item in group.items %}{% if item.href %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}><c-icon :name="item.icon" />{{ item.label }}</a>{% else %}<span class="rail-pending" title="Llega en la fase {{ item.phase }}"><c-icon :name="item.icon" />{{ item.label }}<span class="visually-hidden"> (llega en la fase {{ item.phase }})</span></span>{% endif %}{% endfor %}
+  {% endfor %}
+</nav>

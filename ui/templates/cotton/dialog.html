@@ -1,0 +1,6 @@
+<c-vars id title />
+<dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" closedby="any" {{ attrs }}>
+  <header class="panel-head"><h2 id="{{ id }}-title">{{ title }}</h2><button type="button" class="btn btn--ghost btn--icon btn--sm" commandfor="{{ id }}" command="close" aria-label="Cerrar"><c-icon name="close" /></button></header>
+  <div class="panel-body">{{ slot }}</div>
+  {% if footer %}<footer class="dialog-foot">{{ footer }}</footer>{% endif %}
+</dialog>

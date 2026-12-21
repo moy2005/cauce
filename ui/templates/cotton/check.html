@@ -1,0 +1,2 @@
+<c-vars label name id="" checked="" />
+{% with fid=id|default:name %}<label class="check" for="{{ fid }}"><input type="checkbox" id="{{ fid }}" name="{{ name }}"{% if checked %} checked{% endif %} {{ attrs }}>{{ label }}</label>{% endwith %}
