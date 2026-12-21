@@ -1,0 +1,122 @@
+# Desarrollo local: docker compose up --build
+# Las contraseñas por defecto solo sirven en tu equipo; los puertos se abren solo en 127.0.0.1
+# y no chocan con los de Docta (web 8010, base 5435, correo 8026).
+
+x-app: &app
+  build:
+    context: .
+    target: dev
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DJANGO_SETTINGS_MODULE: config.settings.local
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-insecure-local-dev-key-change-me-0123456789abcdefghijklmnop}
+    DATABASE_URL: postgres://cauce_app:${CAUCE_APP_PASSWORD:-cauce_app_local}@db:5432/cauce
+    REDIS_URL: redis://valkey:6379/0
+    DISPATCHER: celery
+    LOG_JSON: ${LOG_JSON:-false}
+    WATCHFILES_FORCE_POLLING: "true"
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    SITE_URL: http://localhost:8010
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_local}
+      CAUCE_MIGRATOR_PASSWORD: ${CAUCE_MIGRATOR_PASSWORD:-cauce_migrator_local}
+      CAUCE_APP_PASSWORD: ${CAUCE_APP_PASSWORD:-cauce_app_local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cauce"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Valkey: versión libre y compatible de Redis. Sin disco a propósito: la cola solo avisa
+  # que hay trabajo; el estado vive en PostgreSQL (ADR 0002).
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Buzón de prueba: recibe todos los correos y los muestra en http://localhost:8026.
+  # Nunca los envía a internet.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8026:8025"
+
+  migrate:
+    <<: *app
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgres://cauce_migrator:${CAUCE_MIGRATOR_PASSWORD:-cauce_migrator_local}@db:5432/cauce
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    <<: *app
+    command: ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--reload", "--lifespan", "off"]
+    ports:
+      - "127.0.0.1:8010:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-Q", "default", "--loglevel", "INFO", "--concurrency", "4"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "config", "inspect", "ping", "--timeout", "5"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+
+  # Pruebas dentro de Docker: docker compose --profile test run --rm tests
+  tests:
+    <<: *app
+    profiles: ["test"]
+    command: ["pytest"]
+    environment:
+      <<: *app-env
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DATABASE_URL: postgres://cauce_migrator:${CAUCE_MIGRATOR_PASSWORD:-cauce_migrator_local}@db:5432/cauce
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,72 @@
+<p align="center"><img src="logo/cauce-logo.svg" width="88" alt="Logo de Cauce"></p>
+
+<h1 align="center">Cauce</h1>
+
+<p align="center">Automatiza procesos entre servicios con flujos que no se rompen.</p>
+
+Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
+
+**Estado:** v0.1.0 en desarrollo. Fase 1, cimientos. Plan completo en [PLAN.md](PLAN.md).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  X[Servicio externo] -->|webhook firmado| E[Cloudflare Worker<br/>buzón en el borde]
+  E --> W[Django<br/>web + API]
+  U[Navegador<br/>HTML + HTMX] --> W
+  W --> P[(PostgreSQL<br/>fuente de verdad)]
+  W -->|nodos listos| R[(Redis)] --> C[Workers Celery]
+  B[Celery Beat] --> R
+  C --> P
+  C --> S[APIs externas]
+```
+
+PostgreSQL guarda el estado de cada ejecución y cada paso; la cola solo avisa que hay trabajo. Si un worker muere a la mitad, el paso se retoma ([ADR 0002](docs/adr/0002-postgresql-fuente-de-verdad.md)).
+
+## Tecnologías
+
+Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 · Celery 5 · Valkey (Redis) · HTMX · Docker · GitHub Actions.
+
+## Arrancar en tu equipo
+
+Requisito: Docker Desktop.
+
+```bash
+docker compose up --build
+```
+
+| Servicio | Dirección |
+|---|---|
+| Aplicación | http://localhost:8010 |
+| Salud | http://localhost:8010/health/ready |
+| Correos de prueba (Mailpit) | http://localhost:8026 |
+| PostgreSQL | `localhost:5435` |
+
+Pruebas dentro de Docker:
+
+```bash
+docker compose --profile test run --rm tests
+```
+
+## Desarrollo sin Docker
+
+Requisito: [uv](https://docs.astral.sh/uv/). La base de datos sigue en Docker.
+
+```bash
+uv sync
+docker compose up -d db
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src config tests
+uv run lint-imports
+uv run pre-commit install
+```
+
+## Documentación
+
+- [Plan de desarrollo](PLAN.md)
+- [Producto: usuarios, glosario e historias](PRODUCT.md)
+- [Decisiones de arquitectura](docs/adr/README.md)
+- [Cómo contribuir](CONTRIBUTING.md)
+- [Cambios](CHANGELOG.md)

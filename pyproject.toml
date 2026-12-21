@@ -1,0 +1,147 @@
+[project]
+name = "cauce"
+version = "0.1.0"
+description = "Orquestador de flujos tipo DAG: ejecución paralela, reintentos con backoff, credenciales cifradas y trazas por paso."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16,<4",
+    "drf-spectacular>=0.28,<1",
+    "psycopg[binary]>=3.2,<4",
+    "dj-database-url>=2.3,<4",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "celery[redis]>=5.5,<6",
+    "uvicorn[standard]>=0.34,<1",
+    "whitenoise>=6.8,<7",
+    "structlog>=24.4",
+    "argon2-cffi>=23.1",
+    "django-stubs-ext>=5.2,<5.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "pytest-cov>=6",
+    "hypothesis>=6.120",
+    "ruff>=0.17",
+    "mypy>=1.13",
+    "django-stubs[compatible-mypy]>=5.2,<5.3",
+    "djangorestframework-stubs>=3.16",
+    "celery-types>=0.23",
+    "types-redis>=4.6",
+    "import-linter>=2.1",
+    "pre-commit>=4",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cauce"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "S", "C4", "DJ", "SIM", "RUF",
+    "PT", "RET", "ARG", "PTH", "N", "TID", "T20", "ERA",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "ARG"]
+"config/settings/local.py" = ["S105"]
+"config/settings/test.py" = ["S105"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+mypy_path = "src"
+explicit_package_bases = true
+exclude = ["/migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+module = ["dj_database_url.*", "drf_spectacular.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config -ra"
+filterwarnings = [
+    "error",
+    "ignore:No directory at:UserWarning",
+]
+
+[tool.coverage.run]
+source = ["src/cauce"]
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+# Límites entre módulos (PLAN.md §3). Una capa solo importa de las de abajo; los módulos
+# separados por «|» están en la misma capa y no pueden importarse entre sí.
+[tool.importlinter]
+root_packages = ["cauce"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Los módulos solo dependen de módulos de capas inferiores"
+type = "layers"
+layers = [
+    "cauce.insights",
+    "cauce.triggers",
+    "cauce.engine",
+    "cauce.workflows",
+    "cauce.plugins",
+    "cauce.vault | cauce.datastore",
+    "cauce.workspaces",
+    "cauce.identity",
+    "cauce.audit | cauce.graphs | cauce.templating",
+    "cauce.shared",
+]
+
+[[tool.importlinter.contracts]]
+name = "Las capas internas de cada módulo respetan su orden"
+type = "layers"
+containers = [
+    "cauce.shared", "cauce.audit", "cauce.identity", "cauce.workspaces", "cauce.vault",
+    "cauce.graphs", "cauce.plugins", "cauce.templating", "cauce.workflows", "cauce.engine",
+    "cauce.triggers", "cauce.datastore", "cauce.insights",
+]
+layers = ["(interface)", "(infrastructure)", "(application)", "(domain)"]
+
+[[tool.importlinter.contracts]]
+name = "El dominio no depende de frameworks"
+type = "forbidden"
+source_modules = ["cauce.*.domain"]
+forbidden_modules = ["django", "rest_framework", "celery", "structlog", "psycopg", "httpx"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Los algoritmos de grafos y plantillas son Python puro"
+type = "forbidden"
+source_modules = ["cauce.graphs", "cauce.templating"]
+forbidden_modules = ["django", "rest_framework", "celery", "psycopg"]
+allow_indirect_imports = true

@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cauce</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           font-family: system-ui, sans-serif; background: #F7F5F0; color: #10223A; }
+    main { max-width: 36rem; padding: 2rem; }
+    img { width: 4rem; height: 4rem; }
+    h1 { margin: 1rem 0 .5rem; font-size: 2rem; }
+    p { line-height: 1.5; margin: 0 0 .75rem; }
+    code { font-size: .95em; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="{% static 'favicon.svg' %}" alt="">
+    <h1>Cauce</h1>
+    <p>Automatiza procesos entre servicios con flujos que no se rompen.</p>
+    <p>Fase 1: cimientos. La interfaz llega en la fase 2. Estado del servicio:
+       <a href="{% url 'health-ready' %}"><code>/health/ready</code></a>.</p>
+  </main>
+</body>
+</html>
