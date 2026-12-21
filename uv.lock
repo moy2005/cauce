@@ -166,7 +166,7 @@ requires-dist = [
 dev = [
     { name = "celery-types", specifier = ">=0.23" },
     { name = "django-stubs", extras = ["compatible-mypy"], specifier = ">=5.2,<5.3" },
-    { name = "djangorestframework-stubs", specifier = ">=3.16" },
+    { name = "djangorestframework-stubs", specifier = ">=3.16,<3.17" },
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "import-linter", specifier = ">=2.1" },
     { name = "mypy", specifier = ">=1.13,<2" },
