@@ -1,0 +1,9 @@
+# Decisiones de arquitectura (ADR)
+
+| Nº | Decisión | Estado |
+|---|---|---|
+| [0001](0001-monolito-modular.md) | Monolito modular | aceptada |
+| [0002](0002-postgresql-fuente-de-verdad.md) | PostgreSQL como fuente de verdad del motor | aceptada |
+| [0003](0003-planificacion-por-nodos-listos.md) | Planificación por nodos listos en lugar de canvas fijo | aceptada |
+
+Pendientes según PLAN.md §7: 0004 versiones inmutables · 0005 MultiFernet · 0006 sandbox Jinja2 · 0007 despachador embebido · 0008 buzón en Cloudflare · 0009 HTMX + SVG en servidor · 0010 correo por API HTTP.
