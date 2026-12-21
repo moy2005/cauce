@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-21
+
+### Añadido
+
+- Fase 6: contrato de plugins (`ActionPlugin`, configuración con Pydantic, errores `TransientError`, `PermanentError`, `ConfigError` y la señal `StopBranch`) y registro con `@register_plugin`, que rechaza claves repetidas.
+- 13 plugins incluidos: petición HTTP, transformar, condición, filtro, variables, esperar, enviar correo (Resend, Brevo, Postmark o SMTP), Slack, Discord, Telegram, issue de GitHub, guardar fila y buscar filas.
+- Plantillas en sandbox de Jinja2 (ADR 0006): sin acceso a Python, dato inexistente = error, plantilla ≤ 8 KB, resultado ≤ 256 KB y 100 ms por campo.
+- Cliente HTTP con filtro SSRF: solo destinos públicos, conexión a la IP validada, redirecciones revisadas una por una, respuesta ≤ 5 MB y 30 s. SMTP con el mismo filtro.
+- Formulario de cada paso generado desde el esquema de su configuración (textos, áreas de texto, números, casillas, opciones y JSON), con errores por campo en español.
+- Tablas internas por espacio: crear, ver filas, agregar, borrar; hasta 50 tablas y 10 000 filas de 16 KB. Los flujos las usan con «Guardar fila» y «Buscar filas».
+- Suites SSRF y SSTI y una prueba de contrato que recorre todos los plugins.
+
+### Cambiado
+
+- Publicar exige que la configuración de cada paso sea válida; el borrador la sigue aceptando incompleta y muestra qué falta.
+- La credencial de «Petición HTTP» es opcional.
+
+## [0.5.0] - 2026-12-21
+
 ### Añadido
 
 - Fase 5: flujos con borrador y versiones publicadas inmutables (ADR 0004), protegidas por triggers de PostgreSQL; nodos y aristas con llaves compuestas.
