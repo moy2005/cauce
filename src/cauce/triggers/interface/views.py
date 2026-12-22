@@ -1,0 +1,362 @@
+"""Pantallas de disparadores y ejecución manual."""
+
+import json
+from typing import Any
+from uuid import UUID
+
+from django.conf import settings
+from django.contrib import messages
+from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from cauce.engine.api import InputTooLargeError, NotPublishedError, recent_runs, run_now
+from cauce.shared.api import NotFoundError
+from cauce.shared.interface.request_meta import client_ip
+from cauce.triggers.application import triggers
+from cauce.triggers.domain.schedules import timezones, upcoming
+from cauce.triggers.domain.triggers import (
+    MAX_TRIGGERS,
+    InvalidTriggerError,
+    Kind,
+    Overlap,
+    SignatureMode,
+    TriggerInfo,
+    TriggerLimitError,
+)
+from cauce.triggers.interface import deps
+from cauce.workflows.api import WorkflowInfo
+from cauce.workspaces.api import Access, Action, workspace_view
+
+SECRET_KEY = "_new_webhook_secret"  # noqa: S105 - nombre de la llave de sesión
+MODE_CHOICES = [
+    (SignatureMode.STANDARD, "Standard Webhooks (recomendada)"),
+    (SignatureMode.GITHUB, "GitHub (X-Hub-Signature-256)"),
+]
+OVERLAP_CHOICES = [
+    (Overlap.SKIP, "Saltar ese turno"),
+    (Overlap.QUEUE, "Ejecutar de todos modos"),
+]
+EXAMPLES = [
+    ("0 9 * * 1", "cada lunes a las 9:00"),
+    ("30 8 * * 1-5", "de lunes a viernes a las 8:30"),
+    ("0 */6 * * *", "cada 6 horas"),
+    ("0 7 1 * *", "el día 1 de cada mes a las 7:00"),
+]
+DEFAULT_INPUT = '{\n  "body": {}\n}'
+
+
+def _url(name: str, access: Access, **kwargs: Any) -> str:
+    return reverse(f"triggers:{name}", kwargs={"slug": access.workspace.slug, **kwargs})
+
+
+def _workflow(access: Access, workflow_id: UUID) -> WorkflowInfo:
+    try:
+        return triggers.get_workflow(access, workflow_id)
+    except NotFoundError as missing:
+        raise Http404 from missing
+
+
+def _trigger(access: Access, trigger_id: UUID) -> TriggerInfo:
+    try:
+        return triggers.get_trigger(access, trigger_id, store=deps.store)
+    except NotFoundError as missing:
+        raise Http404 from missing
+
+
+@workspace_view(Action.WORKFLOWS_VIEW)
+def trigger_list(request: HttpRequest, access: Access) -> HttpResponse:
+    """Todos los del espacio, o los de un flujo con `?flujo=<id>`."""
+    workflow = None
+    raw = request.GET.get("flujo", "")
+    if raw:
+        try:
+            workflow = _workflow(access, UUID(raw))
+        except ValueError as bad:
+            raise Http404 from bad
+    items = triggers.list_triggers(
+        access, store=deps.store, workflow_id=workflow.id if workflow else None
+    )
+    context = {
+        "access": access,
+        "items": items,
+        "workflow": workflow,
+        "can_edit": access.can(Action.TRIGGERS_EDIT),
+        "max_triggers": MAX_TRIGGERS,
+    }
+    return render(request, "triggers/list.html", context)
+
+
+# Alta
+
+
+def _cron_context(data: dict[str, str]) -> dict[str, Any]:
+    return {
+        "overlap_choices": OVERLAP_CHOICES,
+        "timezone_choices": [(zone, zone) for zone in timezones()],
+        "examples": EXAMPLES,
+        "min_minutes": settings.SCHEDULE_MIN_MINUTES,
+        "form": data,
+    }
+
+
+def _cron_data(request: HttpRequest) -> dict[str, str]:
+    return {
+        name: request.POST.get(name, default)
+        for name, default in (
+            ("name", ""),
+            ("expression", ""),
+            ("timezone", settings.TIME_ZONE),
+            ("overlap", Overlap.SKIP),
+        )
+    }
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("GET", "POST"))
+def new_webhook(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
+    workflow = _workflow(access, workflow_id)
+    errors: dict[str, str] = {}
+    data = {
+        "name": request.POST.get("name", ""),
+        "signature_mode": request.POST.get("signature_mode", SignatureMode.STANDARD),
+    }
+    if request.method == "POST":
+        try:
+            info, secret = triggers.create_webhook(
+                access,
+                workflow_id,
+                data["name"],
+                data["signature_mode"],
+                ip=client_ip(request),
+                now=timezone.now(),
+                store=deps.store,
+                cipher=deps.cipher(),
+            )
+        except InvalidTriggerError as problem:
+            errors[problem.field] = problem.detail
+        except TriggerLimitError as problem:
+            messages.error(request, problem.detail)
+        else:
+            deps.sync_edge()
+            request.session[SECRET_KEY] = {"id": str(info.id), "secret": secret}
+            messages.success(request, f"Creamos el webhook «{info.name}».")
+            return redirect(_url("detail", access, trigger_id=info.id))
+    context = {
+        "access": access,
+        "workflow": workflow,
+        "form": data,
+        "errors": errors,
+        "mode_choices": MODE_CHOICES,
+    }
+    return render(request, "triggers/new_webhook.html", context, status=422 if errors else 200)
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("GET", "POST"))
+def new_cron(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
+    workflow = _workflow(access, workflow_id)
+    errors: dict[str, str] = {}
+    data = _cron_data(request)
+    if request.method == "POST":
+        try:
+            info = triggers.create_cron(
+                access,
+                workflow_id,
+                data["name"],
+                data["expression"],
+                data["timezone"],
+                data["overlap"],
+                ip=client_ip(request),
+                now=timezone.now(),
+                store=deps.store,
+                min_minutes=settings.SCHEDULE_MIN_MINUTES,
+            )
+        except InvalidTriggerError as problem:
+            errors[problem.field] = problem.detail
+        except TriggerLimitError as problem:
+            messages.error(request, problem.detail)
+        else:
+            deps.sync_edge()
+            messages.success(request, f"Creamos el horario «{info.name}».")
+            return redirect(_url("detail", access, trigger_id=info.id))
+    context = {"access": access, "workflow": workflow, "errors": errors, **_cron_context(data)}
+    return render(request, "triggers/new_cron.html", context, status=422 if errors else 200)
+
+
+# Detalle y cambios
+
+
+def _detail(
+    request: HttpRequest,
+    access: Access,
+    info: TriggerInfo,
+    *,
+    form: dict[str, str] | None = None,
+    errors: dict[str, str] | None = None,
+) -> HttpResponse:
+    new = request.session.get(SECRET_KEY)
+    secret = None
+    if new and new.get("id") == str(info.id):
+        secret = request.session.pop(SECRET_KEY)["secret"]
+    context: dict[str, Any] = {
+        "access": access,
+        "trigger": info,
+        "state": "enabled" if info.enabled else "disabled",
+        "can_edit": access.can(Action.TRIGGERS_EDIT),
+        "secret": secret,
+        "errors": errors or {},
+    }
+    if info.webhook:
+        context |= {
+            "url": deps.public_url(info.webhook.public_id),
+            "mode_choices": MODE_CHOICES,
+            "mode_label": dict(MODE_CHOICES)[info.webhook.signature_mode],
+            "is_standard": info.webhook.signature_mode == SignatureMode.STANDARD,
+            "form": form or {"name": info.name, "signature_mode": info.webhook.signature_mode},
+        }
+    elif info.cron:
+        cron = info.cron
+        context |= _cron_context(
+            form
+            or {
+                "name": info.name,
+                "expression": cron.expression,
+                "timezone": cron.timezone,
+                "overlap": cron.overlap,
+            }
+        )
+        context["overlap_label"] = dict(OVERLAP_CHOICES)[cron.overlap]
+        context["upcoming"] = (
+            upcoming(cron.expression, cron.timezone, timezone.now(), 5) if info.enabled else []
+        )
+    return render(request, "triggers/detail.html", context, status=422 if errors else 200)
+
+
+@workspace_view(Action.WORKFLOWS_VIEW)
+def detail(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
+    return _detail(request, access, _trigger(access, trigger_id))
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("POST",))
+def update(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
+    info = _trigger(access, trigger_id)
+    if info.kind == Kind.WEBHOOK:
+        data = {
+            "name": request.POST.get("name", ""),
+            "signature_mode": request.POST.get("signature_mode", SignatureMode.STANDARD),
+        }
+    else:
+        data = _cron_data(request)
+    try:
+        if info.kind == Kind.WEBHOOK:
+            triggers.update_webhook(
+                access,
+                trigger_id,
+                data["name"],
+                data["signature_mode"],
+                ip=client_ip(request),
+                store=deps.store,
+            )
+        else:
+            triggers.update_cron(
+                access,
+                trigger_id,
+                data["name"],
+                data["expression"],
+                data["timezone"],
+                data["overlap"],
+                ip=client_ip(request),
+                now=timezone.now(),
+                store=deps.store,
+                min_minutes=settings.SCHEDULE_MIN_MINUTES,
+            )
+    except InvalidTriggerError as problem:
+        return _detail(request, access, info, form=data, errors={problem.field: problem.detail})
+    deps.sync_edge()
+    messages.success(request, "Guardamos los cambios.")
+    return redirect(_url("detail", access, trigger_id=trigger_id))
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("POST",))
+def enable(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
+    _trigger(access, trigger_id)
+    enabled = request.POST.get("enabled") == "1"
+    triggers.set_enabled(
+        access,
+        trigger_id,
+        enabled,
+        ip=client_ip(request),
+        now=timezone.now(),
+        store=deps.store,
+    )
+    deps.sync_edge()
+    messages.success(
+        request, "Activamos el disparador." if enabled else "Desactivamos el disparador."
+    )
+    return redirect(_url("detail", access, trigger_id=trigger_id))
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("POST",))
+def rotate_secret(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
+    _trigger(access, trigger_id)
+    try:
+        info, secret = triggers.rotate_secret(
+            access, trigger_id, ip=client_ip(request), store=deps.store, cipher=deps.cipher()
+        )
+    except InvalidTriggerError as problem:
+        messages.error(request, problem.detail)
+    else:
+        request.session[SECRET_KEY] = {"id": str(info.id), "secret": secret}
+        messages.success(request, "Creamos un secreto nuevo. El anterior ya no sirve.")
+    return redirect(_url("detail", access, trigger_id=trigger_id))
+
+
+@workspace_view(Action.TRIGGERS_EDIT, methods=("POST",))
+def delete(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
+    info = _trigger(access, trigger_id)
+    triggers.delete_trigger(access, trigger_id, ip=client_ip(request), store=deps.store)
+    deps.sync_edge()
+    messages.success(request, f"Borramos el disparador «{info.name}».")
+    return redirect(_url("list", access))
+
+
+# Ejecutar a mano
+
+
+@workspace_view(Action.RUNS_EXECUTE, methods=("GET", "POST"))
+def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
+    workflow = _workflow(access, workflow_id)
+    raw = request.POST.get("input", DEFAULT_INPUT)
+    error = ""
+    if request.method == "POST":
+        try:
+            run_now(
+                access, workflow_id, json.loads(raw) if raw.strip() else {}, ip=client_ip(request)
+            )
+        except (ValueError, RecursionError):
+            error = 'Escribe JSON válido, por ejemplo {"body": {"total": 10}}.'
+        except (NotPublishedError, InputTooLargeError) as problem:
+            error = problem.detail
+        else:
+            messages.success(request, "Arrancamos la ejecución. Mira abajo cómo va.")
+            return redirect(_url("run", access, workflow_id=workflow_id) + "#ejecuciones")
+    names = {
+        t.id: t.name
+        for t in triggers.list_triggers(access, store=deps.store, workflow_id=workflow_id)
+    }
+    context = {
+        "access": access,
+        "workflow": workflow,
+        "input": raw,
+        "error": error,
+        "runs": [
+            {
+                "run": item,
+                "origin": names.get(item.trigger_id, "Disparador borrado")
+                if item.trigger_id
+                else ("Reintento" if item.parent_id else "A mano"),
+            }
+            for item in recent_runs(access, workflow_id)
+        ],
+    }
+    return render(request, "triggers/run.html", context, status=422 if error else 200)

@@ -18,3 +18,8 @@ regexes = [
 description = "Valores de ejemplo de las pruebas de proveedores de credenciales"
 regexTarget = "secret"
 regexes = ['''^(tok|re)_1234567890(abcdef)?$''']
+
+[[allowlists]]
+description = "Id de mensaje del vector público de Standard Webhooks, no un secreto"
+regexTarget = "secret"
+regexes = ['''^msg_p5jXN8AQM9LWM0D4loKWxJek$''']

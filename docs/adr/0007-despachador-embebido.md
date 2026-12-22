@@ -31,5 +31,5 @@ Ningún despachador guarda estado: solo avisa. Lo que hay que correr, y cuándo,
 
 - Pasar a workers reales es cambiar una variable, no código.
 - Los pasos comparten CPU y memoria con las peticiones web; por eso son 2 hilos.
-- Si Render duerme el servicio, los pasos pendientes esperan a que despierte. La fase 8 lo despierta desde Cloudflare y llama al reconciliador.
-- Los hilos arrancan con el primer aviso de cada proceso. Hasta entonces ese proceso no reconcilia.
+- Si Render duerme el servicio, los pasos pendientes esperan a que despierte. El buzón de Cloudflare lo despierta y llama al reconciliador ([ADR 0008](0008-buzon-en-cloudflare.md)).
+- Desde la fase 8, los hilos arrancan junto con el servicio web y reconcilian de inmediato.

@@ -27,6 +27,8 @@ class RunInfo:
     status: str
     input: Any
     parent_id: UUID | None
+    trigger_id: UUID | None
+    version_number: int | None
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None

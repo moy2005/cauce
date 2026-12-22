@@ -7,7 +7,7 @@ más tarde durante una petición.
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -37,6 +37,20 @@ class Env(BaseSettings):
     email_use_tls: bool = False
     default_from_email: str = "Cauce <no-responder@cauce.local>"
     site_url: str = "http://localhost:8010"
+    # Buzón de Cloudflare: su dirección y el secreto que comparte con Django (ADR 0008).
+    edge_url: str = ""
+    edge_secret: SecretStr = SecretStr("")
+    # Cada cuánto puede repetirse un horario, como mucho. En Render gratis conviene 60:
+    # cada disparo despierta el servicio unos 15 minutos.
+    schedule_min_minutes: int = Field(default=1, ge=1, le=1440)
+
+    @model_validator(mode="after")
+    def edge_needs_both(self) -> "Env":
+        if bool(self.edge_url) != bool(self.edge_secret.get_secret_value()):
+            raise ValueError("EDGE_URL y EDGE_SECRET van juntas.")
+        if self.edge_url and len(self.edge_secret.get_secret_value()) < 32:
+            raise ValueError("EDGE_SECRET necesita al menos 32 caracteres.")
+        return self
 
     @field_validator("django_allowed_hosts", "django_csrf_trusted_origins", mode="before")
     @classmethod

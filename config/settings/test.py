@@ -6,7 +6,7 @@ os.environ.setdefault("DJANGO_SECRET_KEY", "solo-para-pruebas-" + "x" * 40)
 # base64 de «cauce-pruebas-automaticas-no-sec»: pública a propósito, producción la rechaza.
 os.environ.setdefault("ENCRYPTION_KEYS", "Y2F1Y2UtcHJ1ZWJhcy1hdXRvbWF0aWNhcy1uby1zZWM=")
 os.environ.setdefault(
-    "DATABASE_URL", "postgres://cauce_migrator:cauce_migrator_local@localhost:5435/cauce"
+    "DATABASE_URL", "postgres://cauce_migrator:cauce_migrator_local@127.0.0.1:5435/cauce"
 )
 os.environ["REDIS_URL"] = ""
 os.environ["LOG_JSON"] = "true"

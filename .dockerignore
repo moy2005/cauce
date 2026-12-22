@@ -20,3 +20,4 @@ docs
 logo
 *.md
 !README.md
+edge

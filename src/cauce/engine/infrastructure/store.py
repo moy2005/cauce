@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, Min, OuterRef, Q
 
 from cauce.engine.domain.runs import Claim, Finish, NewStep, RunInfo, StepHeader, StepInfo
 from cauce.engine.domain.states import (
@@ -30,6 +30,8 @@ def _run_info(row: Run) -> RunInfo:
         status=row.status,
         input=row.input,
         parent_id=row.parent_run_id,
+        trigger_id=row.trigger_id,
+        version_number=row.version.number,
         created_at=row.created_at,
         started_at=row.started_at,
         finished_at=row.finished_at,
@@ -361,6 +363,35 @@ class DjangoRunStore:
     def waiting_workflows(self) -> builtins.list[UUID]:
         rows = Run.objects.filter(status=RunStatus.QUEUED)
         return list(rows.values_list("version__workflow_id", flat=True).distinct()[:200])
+
+    def has_active_run(self, trigger_id: UUID) -> bool:
+        return Run.objects.filter(trigger_id=trigger_id, status__in=RunStatus.ACTIVE).exists()
+
+    def has_pending_work(self) -> bool:
+        """Algo que correr ahora mismo; no cuenta lo que espera una hora fija."""
+        waiting = [StepStatus.RETRYING, StepStatus.WAITING]
+        steps = StepRun.objects.filter(run_id=OuterRef("pk"))
+        return (
+            Run.objects.filter(status__in=RunStatus.ACTIVE)
+            .filter(
+                Exists(steps.filter(status__in=[StepStatus.QUEUED, StepStatus.RUNNING]))
+                | ~Exists(steps.filter(status__in=waiting))
+            )
+            .exists()
+        )
+
+    def next_scheduled(self) -> datetime | None:
+        rows = StepRun.objects.filter(
+            status__in=[StepStatus.RETRYING, StepStatus.WAITING], next_attempt_at__isnull=False
+        )
+        first: datetime | None = rows.aggregate(first=Min("next_attempt_at"))["first"]
+        return first
+
+    def recent(self, workspace_id: UUID, workflow_id: UUID, limit: int) -> builtins.list[RunInfo]:
+        rows = Run.objects.select_related("version__workflow").filter(
+            version__workflow_id=workflow_id, version__workflow__workspace_id=workspace_id
+        )
+        return [_run_info(row) for row in rows.order_by("-created_at", "-id")[:limit]]
 
     def purge(self, before: datetime) -> int:
         old = Run.objects.filter(

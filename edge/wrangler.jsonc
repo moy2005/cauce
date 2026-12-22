@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cauce-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  // Solo planes gratuitos: un cron por minuto y una base D1 (ADR 0008).
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cauce-edge",
+      // Se reemplaza al desplegar (fase 11) con el id que da `wrangler d1 create cauce-edge`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Dirección de Django. EDGE_SECRET es un secreto: `wrangler secret put EDGE_SECRET`.
+  "vars": { "ORIGIN_URL": "http://localhost:8010" },
+  "observability": { "enabled": true }
+}

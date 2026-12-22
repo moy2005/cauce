@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% block title %}Nuevo webhook · {{ workflow.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Nuevo webhook" subtitle="Una dirección a la que otro sistema envía eventos. Cada mensaje va firmado con un secreto.">
+  <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Disparadores</a></c-slot>
+</c-page-head>
+<c-panel>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "triggers/_webhook_fields.html" %}
+    <div class="actions">
+      <c-button type="submit" variant="primary" icon="bolt">Crear webhook</c-button>
+      <c-button variant="ghost" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Cancelar</c-button>
+    </div>
+  </form>
+</c-panel>
+{% endblock %}

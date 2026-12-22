@@ -18,7 +18,8 @@ class Run(models.Model):
     version = models.ForeignKey(
         "workflows.WorkflowVersion", on_delete=models.CASCADE, related_name="runs"
     )
-    # El disparador llega en la fase 8; hasta entonces, vacío (manual o comando).
+    # Sin FK a propósito: `triggers` está en una capa superior, y borrar un disparador no
+    # borra su historial. Vacío = a mano o por comando.
     trigger_id = models.UUIDField(null=True, blank=True)
     parent_run = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="retries"
@@ -56,6 +57,12 @@ class Run(models.Model):
                 fields=["status", "deadline_at"],
                 condition=Q(status__in=RunStatus.ACTIVE),
                 name="run_active",
+            ),
+            # Política de solapamiento de horarios: ¿sigue corriendo la anterior?
+            models.Index(
+                fields=["trigger_id"],
+                condition=Q(status__in=RunStatus.ACTIVE),
+                name="run_active_trigger",
             ),
         ]
 

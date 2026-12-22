@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% block title %}Ejecutar «{{ workflow.name }}» · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Ejecutar «{{ workflow.name }}»" subtitle="{% if workflow.current_version %}Corre la versión publicada, v{{ workflow.current_version }}, con los datos que escribas.{% else %}Aún no tiene una versión publicada.{% endif %}">
+  <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a></c-slot>
+</c-page-head>
+<c-panel title="Datos de entrada">
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <c-field label="Entrada en JSON" name="input" id="campo-entrada" multiline="1" mono="1" rows="8" spellcheck="false" value="{{ input }}" error="{{ error }}" hint="Los pasos la leen como trigger. Un webhook entrega su contenido en body: usa la misma forma para probar igual." required="1" />
+    <div class="actions"><c-button type="submit" variant="primary" icon="play">Ejecutar ahora</c-button></div>
+  </form>
+</c-panel>
+<c-panel title="Últimas ejecuciones" id="ejecuciones">
+  {% if runs %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Creada</th><th scope="col">Estado</th><th scope="col">Origen</th><th scope="col" class="num">Versión</th><th scope="col">Terminó</th></tr></thead>
+      <tbody>
+      {% for item in runs %}
+        <tr>
+          <td class="num">{{ item.run.created_at|date:"j M Y, H:i:s" }}</td>
+          <td><c-status :state="item.run.status" />{% if item.run.error_message %}<br><span class="small muted">{{ item.run.error_message|truncatechars:160 }}</span>{% endif %}</td>
+          <td class="break">{{ item.origin }}</td>
+          <td class="num">v{{ item.run.version_number }}</td>
+          <td class="num">{{ item.run.finished_at|date:"H:i:s"|default:"—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><a href="{% url 'triggers:run' access.workspace.slug workflow.id %}#ejecuciones">Actualizar</a></p>
+  {% else %}<p class="muted">Este flujo aún no se ha ejecutado.</p>{% endif %}
+</c-panel>
+{% endblock %}

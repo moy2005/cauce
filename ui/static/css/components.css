@@ -262,6 +262,8 @@ select.input { appearance: base-select; }
   font-size: var(--text-sm);
   & dt { color: var(--color-ink-2); }
 }
+.facts + p, .code-block + p { margin-block-start: var(--space-4); }
+.nowrap { white-space: nowrap; }
 
 /* Grafo en SVG (se genera en el servidor desde la fase 5) */
 .graph {

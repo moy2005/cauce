@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from cauce.engine.application.engine import Engine
 from cauce.engine.application.ports import Dispatcher
+from cauce.engine.application.ticks import tick
 from cauce.engine.infrastructure.dispatch import CeleryDispatcher, EmbeddedDispatcher
 from cauce.engine.infrastructure.store import DjangoRunStore
 from cauce.plugins.api import live_context
@@ -28,7 +29,7 @@ def _dispatcher() -> Dispatcher:
     if settings.DISPATCHER == "embedded":
         return EmbeddedDispatcher(
             run_step=lambda step_id: engine().execute(step_id, worker_name()),
-            reconcile=lambda: engine().reconcile(),
+            reconcile=lambda: tick(engine()),
         )
     return CeleryDispatcher()
 
@@ -47,6 +48,14 @@ def build_engine(dispatcher: Dispatcher) -> Engine:
 @cache
 def engine() -> Engine:
     return build_engine(_dispatcher())
+
+
+def start_background() -> None:
+    """Al arrancar el servicio web. Con el despachador embebido pone en marcha la agenda y
+    pasa el reconciliador de inmediato; con Celery no hace nada, para eso está Beat."""
+    dispatcher = engine().dispatcher
+    if isinstance(dispatcher, EmbeddedDispatcher):
+        dispatcher.start()
 
 
 def execute(step_id: UUID) -> None:

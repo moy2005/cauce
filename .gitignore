@@ -23,6 +23,11 @@ htmlcov/
 /var/
 requirements.txt
 
+# Buzón de Cloudflare
+node_modules/
+.wrangler/
+.dev.vars
+
 # Sistema y editor
 .DS_Store
 Thumbs.db

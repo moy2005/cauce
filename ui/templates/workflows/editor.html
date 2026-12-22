@@ -5,6 +5,9 @@
   <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a></c-slot>
   <c-slot name="actions">
     <c-status :state="workflow.status" />
+    <c-button variant="ghost" icon="bolt" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Disparadores</c-button>
+    {% if can_run and workflow.current_version and workflow.status != "archived" %}<c-button variant="ghost" icon="play" href="{% url 'triggers:run' access.workspace.slug workflow.id %}">Ejecutar</c-button>{% endif %}
+    {% if can_pause and workflow.status == "active" or can_pause and workflow.status == "paused" %}<form method="post" action="{% url 'workflows:pause' access.workspace.slug workflow.id %}">{% csrf_token %}{% if workflow.status == "paused" %}<input type="hidden" name="paused" value="0"><c-button type="submit" icon="play">Reanudar</c-button>{% else %}<input type="hidden" name="paused" value="1"><c-button type="submit" icon="pause">Pausar</c-button>{% endif %}</form>{% endif %}
     {% if workflow.current_version %}<c-button variant="ghost" icon="log" href="{% url 'workflows:versions' access.workspace.slug workflow.id %}">Versiones</c-button>{% endif %}
     {% if can_edit and workflow.has_draft %}
       {% if workflow.current_version %}<c-button variant="secondary" commandfor="descartar" command="show-modal">Descartar borrador</c-button>{% endif %}

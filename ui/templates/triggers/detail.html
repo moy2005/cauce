@@ -1,0 +1,83 @@
+{% extends "layouts/app.html" %}
+{% load tz %}
+{% block title %}{{ trigger.name }} · Disparadores · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="{{ trigger.name }}" subtitle="{% if trigger.webhook %}Webhook{% else %}Horario{% endif %} del flujo «{{ trigger.workflow_name }}».">
+  <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug trigger.workflow_id %}">{{ trigger.workflow_name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ trigger.workflow_id }}">Disparadores</a></c-slot>
+  <c-slot name="actions">
+    <c-status :state="state" />
+    {% if can_edit %}<form method="post" action="{% url 'triggers:enable' access.workspace.slug trigger.id %}">{% csrf_token %}{% if trigger.enabled %}<input type="hidden" name="enabled" value="0"><c-button type="submit" icon="pause">Desactivar</c-button>{% else %}<input type="hidden" name="enabled" value="1"><c-button type="submit" variant="primary" icon="play">Activar</c-button>{% endif %}</form>{% endif %}
+  </c-slot>
+</c-page-head>
+
+{% if secret %}
+<c-notice tone="ok" title="Copia el secreto ahora">
+  <p>Solo lo mostramos esta vez: lo guardamos cifrado. Ponlo en el sistema que envía los eventos.</p>
+  <p><code class="secret">{{ secret }}</code></p>
+</c-notice>
+{% endif %}
+{% if trigger.workflow_status != "active" %}
+<c-notice tone="warn" title="El flujo no está activo">{% if trigger.workflow_status == "draft" %}Publícalo para que este disparador lo ejecute.{% elif trigger.workflow_status == "paused" %}Está en pausa. Reanúdalo para que este disparador lo ejecute.{% else %}Está archivado. Restáuralo para que este disparador lo ejecute.{% endif %}</c-notice>
+{% endif %}
+
+{% if trigger.webhook %}
+<c-panel title="Recibir eventos">
+  <dl class="facts">
+    <dt>Dirección</dt><dd class="break"><code>{{ url }}</code></dd>
+    <dt>Firma</dt><dd>{{ mode_label }}</dd>
+    <dt>Último evento</dt><dd>{{ trigger.webhook.last_event_at|date:"j M Y, H:i:s"|default:"Ninguno aún" }}</dd>
+    {% if trigger.webhook.last_rejected_at %}<dt>Último rechazo</dt><dd>{{ trigger.webhook.last_rejected_at|date:"j M Y, H:i:s" }}: {{ trigger.webhook.last_rejection }}</dd>{% endif %}
+  </dl>
+  <p>El flujo recibe el contenido en <code>trigger.body</code> y las cabeceras en <code>trigger.headers</code>.</p>
+</c-panel>
+<c-panel title="Probarlo desde una terminal">
+  {% include "triggers/_curl.html" %}
+  <p class="small muted">{% if is_standard %}La firma vence a los 5 minutos y un id repetido se descarta.{% else %}Un cuerpo idéntico a uno ya recibido se descarta.{% endif %} El cuerpo puede pesar hasta 256 KB.</p>
+</c-panel>
+{% else %}
+<c-panel title="Próximos disparos">
+  {% if upcoming %}
+  <ol class="step-list">{% for fire in upcoming %}<li><span class="num">{{ fire|timezone:trigger.cron.timezone|date:"l j \\d\\e F \\d\\e Y, H:i"|lower }}</span></li>{% endfor %}</ol>
+  {% else %}<p class="muted">Está desactivado: no hay próximos disparos.</p>{% endif %}
+  <dl class="facts">
+    <dt>Horario</dt><dd><code>{{ trigger.cron.expression }}</code></dd>
+    <dt>Zona horaria</dt><dd>{{ trigger.cron.timezone }}</dd>
+    <dt>Si la anterior sigue corriendo</dt><dd>{{ overlap_label }}</dd>
+    <dt>Último disparo</dt><dd>{{ trigger.cron.last_fired_at|timezone:trigger.cron.timezone|date:"j M Y, H:i"|default:"Ninguno aún" }}</dd>
+    {% if trigger.cron.last_skipped_at %}<dt>Último turno saltado</dt><dd>{{ trigger.cron.last_skipped_at|timezone:trigger.cron.timezone|date:"j M Y, H:i" }}</dd>{% endif %}
+  </dl>
+</c-panel>
+{% endif %}
+
+{% if can_edit %}
+<c-panel title="Cambiar">
+  <form method="post" action="{% url 'triggers:update' access.workspace.slug trigger.id %}" class="form" novalidate>
+    {% csrf_token %}
+    {% if trigger.webhook %}{% include "triggers/_webhook_fields.html" %}{% else %}{% include "triggers/_cron_fields.html" %}{% endif %}
+    <div class="actions"><c-button type="submit" variant="primary">Guardar</c-button></div>
+  </form>
+</c-panel>
+<c-panel title="Más opciones">
+  <div class="actions">
+    {% if trigger.webhook %}<c-button icon="key" commandfor="cambiar-secreto" command="show-modal">Cambiar el secreto</c-button>{% endif %}
+    <c-button variant="danger" icon="trash" commandfor="borrar-disparador" command="show-modal">Borrar</c-button>
+  </div>
+  {% if trigger.webhook %}
+  <c-dialog id="cambiar-secreto" title="¿Cambiar el secreto?">
+    <p>El actual deja de servir en el momento: los eventos se rechazan hasta que pongas el nuevo en el sistema que los envía.</p>
+    <c-slot name="footer">
+      <button type="button" class="btn btn--secondary" commandfor="cambiar-secreto" command="close">Volver</button>
+      <form method="post" action="{% url 'triggers:rotate-secret' access.workspace.slug trigger.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Cambiar el secreto</button></form>
+    </c-slot>
+  </c-dialog>
+  {% endif %}
+  <c-dialog id="borrar-disparador" title="¿Borrar «{{ trigger.name }}»?">
+    <p>{% if trigger.webhook %}Su dirección deja de funcionar y no se puede recuperar.{% else %}El flujo deja de correr en este horario.{% endif %} Las ejecuciones que ya arrancó se conservan.</p>
+    <c-slot name="footer">
+      <button type="button" class="btn btn--secondary" commandfor="borrar-disparador" command="close">Volver</button>
+      <form method="post" action="{% url 'triggers:delete' access.workspace.slug trigger.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Borrar</button></form>
+    </c-slot>
+  </c-dialog>
+</c-panel>
+{% endif %}
+{% endblock %}

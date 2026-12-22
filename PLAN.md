@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 7 cerradas (v0.1.0 a v0.7.0). Sigue la fase 8 (disparadores).
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 8 cerradas (v0.1.0 a v0.8.0). Sigue la fase 9 (observabilidad).
 
 **Contenido**
 
@@ -186,7 +186,7 @@ cauce/
 │       ├── infrastructure/  # models, migrations, adaptadores, tareas
 │       ├── interface/{web,api}/
 │       └── api.py           # única entrada pública del módulo
-├── edge/                    # Cloudflare Worker (TypeScript) + wrangler.toml
+├── edge/                    # Cloudflare Worker (TypeScript) + wrangler.jsonc
 ├── ui/{templates,static}/
 ├── tests/{unit,property,integration,authorization,security,contract,e2e,load}/
 ├── examples/                # flujos de ejemplo en JSON
@@ -206,17 +206,17 @@ Límites comprobados el 20/12/2026 en la documentación oficial de Render, Neon 
 | Aplicación | Docker | Render, plan gratuito | 750 h al mes **por cuenta**; se duerme a los 15 min y tarda ~1 min en despertar; puede reiniciarse en cualquier momento |
 | Base de datos | PostgreSQL | Neon gratuito (proyecto aparte de Docta) | Por proyecto: 1 GB, 100 CU-horas al mes, 5 GB de salida; se apaga a los 5 min sin uso. La base gratuita de Render caduca a los 30 días |
 | Ejecución en segundo plano | Workers Celery + Redis | Despachador embebido (hilo dentro del servicio web) | Render no da workers gratis |
-| Webhooks | Directo a Django | Cloudflare Worker guarda en D1 y reenvía | 100,000 peticiones/día; D1: 100,000 filas escritas/día (~33,000 webhooks: guardar, marcar, borrar). KV no sirve: solo 1,000 escrituras/día |
-| Cron | Celery Beat | Cloudflare Cron Trigger cada minuto | 5 cron por cuenta (Cauce usa 1); 10 ms de CPU y 50 subpeticiones por invocación: reenvía hasta ~45 webhooks por minuto. Solo despierta a Render cuando hay algo pendiente |
+| Webhooks | Directo a Django | Cloudflare Worker guarda en D1 y reenvía | 100,000 peticiones/día; D1: 100,000 filas escritas/día (~12,000 webhooks: guardar y borrar, contando índices). KV no sirve: solo 1,000 escrituras/día |
+| Cron | Celery Beat | Cloudflare Cron Trigger cada minuto | 5 cron por cuenta (Cauce usa 1); 10 ms de CPU y 50 subpeticiones por invocación: reenvía hasta 40 webhooks por minuto. Solo despierta a Render cuando hay algo pendiente |
 | Correo | Mailpit | **API HTTP** del proveedor del usuario | Render gratis bloquea los puertos 465 y 587: SMTP solo funciona en local o en plan de pago (ADR 0010) |
 
 **Cuidado con las horas gratis de Render.** Las 750 horas al mes son por cuenta, no por servicio. Si Cauce se mantiene despierto con un ping cada minuto, consume ~744 h y deja sin horas a Docta. Por eso el Worker de Cloudflare **no hace ping fijo**: Cauce guarda en el borde la hora de su próximo disparo (`next_wake_at`) y el Cron del Worker solo despierta a Render cuando llega esa hora o hay webhooks en el buzón.
 
 **Buzón en el borde (Cloudflare Worker + D1)**
 
-1. Recibe `POST /h/{id_publico}`, rechaza cuerpos > 256 KB y limita peticiones por id.
+1. Recibe `POST /h/{id_publico}`, rechaza cuerpos > 256 KB y direcciones que Django no le dio, y limita cuántos guarda por dirección.
 2. Guarda cuerpo crudo y cabeceras en D1, responde `202` al instante.
-3. Reenvía a Render; si está dormido, el Cron reintenta cada minuto hasta 24 h.
+3. Reenvía a Render; si está dormido, el Cron lo despierta y reintenta hasta 24 h.
 4. Django verifica la firma HMAC (el Worker **no** conoce los secretos) y confirma; el Worker borra la fila.
 
 **Consecuencias**
@@ -268,10 +268,10 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 | `workflow_version` | id, workflow_id, number, published_by, published_at, definition_hash | único `(workflow_id, number)`; **inmutable** (sin UPDATE, verificado con trigger SQL) |
 | `node` | version_id, key (slug), plugin, plugin_version, config `jsonb`, credential_id, on_error (`stop`/`continue`), retry_max, timeout_s, position_x, position_y | PK compuesta `(version_id, key)` |
 | `edge` | version_id, source_key, target_key, kind (`success`/`error`), condition | PK `(version_id, source_key, target_key, kind)`; FK compuestas a `node`; CHECK `source_key <> target_key` |
-| `trigger` | id, workflow_id, kind (`webhook`/`cron`/`manual`), enabled | |
-| `webhook_trigger` | trigger_id (PK y FK), public_id único, secret_ciphertext, key_id, signature_mode | 1:1 con `trigger` |
-| `cron_trigger` | trigger_id (PK y FK), expression, timezone, next_fire_at, overlap_policy (`skip`/`queue`) | 1:1 con `trigger` |
-| `inbound_event` | id, trigger_id, external_event_id, received_at, body_sha256, status | único `(trigger_id, external_event_id)` → descarta repetidos |
+| `trigger` | id, workflow_id, kind (`webhook`/`cron`), name, enabled | ejecutar a mano no crea un disparador: `run.trigger_id` queda vacío |
+| `webhook_trigger` | trigger_id (PK y FK), public_id único, secret_ciphertext, key_id, signature_mode, last_rejected_at, last_rejection | 1:1 con `trigger` |
+| `cron_trigger` | trigger_id (PK y FK), expression, timezone, next_fire_at, last_fired_at, last_skipped_at, overlap (`skip`/`queue`) | 1:1 con `trigger` |
+| `inbound_event` | id, trigger_id, external_event_id, received_at, body_sha256, run_id | único `(trigger_id, external_event_id)` → descarta repetidos |
 | `run` | id, version_id, trigger_id, status, input `jsonb`, idempotency_key, parent_run_id (reintento), started_at, finished_at, deadline_at | único `(version_id, idempotency_key)`; status en CHECK |
 | `step_run` | id, run_id, node_key, status, remaining_deps, output `jsonb`, error_code, error_message, lease_owner, lease_until, queued_at, started_at, finished_at | único `(run_id, node_key)`; FK compuesta `(version, node_key)` vía run |
 | `step_attempt` | step_run_id, number, started_at, finished_at, outcome, http_status, error, duration_ms | PK `(step_run_id, number)` |
@@ -295,7 +295,7 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 
 - `step_run (status, lease_until) WHERE status IN ('queued','running')`: parcial, para el reconciliador.
 - `step_run (run_id)` y `run (version_id, started_at DESC)`: vistas de ejecuciones.
-- `cron_trigger (next_fire_at) WHERE enabled`: búsqueda de horarios vencidos.
+- `cron_trigger (next_fire_at) WHERE next_fire_at IS NOT NULL`: búsqueda de horarios vencidos.
 - `run (status) WHERE status IN ('queued','running')`: límite de concurrencia por flujo.
 - GIN en `data_row.values` solo si las consultas lo justifican (medir antes).
 
@@ -354,7 +354,7 @@ Ejecución (`run`): `queued → running → succeeded | failed | cancelled | tim
 ### Concurrencia y disparos repetidos
 
 - `workflow.max_concurrency`: si se alcanza, la ejecución queda en `queued`.
-- Cron con `overlap_policy`: `skip` (no dispara si la anterior sigue) o `queue`.
+- Cron con `overlap`: `skip` (no dispara si la anterior sigue) o `queue`.
 - Si el servicio estuvo dormido y se saltó varios horarios, solo se ejecuta **el último** (política de disparo perdido, configurable).
 - Webhooks repetidos: único `(trigger_id, external_event_id)`.
 
@@ -435,7 +435,7 @@ class ActionPlugin(ABC, Generic[ConfigT, OutputT]):
 | **SSTI** en plantillas | Sandbox inmutable, filtros en lista blanca, límites de tiempo y tamaño |
 | Robo de credenciales | Cifrado en reposo; llaves solo en variables de entorno; campos de solo escritura en API; el id de la credencial va dentro del texto cifrado y se verifica al descifrar (no se pueden intercambiar cifrados entre filas) |
 | Fuga de secretos en trazas | Redacción: cualquier valor de credencial que aparezca en salida, error o log se reemplaza por `•••` |
-| Webhook falsificado o repetido | HMAC-SHA256 sobre `timestamp.cuerpo`, comparación en tiempo constante, tolerancia 5 min, id de evento único |
+| Webhook falsificado o repetido | HMAC-SHA256 sobre `id.timestamp.cuerpo` (Standard Webhooks), comparación en tiempo constante, tolerancia 5 min, id de evento único |
 | IDOR entre espacios | Filtro por inquilino obligatorio + pruebas de autorización por cada endpoint |
 | Escalada de rol | Política central; matriz rol × acción probada |
 | Fuerza bruta / abuso | Argon2, bloqueo progresivo, límites por IP y por token, 2FA TOTP opcional, Cloudflare Turnstile en registro |
@@ -563,7 +563,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 7. Motor.** `run`/`step_run`/`step_attempt`, planificador por nodos listos, puerto `Dispatcher` (Celery y embebido), condiciones, ramas de error, saltos propagados, reintentos con jitter, reconciliador, cancelación, reintentar desde el fallo. *Hecho:* pruebas de fallos simulados (worker muerto, 429, 401, duplicados) en verde. Decisiones: ADR 0003 (dos contadores) y ADR 0007 (despachador embebido). «Esperar» queda agendado (`waiting`) sin ocupar un hilo. Por ahora se ejecuta con `manage.py run_workflow`; los disparadores son la fase 8 y las pantallas de ejecuciones, la 9. **Cerrada el 21/12/2026.**
 
-**Fase 8. Disparadores.** Webhook con HMAC y anti-repetición, cron con zona horaria y política de solapamiento, ejecución manual, Worker de Cloudflare con D1 y despertar inteligente. *Hecho:* webhook llega aunque Render esté dormido; cron no consume horas de más.
+**Fase 8. Disparadores.** Webhook con HMAC y anti-repetición, cron con zona horaria y política de solapamiento, ejecución manual, Worker de Cloudflare con D1 y despertar inteligente. *Hecho:* webhook llega aunque Render esté dormido; cron no consume horas de más. Las dos se comprobaron en local con `wrangler dev` y Django apagado; el despliegue es de la fase 11. Decisión: ADR 0008. Cambios frente al plan: firma Standard Webhooks (el id va firmado) y modo GitHub; no hay disparador de tipo `manual`; tras dormir se recupera siempre solo el último turno, sin opción para cambiarlo; `run.trigger_id` no es llave foránea, para conservar el historial al borrar un disparador. Se agregó pausar y reanudar un flujo (función 10), que faltaba. **Cerrada el 21/12/2026.**
 
 **Fase 9. Observabilidad.** Lista y detalle de ejecuciones, grafo en vivo con colores, panel de nodo, métricas, plantillas de ejemplo cargables. *Hecho:* demo de punta a punta sin tocar la base a mano.
 

@@ -356,6 +356,25 @@ def set_archived(
     return get_workflow(access, workflow_id, store=store)
 
 
+def set_paused(
+    access: Access,
+    workflow_id: UUID,
+    paused: bool,
+    *,
+    ip: str,
+    now: datetime,
+    store: WorkflowStore,
+) -> WorkflowInfo:
+    """En pausa, los disparadores no arrancan ejecuciones; a mano sí se puede ejecutar."""
+    authorize(access, Action.WORKFLOWS_PAUSE)
+    workflow = get_workflow(access, workflow_id, store=store)
+    if workflow.status != ("active" if paused else "paused"):
+        return workflow
+    store.set_status(access.workspace.id, workflow_id, "paused" if paused else "active", now)
+    _record(Actions.PAUSED if paused else Actions.RESUMED, access, workflow, ip)
+    return get_workflow(access, workflow_id, store=store)
+
+
 def delete_workflow(access: Access, workflow_id: UUID, *, ip: str, store: WorkflowStore) -> None:
     authorize(access, Action.WORKFLOWS_EDIT)
     workflow = get_workflow(access, workflow_id, store=store)

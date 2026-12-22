@@ -34,6 +34,7 @@ class Action(StrEnum):
     MEMBERS_MANAGE = "members.manage"
     WORKFLOWS_VIEW = "workflows.view"
     WORKFLOWS_EDIT = "workflows.edit"
+    WORKFLOWS_PAUSE = "workflows.pause"
     TRIGGERS_EDIT = "triggers.edit"
     RUNS_VIEW = "runs.view"
     RUNS_EXECUTE = "runs.execute"
@@ -57,7 +58,12 @@ _VIEWER = frozenset(
         Action.TABLES_VIEW,
     }
 )
-_OPERATOR = _VIEWER | {Action.RUNS_EXECUTE, Action.RUNS_RETRY, Action.RUNS_CANCEL}
+_OPERATOR = _VIEWER | {
+    Action.WORKFLOWS_PAUSE,
+    Action.RUNS_EXECUTE,
+    Action.RUNS_RETRY,
+    Action.RUNS_CANCEL,
+}
 _EDITOR = _OPERATOR | {
     Action.WORKFLOWS_EDIT,
     Action.TRIGGERS_EDIT,

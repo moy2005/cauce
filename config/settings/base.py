@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "cauce.datastore",
     "cauce.workflows",
     "cauce.engine",
+    "cauce.triggers",
 ]
 
 # Los modelos viven en `infrastructure`; sus migraciones, también.
@@ -50,6 +51,7 @@ MIGRATION_MODULES = {
     "datastore": "cauce.datastore.infrastructure.migrations",
     "workflows": "cauce.workflows.infrastructure.migrations",
     "engine": "cauce.engine.infrastructure.migrations",
+    "triggers": "cauce.triggers.infrastructure.migrations",
 }
 
 AUTH_USER_MODEL = "identity.User"
@@ -170,6 +172,10 @@ SPECTACULAR_SETTINGS = {
 # Celery solo avisa que hay trabajo; el estado vive en PostgreSQL (ADR 0002). Por eso se
 # confirma el mensaje al terminar (acks_late) y no se guardan resultados en Redis.
 DISPATCHER = ENV.dispatcher
+# Buzón de Cloudflare (ADR 0008). Sin él, los webhooks llegan directo a Django.
+EDGE_URL = ENV.edge_url
+EDGE_SECRET = ENV.edge_secret.get_secret_value()
+SCHEDULE_MIN_MINUTES = ENV.schedule_min_minutes
 CELERY_BROKER_URL = ENV.redis_url or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_DEFAULT_QUEUE = "default"

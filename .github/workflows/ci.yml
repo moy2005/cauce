@@ -67,6 +67,25 @@ jobs:
       - name: Pruebas
         run: uv run pytest --cov --cov-report=term-missing:skip-covered
 
+  edge:
+    name: Buzón de Cloudflare
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: edge/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Vulnerabilidades conocidas
+        run: npm audit --audit-level=high
+
   security:
     name: Secretos y dependencias
     runs-on: ubuntu-latest
