@@ -19,6 +19,8 @@ from django.utils import timezone
 from cauce.datastore.infrastructure.models import DataRow, DataTable
 from cauce.datastore.interface.urls import workspace_patterns as datastore_patterns
 from cauce.identity.infrastructure.models import User
+from cauce.triggers.infrastructure.models import CronTrigger, Trigger
+from cauce.triggers.interface.urls import workspace_patterns as trigger_patterns
 from cauce.vault.infrastructure.models import Credential
 from cauce.vault.interface.urls import workspace_patterns as vault_patterns
 from cauce.workflows.domain.definition import (
@@ -62,6 +64,7 @@ ROUTES: list[Route] = [
         ("vault", vault_patterns),
         ("workflows", workflow_patterns),
         ("datastore", datastore_patterns),
+        ("triggers", trigger_patterns),
     )
     for route in _flatten(namespace, patterns)
 ]
@@ -91,6 +94,8 @@ class World:
     other_workflow_id: UUID
     row: DataRow
     other_row: DataRow
+    trigger: Trigger
+    other_trigger: Trigger
 
 
 def _invitation(workspace: Workspace, inviter: User, email: str) -> Invitation:
@@ -140,6 +145,16 @@ def _row(workspace: Workspace, owner: User) -> DataRow:
     return DataRow.objects.create(table=table, values={"correo": "ana@ejemplo.com"})
 
 
+def _trigger(workflow_id: UUID, owner: User, name: str) -> Trigger:
+    trigger = Trigger.objects.create(
+        workflow_id=workflow_id, kind="cron", name=name, created_by=owner
+    )
+    CronTrigger.objects.create(
+        trigger=trigger, expression="0 9 * * 1", timezone="UTC", next_fire_at=timezone.now()
+    )
+    return trigger
+
+
 @pytest.fixture
 def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
     owner = make_user()
@@ -156,6 +171,8 @@ def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
     other_member = make_user()
     add_member(other, other_member, Role.VIEWER)
     people["outsider"] = outsider
+    workflow_id = _workflow(workspace, owner, "Propio")
+    other_workflow_id = _workflow(other, outsider, "Ajeno")
     return World(
         workspace=workspace,
         people=people,
@@ -168,10 +185,12 @@ def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
         other_token=_token(other, outsider, "ajeno"),
         credential=_credential(workspace, "propia"),
         other_credential=_credential(other, "ajena"),
-        workflow_id=_workflow(workspace, owner, "Propio"),
-        other_workflow_id=_workflow(other, outsider, "Ajeno"),
+        workflow_id=workflow_id,
+        other_workflow_id=other_workflow_id,
         row=_row(workspace, owner),
         other_row=_row(other, outsider),
+        trigger=_trigger(workflow_id, owner, "propio"),
+        other_trigger=_trigger(other_workflow_id, outsider, "ajeno"),
     )
 
 
@@ -192,6 +211,7 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "workflow_id": world.other_workflow_id,
             "table_id": world.other_row.table_id,
             "row_id": world.other_row.id,
+            "trigger_id": world.other_trigger.id,
         }
         if foreign_ids
         else {
@@ -202,6 +222,7 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "workflow_id": world.workflow_id,
             "table_id": world.row.table_id,
             "row_id": world.row.id,
+            "trigger_id": world.trigger.id,
         }
     )
     return reverse(f"{namespace}:{route.name}", kwargs=_kwargs(full, world.workspace.slug, ids))
@@ -215,6 +236,9 @@ POST_DATA = {
     "kind": "success",
     "name": "pedidos",
     "values": '{"total": 10}',
+    "expression": "0 9 * * 1",
+    "timezone": "UTC",
+    "overlap": "skip",
 }
 
 
@@ -275,6 +299,8 @@ def test_ids_from_another_workspace_are_not_found(
     assert other_workflow.versions.count() == 1
     assert DataRow.objects.filter(id=world.other_row.id).exists()
     assert DataTable.objects.filter(workspace=world.other).count() == 1
+    world.other_trigger.refresh_from_db()
+    assert (world.other_trigger.name, world.other_trigger.enabled) == ("ajeno", True)
 
 
 def test_unknown_workspace_is_not_found(client: Client, world: World) -> None:
@@ -296,7 +322,7 @@ def test_interface_code_never_queries_tenant_models_directly() -> None:
     root = Path(__file__).resolve().parents[3] / "src" / "cauce"
     pattern = re.compile(
         r"\b(Membership|Invitation|ApiToken|ApiTokenScope|Credential|Workflow|WorkflowVersion"
-        r"|Node|Edge)\.objects\b"
+        r"|Node|Edge|Trigger|WebhookTrigger|CronTrigger|InboundEvent|Run|StepRun)\.objects\b"
     )
     offenders = [
         str(path.relative_to(root))
