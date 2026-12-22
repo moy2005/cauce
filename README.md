@@ -68,7 +68,7 @@ Es un monolito modular en Python 3.13 y Django 5.2, sin Node en la interfaz. Las
 
 - Más de 1,200 pruebas contra PostgreSQL real, 97 % de cobertura, tipos estrictos y límites entre módulos verificados en cada cambio.
 - [Prueba de carga](docs/operacion/prueba-de-carga.md): 50 ejecuciones de 10 pasos a la vez en 9.1 s; aceptar un webhook toma 89 ms (p95).
-- Cada noche: carga, restauración de un respaldo y escaneo activo con OWASP ZAP.
+- Cada noche: carga, restauración de un respaldo y escaneo activo con OWASP ZAP, con sesión y sin ella.
 
 ## Usarlo
 

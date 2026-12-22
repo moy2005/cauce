@@ -1,0 +1,53 @@
+# Plan de ZAP para lo que se ve sin cuenta. correr.py reemplaza @COOKIE@ y @RECUPERAR@.
+env:
+  contexts:
+    - name: publico
+      urls:
+        - "http://web:8000/"
+        - "http://web:8000/demo/"
+        - "http://web:8000/entrar/"
+        - "http://web:8000/registro/"
+        - "http://web:8000/recuperar/"
+        - "http://web:8000@RECUPERAR@"
+        - "http://web:8000/cuenta/correo/inventado/"
+      includePaths:
+        - "http://web:8000/"
+        - "http://web:8000/(demo|entrar|registro|recuperar|cuenta/correo)/.*"
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: replacer
+    parameters: {deleteAllRules: true}
+    rules:
+      # Solo la cookie de CSRF: aunque un envío abra una sesión, la siguiente petición va sin ella.
+      - {description: csrf, matchType: req_header, matchString: Cookie, replacementString: "@COOKIE@"}
+      - {description: https, matchType: req_header, matchString: X-Forwarded-Proto, replacementString: https}
+      - {description: origen, matchType: req_header, matchString: Origin, replacementString: "https://web:8000"}
+  - type: script
+    parameters:
+      action: add
+      type: httpsender
+      engine: "ECMAScript : Graal.js"
+      name: visitante
+      inline: |
+        function part() { return 1 + Math.floor(Math.random() * 254); }
+        function sendingRequest(msg, initiator, helper) {
+          msg.getRequestHeader().setHeader("X-Prueba-IP", "10." + part() + "." + part() + "." + part());
+        }
+        function responseReceived(msg, initiator, helper) {}
+  - type: passiveScan-config
+    parameters: {maxAlertsPerRule: 10, scanOnlyInScope: true}
+  - type: spider
+    parameters: {context: publico, maxDuration: 2, maxDepth: 3, postForm: true, processForm: true}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 3}
+  - type: activeScan
+    parameters: {context: publico, maxScanDurationInMins: 15, maxRuleDurationInMins: 2, threadPerHost: 8}
+  - type: export  # correr.py comprueba con esto que de verdad pasó por cada página
+    parameters: {context: publico, type: har, source: all, fileName: /zap/wrk/peticiones.har}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: reporte.json}
+  - type: report
+    parameters: {template: traditional-html, reportDir: /zap/wrk, reportFile: reporte.html}

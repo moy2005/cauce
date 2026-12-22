@@ -73,7 +73,7 @@ Todo quedó corregido, con una prueba que lo vigila.
 |---|---|---|
 | Ruff (reglas de Bandit) y Semgrep | Cada PR | Cualquier hallazgo |
 | pip-audit y gitleaks | Cada PR | Cualquier hallazgo |
-| OWASP ZAP, activo y con sesión iniciada | Cada noche | Riesgo medio o alto, o cualquier error 500 |
+| OWASP ZAP, activo: con sesión iniciada y, aparte, las páginas públicas | Cada noche | Riesgo medio o alto, o cualquier error 500 |
 
 Cinco reglas de Semgrep están apagadas en CI porque no entienden este proyecto (por ejemplo, toman `{{ attrs }}` de django-cotton, que ya sale escapado, por un atributo sin comillas). Las excepciones puntuales llevan su motivo junto al código.
 
@@ -82,5 +82,6 @@ Para repetirlo en local:
 ```
 uv run python infra/pruebas/correr.py subir
 uv run python infra/pruebas/correr.py zap
+uv run python infra/pruebas/correr.py zap-publico
 uv run python infra/pruebas/correr.py bajar
 ```
