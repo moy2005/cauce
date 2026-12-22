@@ -6,6 +6,7 @@ solo los fragmentos. Al terminar, el sondeo no se vuelve a armar.
 """
 
 import json
+from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 from typing import Any
@@ -182,6 +183,18 @@ def _detail(access: Access, run_id: UUID) -> RunDetail:
         raise Http404 from missing
 
 
+def _poll_ms(steps: Sequence[StepInfo], now: datetime) -> int:
+    """Despacio solo si todo lo que falta tiene hora de continuar. Entre un paso y el
+    siguiente hay un instante sin ninguno en curso, y ahí también hay que mirar seguido."""
+    if any(s.status in {StepStatus.QUEUED, StepStatus.RUNNING} for s in steps):
+        return POLL_MS
+    times = [s.next_attempt_at for s in steps if s.next_attempt_at and not s.finished_at]
+    if not times:
+        return POLL_MS
+    left = int((min(times) - now).total_seconds() * 1000)
+    return max(POLL_MS, min(left, IDLE_POLL_MS))
+
+
 def _context(access: Access, detail: RunDetail, key: str) -> dict[str, Any]:
     run = detail.run
     active = run.status in RunStatus.ACTIVE
@@ -191,7 +204,6 @@ def _context(access: Access, detail: RunDetail, key: str) -> dict[str, Any]:
     workflow = workflow_info(access.workspace.id, run.workflow_id)
     name = workflow.name if workflow else ""
     plugins = {n.key: PLUGINS[n.plugin].label for n in detail.definition.nodes}
-    busy = any(s.status in {StepStatus.QUEUED, StepStatus.RUNNING} for s in detail.steps)
     return {
         "access": access,
         "run": run,
@@ -217,7 +229,7 @@ def _context(access: Access, detail: RunDetail, key: str) -> dict[str, Any]:
         "poll_url": _url("live", access, run_id=run.id)
         + "?"
         + urlencode({"visto": _mark(detail), "paso": key}),
-        "poll_ms": POLL_MS if busy or run.status == RunStatus.QUEUED else IDLE_POLL_MS,
+        "poll_ms": _poll_ms(detail.steps, deps.engine().now()),
     }
 
 
