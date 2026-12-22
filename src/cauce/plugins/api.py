@@ -56,7 +56,7 @@ def get_plugin(key: str) -> PluginInfo | None:
 
 def config_form(plugin: PluginInfo) -> list[FormField]:
     """Campos del formulario de un paso, generados desde el esquema de su configuración."""
-    return form_fields(plugin.plugin.Config) if plugin.plugin else []
+    return form_fields(plugin.Config)
 
 
 __all__ = [

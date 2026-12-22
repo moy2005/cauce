@@ -10,6 +10,7 @@ from cauce.datastore.application import tables
 from cauce.datastore.domain.tables import MAX_QUERY_ROWS, InvalidRowError, TableFullError
 from cauce.datastore.domain.tables import TableNotFoundError as TableNotFoundError
 from cauce.datastore.interface import deps
+from cauce.workspaces.api import Access
 
 
 def insert_row(workspace_id: UUID, table: str, values: Any) -> dict[str, Any]:
@@ -17,6 +18,11 @@ def insert_row(workspace_id: UUID, table: str, values: Any) -> dict[str, Any]:
     return tables.insert_row(
         workspace_id, table, values, now=timezone.now(), store=deps.store
     ).as_output()
+
+
+def ensure_table(access: Access, name: str, *, ip: str) -> None:
+    """Crea la tabla si falta, con los permisos y la bitácora de quien la pide."""
+    tables.ensure_table(access, name, ip=ip, now=timezone.now(), store=deps.store)
 
 
 def query_rows(
@@ -32,6 +38,7 @@ __all__ = [
     "InvalidRowError",
     "TableFullError",
     "TableNotFoundError",
+    "ensure_table",
     "insert_row",
     "query_rows",
 ]

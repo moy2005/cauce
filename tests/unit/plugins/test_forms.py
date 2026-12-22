@@ -18,7 +18,7 @@ def test_field_kinds_follow_the_schema() -> None:
     assert fields("wait")["seconds"].kind == "integer"
     assert fields("send_email")["text"].kind == "textarea"
     assert fields("condition")["value"].kind == "text"  # plantilla, no JSON
-    assert config_form(PLUGINS["trigger"]) == []
+    assert [f.name for f in config_form(PLUGINS["trigger"])] == ["sample"]
 
 
 def test_round_trip() -> None:

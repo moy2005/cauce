@@ -14,4 +14,14 @@
     </div>
   </form>
 </c-panel>
+<c-panel title="O empieza con un ejemplo" id="ejemplos">
+  <ul class="example-list">
+    {% for example in examples %}
+    <li>
+      <div><h3>{{ example.name }}</h3><p class="small">{{ example.description }}</p>{% if example.tables %}<p class="small muted">Crea la tabla {% for table in example.tables %}<code>{{ table }}</code>{% endfor %} si no existe.</p>{% endif %}</div>
+      <form method="post" action="{% url 'workflows:example' access.workspace.slug example.key %}">{% csrf_token %}<c-button type="submit" icon="copy" aria-label="Usar el ejemplo {{ example.name }}">Usar</c-button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</c-panel>
 {% endblock %}

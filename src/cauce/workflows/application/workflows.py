@@ -13,7 +13,7 @@ from cauce.audit.api import record_event
 from cauce.graphs.api import Problem
 from cauce.plugins.api import PLUGINS, TRIGGER
 from cauce.shared.api import NotFoundError
-from cauce.workflows.application.ports import CredentialLookup, WorkflowStore
+from cauce.workflows.application.ports import CredentialLookup, EnsureTable, WorkflowStore
 from cauce.workflows.domain.definition import (
     Definition,
     EdgeSpec,
@@ -33,6 +33,7 @@ from cauce.workflows.domain.errors import (
     NothingToPublishError,
     WorkflowNameTakenError,
 )
+from cauce.workflows.domain.examples import EXAMPLES
 from cauce.workflows.domain.workflows import (
     MAX_NAME_LENGTH,
     Actions,
@@ -142,6 +143,31 @@ def create_workflow(
         raise WorkflowNameTakenError
     info = store.create(access.workspace.id, clean, access.user_id, now, starter())
     _record(Actions.CREATED, access, info, ip)
+    return info
+
+
+def load_example(
+    access: Access,
+    key: str,
+    *,
+    ip: str,
+    now: datetime,
+    store: WorkflowStore,
+    ensure_table: EnsureTable,
+) -> WorkflowInfo:
+    """Copia un ejemplo como borrador nuevo, con las tablas que necesita."""
+    authorize(access, Action.WORKFLOWS_EDIT)
+    example = EXAMPLES.get(key)
+    if example is None:
+        raise NotFoundError
+    name, number = example.name, 1
+    while store.name_taken(access.workspace.id, name):
+        number += 1
+        name = f"{example.name} {number}"
+    for table in example.tables:
+        ensure_table(access, table, ip=ip)
+    info = store.create(access.workspace.id, name, access.user_id, now, example.definition)
+    _record(Actions.CREATED, access, info, ip, example=key)
     return info
 
 

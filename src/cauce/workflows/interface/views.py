@@ -15,6 +15,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from cauce.datastore.api import ensure_table
 from cauce.graphs.api import Problem
 from cauce.identity.api import accounts_by_id
 from cauce.plugins.api import (
@@ -46,6 +47,7 @@ from cauce.workflows.domain.errors import (
     NothingToPublishError,
     WorkflowNameTakenError,
 )
+from cauce.workflows.domain.examples import EXAMPLES
 from cauce.workflows.domain.workflows import WorkflowInfo
 from cauce.workflows.interface import deps, graph_view
 from cauce.workspaces.api import Access, Action, workspace_view
@@ -117,9 +119,29 @@ def new_workflow(request: HttpRequest, access: Access) -> HttpResponse:
     return render(
         request,
         "workflows/new.html",
-        {"access": access, "name": name, "error": error},
+        {"access": access, "name": name, "error": error, "examples": EXAMPLES.values()},
         status=422 if error else 200,
     )
+
+
+@workspace_view(Action.WORKFLOWS_EDIT, methods=("POST",))
+def use_example(request: HttpRequest, access: Access, example: str) -> HttpResponse:
+    try:
+        info = workflows.load_example(
+            access,
+            example,
+            ip=client_ip(request),
+            now=timezone.now(),
+            store=deps.store,
+            ensure_table=ensure_table,
+        )
+    except NotFoundError as missing:
+        raise Http404 from missing
+    except DomainError as problem:  # por ejemplo, el espacio ya tiene 50 tablas
+        messages.error(request, problem.detail)
+        return redirect(_url("new", access))
+    messages.success(request, f"Creamos «{info.name}». Publícalo y ejecútalo para verlo correr.")
+    return redirect(_url("editor", access, workflow_id=info.id))
 
 
 # Editor
@@ -169,6 +191,7 @@ def _editor(
         "can_edit": can_edit,
         "can_pause": access.can(Action.WORKFLOWS_PAUSE),
         "can_run": access.can(Action.RUNS_EXECUTE),
+        "can_see_runs": access.can(Action.RUNS_VIEW),
         "key_choices": [(key, key) for key in definition.keys],
         "kind_choices": KIND_CHOICES,
         "edge_form": edge_form or {},
