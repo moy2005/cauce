@@ -15,6 +15,8 @@ from typing import Any, ClassVar, Protocol
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from cauce.shared.domain.mail import Email
+
 KEY = re.compile(r"^[a-z][a-z0-9_]{1,39}$")
 Json = Any
 
@@ -116,15 +118,6 @@ class HttpClient(Protocol):
 class Tables(Protocol):
     def insert(self, table: str, values: Mapping[str, Json]) -> dict[str, Json]: ...
     def query(self, table: str, where: Mapping[str, Json], limit: int) -> list[dict[str, Json]]: ...
-
-
-@dataclass(frozen=True, slots=True)
-class Email:
-    sender: str
-    to: tuple[str, ...]
-    subject: str
-    text: str
-    html: str = ""
 
 
 class SmtpSender(Protocol):

@@ -13,8 +13,9 @@ from email.message import EmailMessage
 from email.utils import make_msgid
 from typing import Any
 
-from cauce.plugins.domain.contract import Email, PermanentError, TransientError
+from cauce.plugins.domain.contract import PermanentError, TransientError
 from cauce.plugins.infrastructure.network import Resolver, safe_address, system_resolver
+from cauce.shared.domain.mail import Email
 
 TIMEOUT_S = 30.0
 
