@@ -4,6 +4,7 @@
     uv run python infra/pruebas/correr.py carga      # 50 ejecuciones simultáneas de 10 pasos
     uv run python infra/pruebas/correr.py respaldo   # copia, restaura y compara
     uv run python infra/pruebas/correr.py zap        # escaneo activo con sesión iniciada
+    uv run python infra/pruebas/correr.py zap-publico  # escaneo activo de lo que se ve sin cuenta
     uv run python infra/pruebas/correr.py bajar      # borra el entorno y su base
 
 Todo entra por HTTP, como lo haría una persona o un programa. Los resultados quedan en
@@ -34,6 +35,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "var" / "pruebas"
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "infra" / "pruebas" / "compose.yaml")]
+MAIL = "http://127.0.0.1:8021"
 BASE = "http://127.0.0.1:8020"  # con «localhost», Windows prueba antes IPv6 y suma 200 ms
 SCOPES = ("workflows.view", "workflows.edit", "triggers.edit", "runs.view", "runs.execute")
 
@@ -132,6 +134,12 @@ def sign_up() -> Person:
     if path.exists():
         person.cookies = json.loads(path.read_text(encoding="utf-8"))
         return person
+    register(person, f"carga-{secrets.token_hex(6)}@ejemplo.com")
+    path.write_text(json.dumps(person.cookies), encoding="utf-8")
+    return person
+
+
+def register(person: Person, email: str) -> None:
     person.request("GET", "/registro/")
     password = secrets.token_urlsafe(18)
     person.request(
@@ -139,13 +147,11 @@ def sign_up() -> Person:
         "/registro/",
         {
             "full_name": "Persona de carga",
-            "email": f"carga-{secrets.token_hex(6)}@ejemplo.com",
+            "email": email,
             "password1": password,
             "password2": password,
         },
     )
-    path.write_text(json.dumps(person.cookies), encoding="utf-8")
-    return person
 
 
 def new_space() -> Space:
@@ -353,19 +359,57 @@ def restore() -> int:
 
 def zap() -> int:
     """Escaneo activo con sesión de propietario y token de API. Falla con hallazgos altos."""
+    space = new_space()
+    prepare_flows(space, 1)
+    values = {"COOKIE": space.person.cookie, "TOKEN": space.token, "SLUG": space.slug}
+    return scan("zap.yaml", values)
+
+
+def recovery_path() -> str:
+    """Un enlace de recuperación de verdad, leído del buzón de pruebas."""
+    email = f"recuperar-{secrets.token_hex(6)}@ejemplo.com"
+    register(Person(), email)
+    visitor = Person()
+    visitor.request("GET", "/recuperar/")
+    visitor.request("POST", "/recuperar/", {"email": email})
+    for _ in range(30):
+        found = httpx.get(f"{MAIL}/api/v1/search", params={"query": f"to:{email}"}, timeout=10)
+        for message in found.json()["messages"]:
+            text = httpx.get(f"{MAIL}/api/v1/message/{message['ID']}", timeout=10).json()["Text"]
+            if link := re.search(r"/recuperar/[\w-]+/", text):
+                return link.group()
+        time.sleep(1)
+    raise SystemExit("No llegó el correo de recuperación.")
+
+
+def zap_public() -> int:
+    """Escaneo activo sin sesión: portada, demostración, entrada, registro y recuperación."""
+    visitor = Person()
+    visitor.request("GET", "/registro/")
+    cookie = f"csrftoken={visitor.cookies['csrftoken']}"
+    values = {"COOKIE": cookie, "RECUPERAR": recovery_path()}
+    failed = scan("zap-publico.yaml", values)
+    exchanges = json.loads((OUT / "zap" / "peticiones.har").read_text(encoding="utf-8"))
+    seen = {
+        (e["request"]["method"], httpx.URL(e["request"]["url"]).path, e["response"]["status"])
+        for e in exchanges["log"]["entries"]
+    }
+    expected = {("GET", path, 200) for path in ("/demo/", "/registro/", "/recuperar/")}
+    expected |= {("GET", values["RECUPERAR"], 200), ("POST", "/demo/", 302)}
+    missing = [f"ZAP no llegó a {m} {path} ({code})" for m, path, code in expected - seen]
+    return max(failed, report(missing))
+
+
+def scan(template: str, values: dict[str, str]) -> int:
     folder = OUT / "zap"
     folder.mkdir(parents=True, exist_ok=True)
     folder.chmod(0o777)  # ZAP corre con otro usuario dentro del contenedor
-    space = new_space()
-    prepare_flows(space, 1)
-    plan = (ROOT / "infra" / "pruebas" / "zap.yaml").read_text(encoding="utf-8")
-    for name, value in {
-        "COOKIE": space.person.cookie,
-        "TOKEN": space.token,
-        "SLUG": space.slug,
-    }.items():
+    plan = (ROOT / "infra" / "pruebas" / template).read_text(encoding="utf-8")
+    for name, value in values.items():
         plan = plan.replace(f"@{name}@", value)
     (folder / "plan.yaml").write_text(plan, encoding="utf-8")
+    for old in ("reporte.json", "peticiones.har"):
+        (folder / old).unlink(missing_ok=True)
     started = datetime.now(UTC).isoformat()
     done = compose("run", "--rm", "zap", check=False)
     (folder / "zap.log").write_text(done.stdout, encoding="utf-8")
@@ -410,7 +454,14 @@ def down() -> int:
     return 0
 
 
-COMMANDS = {"subir": up, "carga": load, "respaldo": restore, "zap": zap, "bajar": down}
+COMMANDS = {
+    "subir": up,
+    "carga": load,
+    "respaldo": restore,
+    "zap": zap,
+    "zap-publico": zap_public,
+    "bajar": down,
+}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
