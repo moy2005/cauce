@@ -26,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Corregido
 
 - La vista en vivo podía tardar 5 segundos en mostrar el primer cambio; ahora, 1.5 como mucho.
+- Los archivos estáticos ya no se ofrecen a otros sitios (`Access-Control-Allow-Origin`).
 
 ## [0.10.0] - 2026-12-22
 
