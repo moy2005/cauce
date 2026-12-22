@@ -1,0 +1,43 @@
+# Plan de ZAP (Automation Framework). correr.py reemplaza @COOKIE@, @TOKEN@ y @SLUG@.
+env:
+  contexts:
+    - name: cauce
+      urls: ["http://web:8000/", "http://web:8000/e/@SLUG@/panel/"]
+      # Solo el espacio de esta corrida: la misma cuenta puede tener otros.
+      includePaths:
+        - "http://web:8000/"
+        - "http://web:8000/(entrar|registro|espacios|cuenta|invitacion|health|h|edge|api)/.*"
+        - "http://web:8000/e/@SLUG@/.*"
+      # Cerrar la sesión o borrar el espacio dejaría el resto del escaneo sin nada que ver.
+      excludePaths:
+        - "http://web:8000/salir/.*"
+        - "http://web:8000/e/@SLUG@/ajustes/borrar/.*"
+        - "http://web:8000/e/@SLUG@/salir/.*"
+        - "http://web:8000/e/@SLUG@/tokens/.*/revocar/.*"
+        - "http://web:8000/static/.*"
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: replacer
+    parameters: {deleteAllRules: true}
+    rules:
+      - {description: sesion, matchType: req_header, matchString: Cookie, replacementString: "@COOKIE@"}
+      - {description: https, matchType: req_header, matchString: X-Forwarded-Proto, replacementString: https}
+      - {description: origen, matchType: req_header, matchString: Origin, replacementString: "https://web:8000"}
+      - {description: token, matchType: req_header, matchString: Authorization, replacementString: "Bearer @TOKEN@", url: "http://web:8000/api/.*"}
+  - type: passiveScan-config
+    parameters: {maxAlertsPerRule: 10, scanOnlyInScope: true}
+  - type: openapi
+    parameters: {apiUrl: "http://web:8000/api/v1/schema/", targetUrl: "http://web:8000", context: cauce}
+  - type: spider
+    parameters: {context: cauce, maxDuration: 3, maxDepth: 6, handleParameters: ignore_value}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 3}
+  - type: activeScan
+    parameters: {context: cauce, maxScanDurationInMins: 25, maxRuleDurationInMins: 2, threadPerHost: 8}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: reporte.json}
+  - type: report
+    parameters: {template: traditional-html, reportDir: /zap/wrk, reportFile: reporte.html}

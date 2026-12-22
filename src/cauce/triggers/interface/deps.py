@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from cauce.engine.api import every_minute
+from cauce.identity.api import purge_sessions
 from cauce.shared.infrastructure.encryption import RESEALERS, Keyring, Resealer, get_keyring
 from cauce.triggers.application.edge import EdgeSync
 from cauce.triggers.application.schedules import fire_due
@@ -15,6 +16,7 @@ from cauce.triggers.infrastructure.edge import HttpEdgeClient
 from cauce.triggers.infrastructure.store import (
     DjangoTriggerStore,
     count_stale_secrets,
+    count_unreadable_secrets,
     reseal_secrets,
 )
 
@@ -46,5 +48,9 @@ def register() -> None:
     every_minute(
         "events", lambda: store.purge_events(timezone.now() - timedelta(days=RETENTION_DAYS))
     )
+    # `identity` está abajo del motor y no puede registrarse solo.
+    every_minute("sessions", lambda: purge_sessions(timezone.now()))
     every_minute("edge", sync_edge)
-    RESEALERS["webhooks"] = Resealer("secretos de webhook", reseal_secrets, count_stale_secrets)
+    RESEALERS["webhooks"] = Resealer(
+        "secretos de webhook", reseal_secrets, count_stale_secrets, count_unreadable_secrets
+    )

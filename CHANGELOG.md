@@ -4,6 +4,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-22
+
+### Añadido
+
+- Fase 10: endurecimiento. Cada espacio elige cuánto guarda sus ejecuciones: 7, 15, 30 o 90 días.
+- Copias de la base con `docker compose run --rm respaldar`, restauración que nunca escribe sobre una base ocupada y `check_restore`, que confirma que todo está completo y que los secretos abren.
+- Cloudflare Turnstile en el registro (opcional).
+- Límites: peticiones por minuto de cada token, ejecuciones por día, 200 flujos por espacio y 20 espacios por persona.
+- Modelo de amenazas, prueba de carga y guía de restauración.
+- Semgrep en cada PR; carga, restauración y escaneo activo de OWASP ZAP cada noche.
+- Páginas propias para errores del servidor y para formularios vencidos.
+- Variables `CLIENT_IP_HEADER`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `API_REQUESTS_PER_MINUTE`, `RUNS_PER_DAY` y `DATABASE_POOL_SIZE`.
+
+### Seguridad
+
+- La dirección IP de quien visita ya no se puede falsificar para saltarse los límites de intentos.
+- Con una sesión abierta ya no se puede probar la contraseña sin límite.
+- Política de contenido estricta: ningún script ni estilo en línea, ni de otros sitios.
+- Las páginas con datos no se guardan en cachés compartidas.
+
+### Corregido
+
+- El servicio web abría una conexión a PostgreSQL por petición y podía agotarlas.
+- Tras restaurar una copia o un apagón largo, los pasos a medias de ejecuciones viejas ya no repiten sus llamadas.
+- Dos cambios al mismo tiempo sobre lo mismo ya no dan error 500: uno se guarda y el otro recibe un aviso.
+- Un carácter nulo en un formulario o en una dirección ya no da error 500.
+- Las sesiones vencidas se borran de la base.
+- Los nombres muy largos ya no desbordan el menú, los títulos ni los formularios.
+- En el teléfono, la página de miembros ya no se desplaza hacia los lados.
+- El ícono de estado ya no tapa el nombre del paso en el grafo; los grafos muy altos se desplazan dentro de su recuadro.
+
 ## [0.9.0] - 2026-12-21
 
 ### Añadido

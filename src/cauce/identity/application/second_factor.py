@@ -3,11 +3,11 @@
 from datetime import datetime
 
 from cauce.audit.api import record_event
+from cauce.identity.application.password import require_password
 from cauce.identity.application.ports import Accounts, SecondFactors
 from cauce.identity.domain import totp
 from cauce.identity.domain.accounts import Account, Actions
 from cauce.identity.domain.errors import (
-    InvalidCredentialsError,
     InvalidSecondFactorError,
     SecondFactorAlreadyEnabledError,
 )
@@ -48,9 +48,15 @@ def confirm_enrollment(
 
 
 def disable(
-    account: Account, password: str, *, ip: str, accounts: Accounts, factors: SecondFactors
+    account: Account,
+    password: str,
+    *,
+    ip: str,
+    now: datetime,
+    accounts: Accounts,
+    factors: SecondFactors,
 ) -> None:
-    _require_password(account, password, accounts=accounts)
+    require_password(account, password, ip=ip, now=now, accounts=accounts)
     factors.remove(account.id)
     record_event(
         Actions.TWO_FACTOR_DISABLED,
@@ -62,11 +68,17 @@ def disable(
 
 
 def regenerate_backup_codes(
-    account: Account, password: str, *, ip: str, accounts: Accounts, factors: SecondFactors
+    account: Account,
+    password: str,
+    *,
+    ip: str,
+    now: datetime,
+    accounts: Accounts,
+    factors: SecondFactors,
 ) -> list[str]:
     if not account.has_second_factor:
         raise InvalidSecondFactorError
-    _require_password(account, password, accounts=accounts)
+    require_password(account, password, ip=ip, now=now, accounts=accounts)
     codes = new_backup_codes()
     factors.replace_backup_codes(account.id, [hash_secret(c) for c in codes])
     record_event(
@@ -77,9 +89,3 @@ def regenerate_backup_codes(
         ip=ip or None,
     )
     return codes
-
-
-def _require_password(account: Account, password: str, *, accounts: Accounts) -> None:
-    """Las acciones que bajan la seguridad piden la contraseña otra vez."""
-    if accounts.check_password(account.email, password) is None:
-        raise InvalidCredentialsError("La contraseña no es correcta.")

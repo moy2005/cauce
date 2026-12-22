@@ -58,6 +58,12 @@ class Run(models.Model):
                 condition=Q(status__in=RunStatus.ACTIVE),
                 name="run_active",
             ),
+            # Borrar lo viejo cada minuto sin recorrer toda la tabla.
+            models.Index(
+                fields=["finished_at"],
+                condition=Q(finished_at__isnull=False),
+                name="run_finished_recent",
+            ),
             # Política de solapamiento de horarios: ¿sigue corriendo la anterior?
             models.Index(
                 fields=["trigger_id"],

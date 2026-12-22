@@ -197,7 +197,7 @@ class TestWorkspaceSettings:
         owner = make_user()
         workspace = make_workspace(owner)
         client.force_login(owner)
-        client.post(f"/e/{workspace.slug}/ajustes/", {"name": "Nuevo nombre"})
+        client.post(f"/e/{workspace.slug}/ajustes/", {"name": "Nuevo nombre", "retention": "30"})
         workspace.refresh_from_db()
         assert workspace.name == "Nuevo nombre"
         assert client.get(f"/e/{workspace.slug}/").status_code == 200

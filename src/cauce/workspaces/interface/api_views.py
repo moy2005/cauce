@@ -15,7 +15,11 @@ from cauce.workspaces.application import members
 from cauce.workspaces.application.tokens import TokenAccess
 from cauce.workspaces.domain.policy import Action
 from cauce.workspaces.interface import deps
-from cauce.workspaces.interface.authentication import ApiTokenAuthentication, HasTokenScope
+from cauce.workspaces.interface.authentication import (
+    ApiTokenAuthentication,
+    HasTokenScope,
+    TokenRateThrottle,
+)
 
 AUDIT_PAGE = 50
 
@@ -58,6 +62,7 @@ class AuditEventSerializer(serializers.Serializer[Any]):
 class TokenApiView(APIView):
     authentication_classes = (ApiTokenAuthentication,)
     permission_classes = (HasTokenScope,)
+    throttle_classes = (TokenRateThrottle,)
     required_scope: Action | None = None
 
     def token(self, request: Request) -> TokenAccess:

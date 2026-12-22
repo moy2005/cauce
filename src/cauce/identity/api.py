@@ -6,6 +6,8 @@ from uuid import UUID
 from cauce.identity.domain.accounts import Account
 from cauce.identity.infrastructure.gateways import (
     count_stale_second_factors,
+    count_unreadable_second_factors,
+    purge_sessions,
     reseal_second_factors,
 )
 from cauce.identity.interface import deps
@@ -29,7 +31,9 @@ __all__ = [
     "Account",
     "accounts_by_id",
     "count_stale_second_factors",
+    "count_unreadable_second_factors",
     "find_account",
     "get_account",
+    "purge_sessions",
     "reseal_second_factors",
 ]

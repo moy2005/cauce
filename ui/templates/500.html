@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}Error · Cauce{% endblock %}
+{% block card %}
+<h1>Algo falló de nuestro lado</h1>
+<p>Tus flujos siguen guardados. Espera un momento y vuelve a intentarlo.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}

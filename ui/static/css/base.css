@@ -47,7 +47,7 @@ button { cursor: pointer; }
 :disabled { cursor: not-allowed; }
 [hidden] { display: none !important; }
 
-h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; text-wrap: balance; }
+h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: var(--text-2xl); }
 h2 { font-size: var(--text-xl); }
 h3 { font-size: var(--text-lg); }

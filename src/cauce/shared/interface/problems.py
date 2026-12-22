@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 from cauce.shared.domain.errors import DomainError
+from cauce.shared.interface.database_errors import translate
 
 CONTENT_TYPE = "application/problem+json"
 logger = structlog.get_logger(__name__)
@@ -20,6 +21,12 @@ _DRF_CODES: dict[type[exceptions.APIException], str] = {
     exceptions.NotFound: "not_found",
     exceptions.MethodNotAllowed: "method_not_allowed",
     exceptions.Throttled: "throttled",
+}
+
+
+# Los textos de DRF en español no se entienden; estos reemplazan a los que se ven más.
+_TITLES: dict[type[exceptions.APIException], str] = {
+    exceptions.Throttled: "Demasiadas peticiones. Espera un momento e inténtalo de nuevo.",
 }
 
 
@@ -48,6 +55,7 @@ def problem(
 
 def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     request = context.get("request")
+    exc = translate(exc) or exc
     if isinstance(exc, DomainError):
         return problem(
             code=exc.code,
@@ -64,7 +72,7 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
         detail = response.data if isinstance(exc, exceptions.ValidationError) else None
         problem_response = problem(
             code=code,
-            title=str(exc.default_detail),
+            title=_TITLES.get(type(exc), str(exc.default_detail)),
             http_status=response.status_code,
             request=request,
             detail=detail,

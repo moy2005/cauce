@@ -22,9 +22,11 @@ from cauce.identity.domain.errors import (
     AccountExistsError,
     InvalidCredentialsError,
     InvalidSecondFactorError,
+    NotHumanError,
     SecondFactorAlreadyEnabledError,
     TooManyAttemptsError,
 )
+from cauce.identity.infrastructure import turnstile
 from cauce.identity.infrastructure.models import User
 from cauce.identity.infrastructure.qr import qr_svg
 from cauce.identity.interface import deps
@@ -36,6 +38,7 @@ from cauce.identity.interface.forms import (
     SignupForm,
 )
 from cauce.shared.interface.request_meta import client_ip
+from cauce.shared.interface.security import allow_sources
 
 PENDING_KEY = "_pending_second_factor"
 PENDING_LIFETIME = timedelta(minutes=5)
@@ -46,6 +49,7 @@ NOTICES = {
     "verificacion-desactivada": ("info", "Desactivaste la verificación en dos pasos."),
     "codigos-nuevos": ("ok", "Generamos códigos de respaldo nuevos; los anteriores ya no sirven."),
     "contrasena-incorrecta": ("err", "La contraseña no es correcta. No cambiamos nada."),
+    "demasiados-intentos": ("err", TooManyAttemptsError.title),
 }
 
 
@@ -93,24 +97,30 @@ def sign_up(request: HttpRequest) -> HttpResponse:
     form = SignupForm(request.POST or None)
     error = ""
     if request.method == "POST" and form.is_valid():
+        ip = client_ip(request)
         try:
             account = registration.register(
                 form.cleaned_data["email"],
                 form.cleaned_data["full_name"],
                 form.cleaned_data["password1"],
-                ip=client_ip(request),
+                ip=ip,
                 now=_now(),
                 accounts=deps.accounts,
+                is_human=lambda: deps.is_human(request.POST.get(turnstile.FIELD, ""), ip),
             )
-        except (AccountExistsError, TooManyAttemptsError) as failure:
+        except (AccountExistsError, NotHumanError, TooManyAttemptsError) as failure:
             error = failure.detail
         else:
             _start_session(request, account.id)
             return redirect(_next_url(request))
     elif request.method == "POST":
         error = "Revisa los campos marcados."
-    context = {"form": form, "error": error, "next": _next_url(request)}
-    return render(request, "identity/signup.html", context, status=_status(error))
+    site_key = settings.TURNSTILE_SITE_KEY
+    context = {"form": form, "error": error, "next": _next_url(request), "site_key": site_key}
+    response = render(request, "identity/signup.html", context, status=_status(error))
+    if site_key:
+        allow_sources(response, script_src=turnstile.ORIGIN, frame_src=turnstile.ORIGIN)
+    return response
 
 
 @never_cache
@@ -222,9 +232,10 @@ def change_password(request: HttpRequest) -> HttpResponse:
                 form.cleaned_data["current"],
                 form.cleaned_data["password1"],
                 ip=client_ip(request),
+                now=_now(),
                 accounts=deps.accounts,
             )
-        except InvalidCredentialsError as failure:
+        except (InvalidCredentialsError, TooManyAttemptsError) as failure:
             error = failure.detail
         else:
             # Mantiene esta sesión abierta; las demás quedan invalidadas por el hash nuevo.
@@ -284,11 +295,14 @@ def disable_second_factor(request: HttpRequest) -> HttpResponse:
             current,
             form.cleaned_data["password"],
             ip=client_ip(request),
+            now=_now(),
             accounts=deps.accounts,
             factors=deps.second_factors,
         )
     except InvalidCredentialsError:
         return _account_notice("contrasena-incorrecta")
+    except TooManyAttemptsError:
+        return _account_notice("demasiados-intentos")
     return _account_notice("verificacion-desactivada")
 
 
@@ -306,10 +320,13 @@ def regenerate_backup_codes(request: HttpRequest) -> HttpResponse:
             current,
             form.cleaned_data["password"],
             ip=client_ip(request),
+            now=_now(),
             accounts=deps.accounts,
             factors=deps.second_factors,
         )
     except (InvalidCredentialsError, InvalidSecondFactorError):
         return _account_notice("contrasena-incorrecta")
+    except TooManyAttemptsError:
+        return _account_notice("demasiados-intentos")
     request.session[NEW_CODES_KEY] = codes
     return _account_notice("codigos-nuevos")

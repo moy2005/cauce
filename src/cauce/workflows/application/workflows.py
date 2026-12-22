@@ -31,11 +31,13 @@ from cauce.workflows.domain.errors import (
     InvalidGraphError,
     InvalidWorkflowNameError,
     NothingToPublishError,
+    TooManyWorkflowsError,
     WorkflowNameTakenError,
 )
 from cauce.workflows.domain.examples import EXAMPLES
 from cauce.workflows.domain.workflows import (
     MAX_NAME_LENGTH,
+    MAX_WORKFLOWS,
     Actions,
     VersionInfo,
     WorkflowInfo,
@@ -134,11 +136,17 @@ def check_for_publish(
     )
 
 
+def _room(access: Access, store: WorkflowStore) -> None:
+    if store.count(access.workspace.id) >= MAX_WORKFLOWS:
+        raise TooManyWorkflowsError
+
+
 def create_workflow(
     access: Access, name: str, *, ip: str, now: datetime, store: WorkflowStore
 ) -> WorkflowInfo:
     authorize(access, Action.WORKFLOWS_EDIT)
     clean = _name(name)
+    _room(access, store)
     if store.name_taken(access.workspace.id, clean):
         raise WorkflowNameTakenError
     info = store.create(access.workspace.id, clean, access.user_id, now, starter())
@@ -160,6 +168,7 @@ def load_example(
     example = EXAMPLES.get(key)
     if example is None:
         raise NotFoundError
+    _room(access, store)
     name, number = example.name, 1
     while store.name_taken(access.workspace.id, name):
         number += 1

@@ -6,7 +6,7 @@
 
 Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
 
-**Estado:** v0.9.0 (observabilidad) cerrada. Sigue la fase 10, la seguridad y las pruebas de carga. Plan completo en [PLAN.md](PLAN.md).
+**Estado:** v0.10.0 (endurecimiento) cerrada. Sigue la fase 11, el lanzamiento. Plan completo en [PLAN.md](PLAN.md).
 
 ## Arquitectura
 
@@ -112,5 +112,7 @@ Límites del plan gratuito: los webhooks y horarios pueden tardar 1 o 2 minutos 
 - [Producto: usuarios, glosario e historias](PRODUCT.md)
 - [Sistema de diseño](DESIGN.md)
 - [Decisiones de arquitectura](docs/adr/README.md)
+- [Modelo de amenazas](docs/seguridad/amenazas.md)
+- Operación: [respaldo y restauración](docs/operacion/respaldo-y-restauracion.md), [rotar llaves](docs/operacion/rotar-llaves.md), [prueba de carga](docs/operacion/prueba-de-carga.md)
 - [Cómo contribuir](CONTRIBUTING.md)
 - [Cambios](CHANGELOG.md)

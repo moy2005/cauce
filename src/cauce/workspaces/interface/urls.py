@@ -25,7 +25,7 @@ workspace_patterns = [
 
 urlpatterns = [
     path("espacios/", views.workspace_list, name="list"),
-    path("invitacion/<str:token>/", views.invitation, name="invitation"),
+    path("invitacion/<slug:token>/", views.invitation, name="invitation"),
     path("e/<slug:slug>/", include(workspace_patterns)),
 ]
 

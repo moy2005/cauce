@@ -286,3 +286,12 @@ def reseal_secrets() -> int:
 
 def count_stale_secrets() -> int:
     return WebhookTrigger.objects.exclude(key_id=get_keyring().primary_id).count()
+
+
+def count_unreadable_secrets() -> int:
+    keyring = get_keyring()
+    rows = WebhookTrigger.objects.values_list("trigger_id", "secret_ciphertext")
+    return sum(
+        not keyring.can_open(sealed, secret_context(trigger_id))
+        for trigger_id, sealed in rows.iterator(chunk_size=200)
+    )

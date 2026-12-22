@@ -17,7 +17,7 @@ from cauce.insights.domain.charts import Chart, DayCount, bar_chart
 from cauce.workflows.api import list_workflows
 from cauce.workspaces.api import Access
 
-PERIODS = (7, 30)  # las ejecuciones se guardan 30 días
+PERIODS = (7, 30)
 RECENT = 8
 FAILURES = 5
 

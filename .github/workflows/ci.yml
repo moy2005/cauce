@@ -97,6 +97,21 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
           git /repo --config /repo/.gitleaks.toml --redact --no-banner
+      - name: Semgrep
+        # Las reglas apagadas no entienden django-cotton: docs/seguridad/amenazas.md
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+          semgrep scan --error --metrics=off --quiet
+          --config p/python --config p/django --config p/typescript --config p/security-audit
+          --config p/secrets --config p/dockerfile --config p/github-actions
+          --exclude tests --exclude "*.min.js"
+          --exclude-rule generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var
+          --exclude-rule generic.html-templates.security.var-in-href.var-in-href
+          --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
+          --exclude-rule python.django.security.audit.unvalidated-password.unvalidated-password
+          --exclude-rule python.django.security.audit.query-set-extra.avoid-query-set-extra
+          src config ui edge infra .github Dockerfile compose.yaml
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Vulnerabilidades conocidas
         run: |

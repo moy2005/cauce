@@ -1,0 +1,100 @@
+# Entorno aparte para las pruebas de seguridad, carga y restauración. Usa la imagen y la
+# configuración de producción, con su propia base vacía. Lo maneja correr.py; no toca el
+# entorno de desarrollo.
+name: cauce-pruebas
+
+x-env: &env
+  DJANGO_SETTINGS_MODULE: config.settings.production
+  DJANGO_SECRET_KEY: ${CAUCE_PRUEBAS_SECRET:?lo genera correr.py}
+  ENCRYPTION_KEYS: ${CAUCE_PRUEBAS_KEYS:?lo genera correr.py}
+  DJANGO_ALLOWED_HOSTS: 127.0.0.1,localhost,web
+  DATABASE_URL: postgres://cauce_app:app@db:5432/cauce
+  REDIS_URL: redis://valkey:6379/0
+  DISPATCHER: ${DISPATCHER:-celery}
+  SITE_URL: http://127.0.0.1:8020
+  API_REQUESTS_PER_MINUTE: "100000"
+  LOG_LEVEL: WARNING
+
+x-app: &app
+  image: cauce-pruebas
+  environment: *env
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    valkey:
+      condition: service_started
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      CAUCE_MIGRATOR_PASSWORD: migrator
+      CAUCE_APP_PASSWORD: app
+    volumes:
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cauce"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+
+  migrate:
+    image: cauce-pruebas
+    build:
+      context: ../..
+      target: production
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://cauce_migrator:migrator@db:5432/cauce
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8020:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-B", "--schedule", "/tmp/beat", "-Q", "default", "--loglevel", "WARNING", "--concurrency", "8"]
+
+  # check_restore sobre una base cualquiera, con las llaves que se indiquen.
+  check:
+    <<: *app
+    profiles: ["respaldo"]
+    entrypoint: ["python", "manage.py", "check_restore"]
+
+  respaldar: &backup
+    image: postgres:17-alpine
+    profiles: ["respaldo"]
+    entrypoint: ["sh", "/infra/respaldar.sh"]
+    environment:
+      DATABASE_URL: postgres://cauce_migrator:migrator@db:5432/cauce
+    volumes:
+      - ../respaldo:/infra:ro
+      - ../../var/pruebas/respaldos:/respaldos
+
+  restaurar:
+    <<: *backup
+    entrypoint: ["sh", "/infra/restaurar.sh"]
+    environment:
+      DATABASE_URL: postgres://cauce_migrator:migrator@db:5432/restaurada
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    profiles: ["zap"]
+    command: ["zap.sh", "-cmd", "-autorun", "/zap/wrk/plan.yaml"]
+    volumes:
+      - ../../var/pruebas/zap:/zap/wrk

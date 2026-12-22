@@ -19,6 +19,7 @@ class Actions:
     LOGIN_BLOCKED = "identity.login_blocked"
     PASSWORD_VERIFIED = "identity.password_verified"  # noqa: S105
     SECOND_FACTOR_FAILED = "identity.second_factor_failed"
+    PASSWORD_CHECK_FAILED = "identity.password_check_failed"  # noqa: S105
     LOGOUT = "identity.logout"
     PASSWORD_CHANGED = "identity.password_changed"  # noqa: S105
     TWO_FACTOR_ENABLED = "identity.two_factor_enabled"

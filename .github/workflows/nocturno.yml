@@ -1,0 +1,40 @@
+name: Nocturno
+
+# Pruebas largas contra la imagen de producción: carga, restauración y escaneo activo.
+on:
+  schedule:
+    - cron: "17 8 * * *"  # 2:17 en Ciudad de México
+  workflow_dispatch:
+  pull_request:
+    paths: ["infra/pruebas/**", "infra/respaldo/**", ".github/workflows/nocturno.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturno-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { prueba: carga, nombre: Prueba de carga }
+          - { prueba: respaldo, nombre: Respaldo y restauración }
+          - { prueba: zap, nombre: Escaneo con OWASP ZAP }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run python infra/pruebas/correr.py subir
+      - run: uv run python infra/pruebas/correr.py ${{ matrix.prueba }}
+      - name: Registros si algo falla
+        if: failure()
+        run: docker compose -p cauce-pruebas logs --tail 200 web worker

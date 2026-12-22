@@ -81,7 +81,7 @@
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
 /* Campos */
-.field { display: grid; gap: var(--space-1); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); overflow-wrap: anywhere; }
 .field > label { font-size: var(--text-sm); font-weight: 600; }
 .input {
   width: 100%;
@@ -186,12 +186,14 @@ select.input { appearance: base-select; }
   gap: var(--space-4);
   padding-block-end: var(--space-5);
   border-block-end: var(--border) solid var(--color-line);
+  overflow-wrap: anywhere; /* títulos, rutas y subtítulos llevan nombres que escribe la gente */
   & p { color: var(--color-ink-2); margin-block-start: var(--space-1); }
 }
 .crumbs { font-size: var(--text-sm); color: var(--color-ink-2); margin-block-end: var(--space-2); }
 
 /* Tablas */
-.table-wrap { overflow-x: auto; border: var(--border) solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
+/* `relative`: sin él, los textos ocultos de las celdas ensanchan la página entera. */
+.table-wrap { position: relative; overflow-x: auto; border: var(--border) solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
 .table {
   width: 100%;
   /* En pantallas estrechas la tabla se desplaza; las columnas no se aplastan letra por letra. */
@@ -273,7 +275,9 @@ select.input { appearance: base-select; }
     linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 20px 20px,
     linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 20px 20px,
     var(--color-surface);
-  overflow-x: auto;
+  /* Con cien pasos en paralelo mide 6000 px: se desplaza dentro de su recuadro. */
+  overflow: auto;
+  max-height: 80vh;
   /* Por debajo de este ancho el texto de los nodos dejaría de leerse: mejor desplazar. */
   & svg { width: 100%; min-width: 48rem; height: auto; overflow: visible; }
 }

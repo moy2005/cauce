@@ -4,17 +4,21 @@ Las rutas se descubren solas desde `urls.py`: una ruta nueva sin decorador de pe
 fallar `test_every_workspace_route_declares_its_action`.
 """
 
+import copy
+import itertools
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
 
 import pytest
+from django.db import transaction
 from django.test import Client
 from django.urls import URLPattern, URLResolver, reverse
 from django.utils import timezone
+from pytest_django.plugin import DjangoDbBlocker
 
 from cauce.datastore.infrastructure.models import DataRow, DataTable
 from cauce.datastore.interface.urls import workspace_patterns as datastore_patterns
@@ -40,7 +44,7 @@ from cauce.workspaces.domain.policy import Action, Role, can
 from cauce.workspaces.infrastructure.models import ApiToken, Invitation, Workspace
 from cauce.workspaces.interface.access import ALLOWED_METHODS, REQUIRED_ACTION
 from cauce.workspaces.interface.urls import workspace_patterns
-from tests.conftest import MakeUser, MakeWorkspace, add_member
+from tests.conftest import PASSWORD, add_member
 
 # (espacio de nombres, ruta, patrón completo): las de `workspaces` y las de cada módulo con
 # pantallas de espacio, incluidas las anidadas (por ejemplo, `flujos/<uuid:workflow_id>/…`).
@@ -172,8 +176,34 @@ def _run(workflow_id: UUID) -> Run:
     return run
 
 
+@pytest.fixture(scope="module")
+def shared_world(django_db_setup: None, django_db_blocker: DjangoDbBlocker) -> Iterator[World]:
+    """Crear todo esto cuesta 130 consultas: se hace una vez, dentro de una transacción que se
+    deshace al final. Cada prueba corre en un punto de guardado propio (fixture `db`)."""
+    with django_db_blocker.unblock(), transaction.atomic():
+        yield _build_world()
+        transaction.set_rollback(True)
+
+
 @pytest.fixture
-def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
+def world(shared_world: World, db: None) -> World:
+    """Una copia: lo que una prueba cambie en memoria no llega a la siguiente."""
+    return copy.deepcopy(shared_world)
+
+
+def _build_world() -> World:
+    numbers = itertools.count(1)
+
+    def make_user() -> User:
+        email = f"persona{next(numbers)}@ejemplo.com"
+        return User.objects.create_user(email, "Persona de prueba", PASSWORD)
+
+    def make_workspace(owner: User) -> Workspace:
+        number = next(numbers)
+        space = Workspace.objects.create(name=f"Espacio {number}", slug=f"espacio-{number}")
+        add_member(space, owner, Role.OWNER)
+        return space
+
     owner = make_user()
     workspace = make_workspace(owner)
     people = {Role.OWNER.value: owner}
@@ -279,7 +309,7 @@ def test_every_workspace_route_declares_its_action() -> None:
 
 @pytest.mark.parametrize("caller", CALLERS)
 @pytest.mark.parametrize("route", ROUTES, ids=_route_id)
-def test_route_by_caller(client: Client, world: World, route: Route, caller: str) -> None:
+def test_route_by_caller(world: World, client: Client, route: Route, caller: str) -> None:
     action: Action = getattr(route[1].callback, REQUIRED_ACTION)
     if caller != "anonymous":
         client.force_login(world.people[caller])
@@ -302,7 +332,7 @@ def test_route_by_caller(client: Client, world: World, route: Route, caller: str
     ids=_route_id,
 )
 def test_ids_from_another_workspace_are_not_found(
-    client: Client, world: World, route: Route
+    world: World, client: Client, route: Route
 ) -> None:
     """IDOR: el propietario de A pone en la URL de A el id de algo que es de B."""
     client.force_login(world.people[Role.OWNER.value])

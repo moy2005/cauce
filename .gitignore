@@ -15,12 +15,14 @@ __pycache__/
 .hypothesis/
 .import_linter_cache/
 .coverage
+.coverage.*
 htmlcov/
 
 # Generados
 /staticfiles/
 /media/
 /var/
+/respaldos/
 requirements.txt
 
 # Buzón de Cloudflare

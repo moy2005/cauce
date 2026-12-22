@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from cauce.shared.domain.ids import uuid7
 from cauce.workspaces.domain.policy import TOKEN_SCOPES, Role
+from cauce.workspaces.domain.workspaces import DEFAULT_RETENTION, RETENTION_CHOICES
 
 ROLE_CHOICES = [(role.value, role.label) for role in Role]
 
@@ -17,11 +18,18 @@ class Workspace(models.Model):
     name = models.CharField("nombre", max_length=80)
     slug = models.SlugField(max_length=40, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
+    retention_days = models.PositiveSmallIntegerField(default=DEFAULT_RETENTION)
 
     class Meta:
         db_table = "workspace"
         verbose_name = "espacio de trabajo"
         verbose_name_plural = "espacios de trabajo"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(retention_days__in=RETENTION_CHOICES),
+                name="workspace_retention_valid",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name

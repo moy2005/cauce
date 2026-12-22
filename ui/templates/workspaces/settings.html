@@ -2,10 +2,11 @@
 {% block title %}Ajustes · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
 <c-page-head title="Ajustes del espacio" />
-<c-panel title="Nombre">
+<c-panel title="General">
   <form method="post" class="form" novalidate>
     {% csrf_token %}
     <c-field label="Nombre del espacio" name="name" value="{{ form.name.value|default:'' }}" error="{{ form.name.errors.0|default:'' }}" hint="La dirección del espacio (/e/{{ access.workspace.slug }}/) no cambia." required="1" />
+    <c-select label="Guardar las ejecuciones" name="retention" :options="form.fields.retention.choices" value="{{ form.retention.value }}" error="{{ form.retention.errors.0|default:'' }}" hint="Pasado el plazo se borran sus datos y pasos; los totales por día se conservan. Si eliges menos días, lo que ya los pasó se borra enseguida." required="1" />
     <div class="actions"><c-button type="submit" variant="primary">Guardar</c-button></div>
   </form>
 </c-panel>

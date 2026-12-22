@@ -12,5 +12,6 @@
 | [0008](0008-buzon-en-cloudflare.md) | Buzón de webhooks en Cloudflare y despertar inteligente | aceptada |
 | [0009](0009-interfaz-django-htmx-svg.md) | Interfaz con plantillas de Django, HTMX y SVG generado en el servidor | aceptada |
 | [0011](0011-politica-de-acceso-y-tokens.md) | Política de acceso central y tokens limitados por el rol de quien los crea | aceptada |
+| [0012](0012-limites-y-conexiones.md) | Límites de uso, origen de las visitas y conexiones compartidas | aceptada |
 
 Pendientes según PLAN.md §7: 0010 correo por API HTTP.

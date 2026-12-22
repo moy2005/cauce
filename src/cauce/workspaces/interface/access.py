@@ -7,10 +7,13 @@ from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError
 from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from cauce.shared.domain.errors import NotFoundError
+from cauce.shared.interface.database_errors import translate
 from cauce.workspaces.application.access import get_access
 from cauce.workspaces.domain.policy import Action
 from cauce.workspaces.domain.workspaces import Access
@@ -41,7 +44,15 @@ def workspace_view[**P](
             if not access.can(action):
                 raise PermissionDenied
             request.workspace_access = access  # type: ignore[attr-defined]
-            return view(request, access, *args, **kwargs)
+            try:
+                return view(request, access, *args, **kwargs)
+            except NotFoundError as missing:  # lo borraron entre la consulta y el cambio
+                raise Http404 from missing
+            except (DatabaseError, UnicodeEncodeError) as error:
+                known = translate(error)
+                if known is None:
+                    raise
+                return render(request, f"{known.status}.html", status=known.status)
 
         guarded: BoundView = login_required(require_http_methods(list(methods))(wrapper))
 

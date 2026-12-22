@@ -88,6 +88,13 @@ class Keyring:
             raise DecryptionError("El cifrado pertenece a otro registro.")
         return payload[len(expected) :]
 
+    def can_open(self, ciphertext: bytes | memoryview, context: str) -> bool:
+        try:
+            self.open(ciphertext, context)
+        except DecryptionError:
+            return False
+        return True
+
     def reseal(self, ciphertext: bytes | memoryview, context: str) -> Sealed:
         """Descifra con cualquier llave y vuelve a cifrar con la principal."""
         return self.seal(self.open(ciphertext, context), context)
@@ -95,11 +102,12 @@ class Keyring:
 
 @dataclass(frozen=True, slots=True)
 class Resealer:
-    """Cómo rota sus cifrados un módulo de una capa superior a la bóveda."""
+    """Cómo rota y comprueba sus cifrados un módulo de una capa superior a la bóveda."""
 
     label: str
     reseal: Callable[[], int]
     count_stale: Callable[[], int]
+    count_unreadable: Callable[[], int]  # los que no abre ninguna llave
 
 
 # `rotate_encryption_keys` los recorre: así ningún cifrado queda fuera de la rotación.

@@ -14,7 +14,7 @@ MAX_TEMPLATE_LENGTH = 8 * 1024
 ROOT = "nodes"
 
 # Solo analiza: nunca renderiza. `autoescape` da igual aquí.
-_ENV = Environment(autoescape=False)  # noqa: S701
+_ENV = Environment(autoescape=False)  # noqa: S701 # nosemgrep: incorrect-autoescape-disabled
 
 
 class TemplateProblemError(ValueError):

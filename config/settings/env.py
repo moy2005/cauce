@@ -21,6 +21,9 @@ class Env(BaseSettings):
     django_allowed_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
     django_csrf_trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     database_url: str
+    # Conexiones que comparten las peticiones del servicio web; 0 = una por hilo, para Celery
+    # y los comandos. `config/asgi.py` lo activa.
+    database_pool_size: int = Field(default=0, ge=0, le=50)
     # Llaves Fernet separadas por comas: la primera cifra, todas descifran (rotación).
     encryption_keys: SecretStr = Field(min_length=1)
     redis_url: str | None = None
@@ -40,6 +43,16 @@ class Env(BaseSettings):
     # Buzón de Cloudflare: su dirección y el secreto que comparte con Django (ADR 0008).
     edge_url: str = ""
     edge_secret: SecretStr = SecretStr("")
+    # Cabecera donde el proxy de enfrente pone la IP de quien visita. En Render, detrás de
+    # Cloudflare: CF-Connecting-IP. Vacía = la conexión directa. Nunca X-Forwarded-For:
+    # su primer valor lo escribe el visitante.
+    client_ip_header: str = ""
+    # Cloudflare Turnstile en el registro (gratis). Van las dos o ninguna.
+    turnstile_site_key: str = ""
+    turnstile_secret_key: SecretStr = SecretStr("")
+    # Límites para no agotar un plan gratuito. 0 ejecuciones por día = sin tope.
+    api_requests_per_minute: int = Field(default=300, ge=1)
+    runs_per_day: int = Field(default=0, ge=0)
     # Cada cuánto puede repetirse un horario, como mucho. En Render gratis conviene 60:
     # cada disparo despierta el servicio unos 15 minutos.
     schedule_min_minutes: int = Field(default=1, ge=1, le=1440)
@@ -51,6 +64,19 @@ class Env(BaseSettings):
         if self.edge_url and len(self.edge_secret.get_secret_value()) < 32:
             raise ValueError("EDGE_SECRET necesita al menos 32 caracteres.")
         return self
+
+    @model_validator(mode="after")
+    def turnstile_needs_both(self) -> "Env":
+        if bool(self.turnstile_site_key) != bool(self.turnstile_secret_key.get_secret_value()):
+            raise ValueError("TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY van juntas.")
+        return self
+
+    @field_validator("client_ip_header")
+    @classmethod
+    def not_forgeable(cls, value: str) -> str:
+        if value.strip().lower() in {"x-forwarded-for", "forwarded"}:
+            raise ValueError("CLIENT_IP_HEADER no puede ser una lista que escribe el visitante.")
+        return value.strip()
 
     @field_validator("django_allowed_hosts", "django_csrf_trusted_origins", mode="before")
     @classmethod

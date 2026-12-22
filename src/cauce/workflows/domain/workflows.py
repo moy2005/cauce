@@ -6,6 +6,7 @@ from cauce.workflows.domain.definition import Definition
 
 STATUSES = ("draft", "active", "paused", "archived")
 MAX_NAME_LENGTH = 100
+MAX_WORKFLOWS = 200  # por espacio
 
 
 @dataclass(frozen=True, slots=True)

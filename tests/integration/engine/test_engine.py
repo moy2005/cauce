@@ -387,6 +387,19 @@ class TestOperations:
         assert run.status == "timed_out"
         assert StepRun.objects.filter(run=run, status="cancelled").count() == 2
 
+    def test_after_a_restore_old_runs_do_not_call_anyone(self, harness: Harness) -> None:
+        """Una copia guarda ejecuciones a medias: al restaurarla días después, vencen sin que
+        sus pasos vuelvan a cobrar o avisar."""
+        call = node("cobrar", "http_request", config={"url": "https://api.ejemplo.com/cobrar"})
+        run_id = harness.start(harness.publish(call))
+        harness.engine.execute(harness.dispatcher.ready.pop(0), "antes de la copia")
+        harness.dispatcher.ready.clear()  # la cola no viene en la copia
+        harness.clock.advance(3 * 24 * 3600)
+        harness.engine.reconcile()
+        harness.drain()
+        assert Run.objects.get(id=run_id).status == "timed_out"
+        assert harness.http.calls == []
+
     def test_old_runs_are_purged(self, harness: Harness) -> None:
         run = harness.run(node("a"))
         harness.clock.advance(31 * 24 * 3600)

@@ -20,6 +20,7 @@ from cauce.identity.api import accounts_by_id, get_account
 from cauce.shared.domain.errors import DomainError, NotFoundError
 from cauce.shared.interface.request_meta import client_ip
 from cauce.workspaces.application import invitations, members, tokens, workspaces
+from cauce.workspaces.domain.errors import TooManyWorkspacesError
 from cauce.workspaces.domain.policy import PERMISSIONS, TOKEN_SCOPES, Action, Role
 from cauce.workspaces.domain.workspaces import Access
 from cauce.workspaces.interface import deps
@@ -28,6 +29,7 @@ from cauce.workspaces.interface.forms import (
     DeleteWorkspaceForm,
     InviteForm,
     RoleForm,
+    SettingsForm,
     TokenForm,
     WorkspaceForm,
 )
@@ -64,14 +66,18 @@ def _fail(request: HttpRequest, error: DomainError) -> None:
 def workspace_list(request: HttpRequest) -> HttpResponse:
     form = WorkspaceForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        workspace = workspaces.create_workspace(
-            form.cleaned_data["name"],
-            user_id=_user_id(request),
-            ip=client_ip(request),
-            now=_now(),
-            store=deps.store,
-        )
-        return redirect(reverse("insights:dashboard", kwargs={"slug": workspace.slug}))
+        try:
+            workspace = workspaces.create_workspace(
+                form.cleaned_data["name"],
+                user_id=_user_id(request),
+                ip=client_ip(request),
+                now=_now(),
+                store=deps.store,
+            )
+        except TooManyWorkspacesError as error:
+            form.add_error("name", error.detail)
+        else:
+            return redirect(reverse("insights:dashboard", kwargs={"slug": workspace.slug}))
     context = {
         "form": form,
         "account": get_account(_user_id(request)),
@@ -90,12 +96,14 @@ def overview(request: HttpRequest, access: Access) -> HttpResponse:
 
 @workspace_view(Action.WORKSPACE_RENAME, methods=("GET", "POST"))
 def settings_page(request: HttpRequest, access: Access) -> HttpResponse:
-    form = WorkspaceForm(request.POST or None, initial={"name": access.workspace.name})
+    space = access.workspace
+    initial = {"name": space.name, "retention": str(space.retention_days)}
+    form = SettingsForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
-        workspaces.rename_workspace(
-            access, form.cleaned_data["name"], ip=client_ip(request), store=deps.store
-        )
-        messages.success(request, "Guardamos el nombre nuevo.")
+        ip, data = client_ip(request), form.cleaned_data
+        workspaces.rename_workspace(access, data["name"], ip=ip, store=deps.store)
+        workspaces.change_retention(access, data["retention"], ip=ip, store=deps.store)
+        messages.success(request, "Guardamos los ajustes.")
         return _go("settings", access)
     context = {"access": access, "form": form, "delete_form": DeleteWorkspaceForm()}
     return render(request, "workspaces/settings.html", context, status=422 if form.errors else 200)

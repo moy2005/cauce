@@ -68,6 +68,6 @@
   </table></div>
 </section>
 {% endif %}
-<p class="small muted">Pasos en cola o por reintentar ahora: {{ metrics.queued_steps }}. Ejecuciones terminadas desde el principio: {{ metrics.all_time }}.</p>
+<p class="small muted">Pasos en cola o por reintentar ahora: {{ metrics.queued_steps }}. Ejecuciones terminadas desde el principio: {{ metrics.all_time }}.{% if board.days > access.workspace.retention_days %} Este espacio guarda {{ access.workspace.retention_days }} días de detalle: los tiempos salen solo de esos días.{% endif %}</p>
 {% endif %}
 {% endblock %}

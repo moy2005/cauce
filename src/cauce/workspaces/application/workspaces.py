@@ -8,9 +8,11 @@ from django.db import transaction
 from cauce.audit.api import record_event
 from cauce.workspaces.application.access import authorize
 from cauce.workspaces.application.ports import WorkspaceStore
-from cauce.workspaces.domain.errors import NameMismatchError
+from cauce.workspaces.domain.errors import NameMismatchError, TooManyWorkspacesError
 from cauce.workspaces.domain.policy import Action, Role
 from cauce.workspaces.domain.workspaces import (
+    MAX_OWNED,
+    RETENTION_CHOICES,
     Access,
     Actions,
     WorkspaceInfo,
@@ -22,6 +24,8 @@ from cauce.workspaces.domain.workspaces import (
 def create_workspace(
     name: str, *, user_id: UUID, ip: str, now: datetime, store: WorkspaceStore
 ) -> WorkspaceInfo:
+    if store.owned_count(user_id) >= MAX_OWNED:
+        raise TooManyWorkspacesError
     name = name.strip()
     slug = base_slug(name)
     while store.slug_exists(slug):
@@ -46,6 +50,8 @@ def my_workspaces(user_id: UUID, *, store: WorkspaceStore) -> list[tuple[Workspa
 def rename_workspace(access: Access, name: str, *, ip: str, store: WorkspaceStore) -> None:
     authorize(access, Action.WORKSPACE_RENAME)
     name = name.strip()
+    if name == access.workspace.name:
+        return
     store.rename(access.workspace.id, name)
     record_event(
         Actions.WORKSPACE_RENAMED,
@@ -54,6 +60,26 @@ def rename_workspace(access: Access, name: str, *, ip: str, store: WorkspaceStor
         target_type="workspace",
         target_id=str(access.workspace.id),
         metadata={"before": access.workspace.name, "after": name},
+        ip=ip or None,
+    )
+
+
+def change_retention(access: Access, days: int, *, ip: str, store: WorkspaceStore) -> None:
+    """Cuántos días se guardan las ejecuciones terminadas. Bajar el plazo borra lo que ya
+    lo pasó, en la siguiente vuelta del reconciliador."""
+    authorize(access, Action.WORKSPACE_RENAME)
+    if days not in RETENTION_CHOICES:
+        raise ValueError(f"Plazo no permitido: {days}")
+    if days == access.workspace.retention_days:
+        return
+    store.set_retention(access.workspace.id, days)
+    record_event(
+        Actions.RETENTION_CHANGED,
+        workspace_id=access.workspace.id,
+        actor_id=access.user_id,
+        target_type="workspace",
+        target_id=str(access.workspace.id),
+        metadata={"before": access.workspace.retention_days, "after": days},
         ip=ip or None,
     )
 

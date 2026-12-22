@@ -12,6 +12,7 @@ from cauce.plugins.api import PLUGINS, TRIGGER
 from cauce.workflows.domain.definition import Definition
 
 MAX_KEY_CHARS = 20
+MAX_KEY_CHARS_WITH_ICON = 17  # el ícono de estado ocupa la esquina
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,15 +111,16 @@ def build(
         state = states.get(spec.key)
         tone = "fail" if bad else ""
         icon = "alert" if bad else ("bolt" if spec.plugin == TRIGGER else "")
+        icon = state.icon if state else icon
         nodes.append(
             NodeShape(
                 key=spec.key,
-                short_key=_short(spec.key, MAX_KEY_CHARS),
+                short_key=_short(spec.key, MAX_KEY_CHARS_WITH_ICON if icon else MAX_KEY_CHARS),
                 plugin=plugin.label if plugin else spec.plugin,
                 x=box.x,
                 y=box.y,
                 tone=state.tone if state else tone,
-                icon=state.icon if state else icon,
+                icon=icon,
                 href=href(spec.key) if href else None,
                 state=state.text if state else "",
                 selected=spec.key == selected,

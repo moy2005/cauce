@@ -61,6 +61,7 @@ LOGIN_REDIRECT_URL = "/espacios/"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "cauce.shared.interface.security.SecurityHeadersMiddleware",
     "cauce.shared.interface.middleware.RequestIdMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -92,6 +93,15 @@ TEMPLATES = [
 ]
 
 DATABASES = {"default": dj_database_url.parse(ENV.database_url, conn_max_age=60)}
+if ENV.database_pool_size:
+    # Con ASGI cada petición corre en un hilo nuevo: las conexiones persistentes nunca se
+    # reutilizan y se acumulan hasta agotar las de PostgreSQL.
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {
+        "min_size": 1,
+        "max_size": ENV.database_pool_size,
+        "timeout": 10,
+    }
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -145,6 +155,7 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True  # ningún script la lee: el token va en cada formulario
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
@@ -176,6 +187,11 @@ DISPATCHER = ENV.dispatcher
 EDGE_URL = ENV.edge_url
 EDGE_SECRET = ENV.edge_secret.get_secret_value()
 SCHEDULE_MIN_MINUTES = ENV.schedule_min_minutes
+RUNS_PER_DAY = ENV.runs_per_day
+API_REQUESTS_PER_MINUTE = ENV.api_requests_per_minute
+CLIENT_IP_HEADER = ENV.client_ip_header
+TURNSTILE_SITE_KEY = ENV.turnstile_site_key
+TURNSTILE_SECRET_KEY = ENV.turnstile_secret_key.get_secret_value()
 CELERY_BROKER_URL = ENV.redis_url or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_DEFAULT_QUEUE = "default"

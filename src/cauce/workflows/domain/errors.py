@@ -29,6 +29,12 @@ class WorkflowNameTakenError(ConflictError):
     title = "Ya hay un flujo con ese nombre en este espacio."
 
 
+class TooManyWorkflowsError(DomainError):
+    code = "too_many_workflows"
+    title = "El espacio llegó al máximo de flujos. Borra alguno que ya no uses."
+    status = 422
+
+
 class NothingToPublishError(ConflictError):
     code = "nothing_to_publish"
     title = "No hay cambios que publicar: el borrador es igual a la versión actual."

@@ -85,6 +85,12 @@ def _days(workspace_id: UUID, since: datetime) -> list[DayStats]:
     found: dict[date, dict[str, int]] = {}
     for day, status, total in rows:
         found.setdefault(day, {})[status] = total
+    # Las ya borradas: un espacio puede guardar menos días de los que muestra la gráfica.
+    first = timezone.localdate(since)
+    for kept in RunDaily.objects.filter(workflow__workspace_id=workspace_id, day__gte=first):
+        by = found.setdefault(kept.day, {})
+        for status in RunStatus.FINISHED:
+            by[status] = by.get(status, 0) + getattr(kept, status)
     return [
         DayStats(
             day=day,

@@ -18,7 +18,7 @@ workspace_patterns: list[URLPattern | URLResolver] = [
 
 urlpatterns = [
     path("e/<slug:slug>/", include(workspace_patterns)),
-    path("h/<str:public_id>", hooks.webhook, name="webhook"),
+    path("h/<slug:public_id>", hooks.webhook, name="webhook"),
     path("edge/wake", hooks.wake, name="wake"),
 ]
 
