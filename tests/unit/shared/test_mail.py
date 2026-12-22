@@ -1,0 +1,74 @@
+import json
+from collections.abc import Callable
+
+import httpx
+import pytest
+from django.conf import LazySettings
+from django.core.mail import EmailMessage
+from pydantic import ValidationError
+
+from cauce.shared.domain.mail import split_address
+from cauce.shared.infrastructure import mail
+from config.settings.env import Env
+
+MESSAGE = EmailMessage("Asunto", "Hola", "Cauce <avisos@cauce.mx>", ["ana@ejemplo.com"])
+
+
+@pytest.mark.parametrize(
+    ("text", "parts"),
+    [
+        ("Ventas <v@x.com>", ("Ventas", "v@x.com")),
+        ('"Ventas MX" <v@x.com>', ("Ventas MX", "v@x.com")),
+        ("v@x.com", ("", "v@x.com")),
+        (" <v@x.com> ", ("", "v@x.com")),
+    ],
+)
+def test_split_address(text: str, parts: tuple[str, str]) -> None:
+    assert split_address(text) == parts
+
+
+def _backend(
+    settings: LazySettings, handler: Callable[[httpx.Request], httpx.Response], *, silent: bool
+) -> mail.ApiEmailBackend:
+    settings.EMAIL_API_SERVICE, settings.EMAIL_API_KEY = "brevo", "llave-secreta"
+    backend = mail.ApiEmailBackend(fail_silently=silent)
+    backend.transport = httpx.MockTransport(handler)
+    return backend
+
+
+def test_sends_by_http(settings: LazySettings) -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(201, json={"messageId": "1"})
+
+    assert _backend(settings, answer, silent=False).send_messages([MESSAGE]) == 1
+    assert seen[0].headers["api-key"] == "llave-secreta"
+    assert json.loads(seen[0].content) == {
+        "sender": {"email": "avisos@cauce.mx", "name": "Cauce"},
+        "to": [{"email": "ana@ejemplo.com"}],
+        "subject": "Asunto",
+        "textContent": "Hola",
+    }
+
+
+def test_rejection_names_the_service_and_nothing_private(settings: LazySettings) -> None:
+    def answer(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="ana@ejemplo.com no autorizada")
+
+    with pytest.raises(mail.MailServiceError, match=r"^Brevo respondió 401\.$"):
+        _backend(settings, answer, silent=False).send_messages([MESSAGE])
+    assert _backend(settings, answer, silent=True).send_messages([MESSAGE]) == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_broken_service_does_not_break_the_page(settings: LazySettings) -> None:
+    settings.EMAIL_BACKEND = "no.existe.Backend"
+    mail.post("ana@ejemplo.com", "Asunto", "identity/email/reset.txt", {"name": "A", "url": "u"})
+
+
+def test_service_and_key_go_together() -> None:
+    base = {"django_secret_key": "x", "database_url": "x", "encryption_keys": "x"}
+    with pytest.raises(ValidationError, match="EMAIL_API_SERVICE"):
+        Env(_env_file=None, email_api_service="brevo", **base)  # type: ignore[arg-type,call-arg]

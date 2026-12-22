@@ -10,20 +10,18 @@ from cauce.plugins.application.responses import check
 from cauce.plugins.domain.contract import (
     ActionPlugin,
     ConfigError,
-    Email,
     PluginConfig,
     StepContext,
     register_plugin,
 )
+from cauce.shared.domain.mail import Email, mail_request, split_address
 
 ADDRESS = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
 MAX_RECIPIENTS = 20
 
 
 def _plain(address: str) -> str:
-    """Admite «Nombre <correo>» y devuelve solo el correo."""
-    match = re.fullmatch(r"\s*(?:[^<>]*<)?([^<>\s]+)>?\s*", address)
-    return match.group(1) if match else address.strip()
+    return split_address(address)[1]
 
 
 class EmailConfig(PluginConfig):
@@ -77,63 +75,6 @@ class EmailConfig(PluginConfig):
         return Email(self.sender, to, self.subject, self.text, self.html)
 
 
-def _resend(ctx: StepContext, key: str, mail: Email) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "from": mail.sender,
-        "to": list(mail.to),
-        "subject": mail.subject,
-        "text": mail.text,
-    }
-    if mail.html:
-        body["html"] = mail.html
-    response = ctx.http.request(
-        "POST",
-        "https://api.resend.com/emails",
-        headers={"Authorization": f"Bearer {key}", "Idempotency-Key": ctx.idempotency_key},
-        json=body,
-    )
-    data = check(response, "Resend").body()
-    return {"id": data.get("id") if isinstance(data, dict) else None}
-
-
-def _brevo(ctx: StepContext, key: str, mail: Email) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "sender": {"email": _plain(mail.sender)},
-        "to": [{"email": _plain(a)} for a in mail.to],
-        "subject": mail.subject,
-        "textContent": mail.text,
-    }
-    if mail.html:
-        body["htmlContent"] = mail.html
-    response = ctx.http.request(
-        "POST", "https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, json=body
-    )
-    data = check(response, "Brevo").body()
-    return {"id": data.get("messageId") if isinstance(data, dict) else None}
-
-
-def _postmark(ctx: StepContext, key: str, mail: Email) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "From": mail.sender,
-        "To": ", ".join(mail.to),
-        "Subject": mail.subject,
-        "TextBody": mail.text,
-    }
-    if mail.html:
-        body["HtmlBody"] = mail.html
-    response = ctx.http.request(
-        "POST",
-        "https://api.postmarkapp.com/email",
-        headers={"X-Postmark-Server-Token": key, "Accept": "application/json"},
-        json=body,
-    )
-    data = check(response, "Postmark").body()
-    return {"id": data.get("MessageID") if isinstance(data, dict) else None}
-
-
-SERVICES = {"resend": _resend, "brevo": _brevo, "postmark": _postmark}
-
-
 @register_plugin
 class SendEmail(ActionPlugin[EmailConfig]):
     key = "send_email"
@@ -156,7 +97,11 @@ class SendEmail(ActionPlugin[EmailConfig]):
             return {"sent": True, "recipients": len(mail.to)}
         if provider != "email_api":
             raise ConfigError("Esa credencial no sirve para enviar correo.")
-        service = SERVICES.get(values.get("service", ""))
-        if service is None:
+        request = mail_request(
+            values.get("service", ""), values["api_key"], mail, idempotency_key=ctx.idempotency_key
+        )
+        if request is None:
             raise ConfigError("Servicio de correo desconocido.")
-        return {"sent": True, "recipients": len(mail.to), **service(ctx, values["api_key"], mail)}
+        response = ctx.http.request("POST", request.url, headers=request.headers, json=request.body)
+        answer = check(response, request.service).body()
+        return {"sent": True, "recipients": len(mail.to), "id": request.message_id(answer)}

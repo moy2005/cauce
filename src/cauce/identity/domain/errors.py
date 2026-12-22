@@ -29,6 +29,11 @@ class AccountExistsError(ConflictError):
     title = "Ya existe una cuenta con ese correo."
 
 
+class InvalidLinkError(DomainError):
+    code = "invalid_link"
+    title = "El enlace ya se usó, venció o está incompleto. Pide uno nuevo."
+
+
 class SecondFactorAlreadyEnabledError(ConflictError):
     code = "second_factor_enabled"
     title = "La verificación en dos pasos ya está activa."

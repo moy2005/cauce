@@ -40,11 +40,18 @@ def sign_in(
         record_event(Actions.LOGIN_FAILED, target_type="login", target_id=key, ip=ip or None)
         raise InvalidCredentialsError
 
+    return password_accepted(account, ip=ip, now=now, accounts=accounts, method="password")
+
+
+def password_accepted(
+    account: Account, *, ip: str, now: datetime, accounts: Accounts, method: str
+) -> SignInResult:
+    """La contraseña ya está comprobada (o recién cambiada): falta, si lo hay, el segundo factor."""
     if account.has_second_factor:
         record_event(Actions.PASSWORD_VERIFIED, actor_id=account.id, ip=ip or None)
         return SignInResult(account, needs_second_factor=True)
 
-    _complete(account, ip=ip, now=now, accounts=accounts, method="password")
+    _complete(account, ip=ip, now=now, accounts=accounts, method=method)
     return SignInResult(account, needs_second_factor=False)
 
 

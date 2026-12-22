@@ -8,6 +8,7 @@ rol no permite no se muestra. `shared` no conoce los roles: solo pregunta a
 from dataclasses import dataclass
 from typing import Any
 
+from django.conf import settings
 from django.http import HttpRequest
 from django.urls import NoReverseMatch, reverse
 
@@ -87,4 +88,9 @@ def navigation(request: HttpRequest) -> dict[str, Any]:
         ]
         if items:
             groups.append({"title": group.title, "items": items})
-    return {"navigation": groups, "workspace_access": access}
+    return {
+        "navigation": groups,
+        "workspace_access": access,
+        "email_enabled": settings.EMAIL_ENABLED,
+        "demo_enabled": settings.DEMO_ENABLED,
+    }

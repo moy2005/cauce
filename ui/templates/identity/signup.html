@@ -10,10 +10,7 @@
   <c-field label="Correo" name="email" type="email" value="{{ form.email.value|default:'' }}" error="{{ form.email.errors.0|default:'' }}" autocomplete="email" required="1" />
   <c-field label="Contraseña" name="password1" type="password" error="{{ form.password1.errors.0|default:'' }}" hint="Al menos 12 caracteres. Una frase de varias palabras funciona bien." autocomplete="new-password" required="1" />
   <c-field label="Repite la contraseña" name="password2" type="password" error="{{ form.password2.errors.0|default:'' }}" autocomplete="new-password" required="1" />
-  {% if site_key %}
-  <div class="cf-turnstile" data-sitekey="{{ site_key }}" data-language="es" data-theme="light"></div>
-  <noscript><p class="small">Para crear la cuenta activa JavaScript: comprobamos que eres una persona.</p></noscript>
-  {% endif %}
+  {% include "identity/_turnstile.html" %}
   <input type="hidden" name="next" value="{{ next }}">
   <div class="actions"><c-button type="submit" variant="primary">Crear cuenta</c-button></div>
   <p class="small">¿Ya tienes cuenta? <a href="{% url 'identity:login' %}?next={{ next|urlencode }}">Entra</a>.</p>

@@ -42,7 +42,7 @@ La versión de `postgres` en `compose.yaml` debe ser igual o mayor que la del se
    docker compose run --rm -e DATABASE_URL="postgres://cauce_migrator:cauce_migrator_local@db:5432/cauce_nueva" restaurar cauce-AAAAMMDD-HHMMSS.dump
    ```
 
-4. **Da permisos** al usuario de la aplicación (solo en Docker; en Neon es el mismo usuario):
+4. **Da permisos** al usuario de la aplicación (en Neon, con el usuario dueño y sin `docker compose exec db`):
 
    ```
    docker compose exec db psql -U postgres -d cauce_nueva -c "GRANT USAGE ON SCHEMA public TO cauce_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO cauce_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO cauce_app; ALTER DEFAULT PRIVILEGES FOR ROLE cauce_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cauce_app; ALTER DEFAULT PRIVILEGES FOR ROLE cauce_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO cauce_app"

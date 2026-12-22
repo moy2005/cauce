@@ -17,7 +17,8 @@ logger = structlog.get_logger(__name__)
 @require_GET
 @never_cache
 def live(_request: HttpRequest) -> JsonResponse:
-    return JsonResponse({"status": "ok"})
+    """Sin tocar la base. La versión confirma qué cambio está publicado."""
+    return JsonResponse({"status": "ok", "release": settings.RELEASE})
 
 
 def _check_database() -> None:

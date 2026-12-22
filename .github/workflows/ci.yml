@@ -132,3 +132,45 @@ jobs:
           -e DJANGO_ALLOWED_HOSTS=cauce.example
           -e DATABASE_URL=postgres://ci@localhost/ci
           cauce:ci python manage.py check --deploy --fail-level WARNING
+
+  # Solo en `main` y con todo lo anterior en verde. Las migraciones van antes que el código
+  # nuevo y con su propio usuario: el de la aplicación no puede cambiar tablas (ADR 0013).
+  publish:
+    name: Publicar
+    needs: [quality, tests, edge, security, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: Migraciones
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.local
+          DJANGO_SECRET_KEY: solo-para-migrar
+          ENCRYPTION_KEYS: Y2F1Y2UtZGVzYXJyb2xsby1sb2NhbC1uby1zZWNyZXQ=
+          DATABASE_URL: ${{ secrets.MIGRATOR_DATABASE_URL }}
+        run: uv run --no-dev python manage.py migrate --noinput
+      - name: Pedir el despliegue a Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --output /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
+      - name: Esperar a que responda la versión nueva
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          for _ in $(seq 60); do
+            if curl --silent --max-time 60 "$APP_URL/health/live" | grep -q "${GITHUB_SHA:0:12}"; then
+              curl --fail --silent --max-time 60 "$APP_URL/health/ready"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Render no publicó el cambio en 15 minutos. Revisa sus registros."
+          exit 1

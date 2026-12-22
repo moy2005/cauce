@@ -41,6 +41,18 @@ class NameMismatchError(DomainError):
     title = "Escribe el nombre exacto del espacio para confirmar."
 
 
+class EmailNotVerifiedError(DomainError):
+    code = "email_not_verified"
+    title = "Confirma tu correo antes de invitar personas."
+    status = 403
+
+
+class GuestLimitError(DomainError):
+    code = "guest_limit"
+    title = "La demostración no envía invitaciones. Crea una cuenta para trabajar en equipo."
+    status = 403
+
+
 class TooManyWorkspacesError(DomainError):
     code = "too_many_workspaces"
     title = "Llegaste al máximo de espacios propios. Borra alguno que ya no uses."

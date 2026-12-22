@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.conf import settings
-from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -15,30 +15,33 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
-from cauce.identity.application import authentication, password, registration
+from cauce.identity.application import authentication, password, recovery, registration
 from cauce.identity.application import second_factor as two_factor
+from cauce.identity.application.authentication import SignInResult
 from cauce.identity.domain.accounts import Account
 from cauce.identity.domain.errors import (
     AccountExistsError,
     InvalidCredentialsError,
+    InvalidLinkError,
     InvalidSecondFactorError,
     NotHumanError,
     SecondFactorAlreadyEnabledError,
     TooManyAttemptsError,
 )
-from cauce.identity.infrastructure import turnstile
 from cauce.identity.infrastructure.models import User
 from cauce.identity.infrastructure.qr import qr_svg
 from cauce.identity.interface import deps
 from cauce.identity.interface.forms import (
     ChangePasswordForm,
     CodeForm,
+    EmailForm,
     LoginForm,
     PasswordConfirmForm,
+    ResetPasswordForm,
     SignupForm,
 )
+from cauce.identity.interface.session import allow_turnstile, is_human, start_session
 from cauce.shared.interface.request_meta import client_ip
-from cauce.shared.interface.security import allow_sources
 
 PENDING_KEY = "_pending_second_factor"
 PENDING_LIFETIME = timedelta(minutes=5)
@@ -50,6 +53,8 @@ NOTICES = {
     "codigos-nuevos": ("ok", "Generamos códigos de respaldo nuevos; los anteriores ya no sirven."),
     "contrasena-incorrecta": ("err", "La contraseña no es correcta. No cambiamos nada."),
     "demasiados-intentos": ("err", TooManyAttemptsError.title),
+    "correo-enviado": ("ok", "Te enviamos un enlace. Ábrelo para confirmar tu correo."),
+    "demasiados-correos": ("err", "Ya te enviamos varios enlaces. Revisa tu correo no deseado."),
 }
 
 
@@ -61,8 +66,17 @@ def _status(error: str) -> int:
     return 429 if error == TooManyAttemptsError.title else 422 if error else 200
 
 
-def _start_session(request: HttpRequest, user_id: UUID) -> None:
-    login(request, User.objects.get(id=user_id), backend=settings.AUTHENTICATION_BACKENDS[0])
+def _enter(request: HttpRequest, result: SignInResult) -> HttpResponse:
+    if result.needs_second_factor:
+        request.session.cycle_key()
+        request.session[PENDING_KEY] = {
+            "user_id": str(result.account.id),
+            "until": (_now() + PENDING_LIFETIME).isoformat(),
+            "next": _next_url(request),
+        }
+        return redirect("identity:second_factor")
+    start_session(request, result.account.id)
+    return redirect(_next_url(request))
 
 
 def _next_url(request: HttpRequest) -> str:
@@ -92,35 +106,33 @@ def _account(request: HttpRequest) -> Account:
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 def sign_up(request: HttpRequest) -> HttpResponse:
-    if request.user.is_authenticated:
+    # Quien está en la demostración sí puede: al registrarse cambia a su cuenta nueva.
+    if request.user.is_authenticated and not getattr(request.user, "expires_at", None):
         return redirect(_next_url(request))
     form = SignupForm(request.POST or None)
     error = ""
     if request.method == "POST" and form.is_valid():
-        ip = client_ip(request)
         try:
             account = registration.register(
                 form.cleaned_data["email"],
                 form.cleaned_data["full_name"],
                 form.cleaned_data["password1"],
-                ip=ip,
+                ip=client_ip(request),
                 now=_now(),
                 accounts=deps.accounts,
-                is_human=lambda: deps.is_human(request.POST.get(turnstile.FIELD, ""), ip),
+                is_human=lambda: is_human(request),
             )
         except (AccountExistsError, NotHumanError, TooManyAttemptsError) as failure:
             error = failure.detail
         else:
-            _start_session(request, account.id)
+            _send_verification(request, account)
+            start_session(request, account.id)
             return redirect(_next_url(request))
     elif request.method == "POST":
         error = "Revisa los campos marcados."
     site_key = settings.TURNSTILE_SITE_KEY
     context = {"form": form, "error": error, "next": _next_url(request), "site_key": site_key}
-    response = render(request, "identity/signup.html", context, status=_status(error))
-    if site_key:
-        allow_sources(response, script_src=turnstile.ORIGIN, frame_src=turnstile.ORIGIN)
-    return response
+    return allow_turnstile(render(request, "identity/signup.html", context, status=_status(error)))
 
 
 @never_cache
@@ -143,16 +155,7 @@ def sign_in(request: HttpRequest) -> HttpResponse:
         except (InvalidCredentialsError, TooManyAttemptsError) as failure:
             error = failure.detail
         else:
-            if result.needs_second_factor:
-                request.session.cycle_key()
-                request.session[PENDING_KEY] = {
-                    "user_id": str(result.account.id),
-                    "until": (_now() + PENDING_LIFETIME).isoformat(),
-                    "next": _next_url(request),
-                }
-                return redirect("identity:second_factor")
-            _start_session(request, result.account.id)
-            return redirect(_next_url(request))
+            return _enter(request, result)
     elif request.method == "POST":
         error = "Escribe tu correo y tu contraseña."
     context = {"form": form, "error": error, "next": _next_url(request)}
@@ -183,7 +186,7 @@ def second_factor(request: HttpRequest) -> HttpResponse:
             error = failure.detail
         else:
             request.session.pop(PENDING_KEY, None)
-            _start_session(request, account.id)
+            start_session(request, account.id)
             return redirect(pending["next"])
     elif request.method == "POST":
         error = "Escribe el código."
@@ -197,6 +200,111 @@ def sign_out(request: HttpRequest) -> HttpResponse:
         authentication.record_logout(UUID(str(request.user.pk)), ip=client_ip(request))
     logout(request)
     return redirect("identity:login")
+
+
+# Correo: recuperar la contraseña y verificar la dirección
+
+
+def _send_verification(request: HttpRequest, account: Account) -> None:
+    if settings.EMAIL_ENABLED:
+        recovery.request_verification(
+            account,
+            ip=client_ip(request),
+            now=_now(),
+            tokens=deps.mail_tokens,
+            mailer=deps.mailer,
+        )
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def forgot_password(request: HttpRequest) -> HttpResponse:
+    if not settings.EMAIL_ENABLED:
+        raise Http404
+    form = EmailForm(request.POST or None)
+    error, sent = "", False
+    if request.method == "POST" and form.is_valid():
+        try:
+            recovery.request_reset(
+                form.cleaned_data["email"],
+                ip=client_ip(request),
+                now=_now(),
+                accounts=deps.accounts,
+                tokens=deps.mail_tokens,
+                mailer=deps.mailer,
+            )
+            sent = True
+        except TooManyAttemptsError:
+            error = "Ya pediste varios enlaces. Revisa tu correo o espera una hora."
+    elif request.method == "POST":
+        error = "Escribe un correo válido."
+    context = {"form": form, "error": error, "sent": sent}
+    status = 429 if error.startswith("Ya") else 422 if error else 200
+    return render(request, "identity/forgot_password.html", context, status=status)
+
+
+@never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def reset_password(request: HttpRequest, token: str) -> HttpResponse:
+    try:
+        account = recovery.reset_account(token, tokens=deps.mail_tokens)
+    except InvalidLinkError as failure:
+        broken = {"error": failure.detail}
+        return render(request, "identity/reset_password.html", broken, status=404)
+    form = ResetPasswordForm(request.POST or None, email=account.email, full_name=account.full_name)
+    error = ""
+    if request.method == "POST" and form.is_valid():
+        result = recovery.reset_password(
+            token,
+            form.cleaned_data["password1"],
+            ip=client_ip(request),
+            now=_now(),
+            accounts=deps.accounts,
+            tokens=deps.mail_tokens,
+            mailer=deps.mailer,
+        )
+        logout(request)  # Si había otra cuenta abierta en este navegador.
+        return _enter(request, result)
+    if request.method == "POST":
+        error = "Revisa los campos marcados."
+    context = {"form": form, "account": account, "error": error}
+    return render(request, "identity/reset_password.html", context, status=_status(error))
+
+
+@login_required
+@never_cache
+@require_POST
+def resend_verification(request: HttpRequest) -> HttpResponse:
+    if not settings.EMAIL_ENABLED:
+        raise Http404
+    try:
+        _send_verification(request, _account(request))
+    except TooManyAttemptsError:
+        return _account_notice("demasiados-correos")
+    return _account_notice("correo-enviado")
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def verify_email(request: HttpRequest, token: str) -> HttpResponse:
+    """Abrir el enlace solo muestra un botón: los filtros de correo visitan los enlaces solos
+    y confirmarían direcciones que nadie revisó."""
+    error, done = "", False
+    if request.method == "POST":
+        try:
+            recovery.verify_email(
+                token,
+                ip=client_ip(request),
+                now=_now(),
+                accounts=deps.accounts,
+                tokens=deps.mail_tokens,
+            )
+            done = True
+        except InvalidLinkError as failure:
+            error = failure.detail
+    context = {"error": error, "done": done}
+    return render(request, "identity/verify_email.html", context, status=_status(error))
 
 
 # Cuenta: contraseña y verificación en dos pasos

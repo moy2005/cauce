@@ -29,6 +29,8 @@ def to_account(user: User) -> Account:
         has_second_factor=TotpDevice.objects.filter(
             user_id=user.id, confirmed_at__isnull=False
         ).exists(),
+        email_verified=user.email_verified_at is not None,
+        expires_at=user.expires_at,
     )
 
 
@@ -50,6 +52,17 @@ class DjangoAccounts:
 
     def create(self, email: str, full_name: str, password: str) -> Account:
         return to_account(User.objects.create_user(email, full_name, password))
+
+    def create_guest(self, email: str, full_name: str, expires_at: datetime) -> Account:
+        # Sin contraseña no se puede entrar: la única sesión es la que se abre al crearla.
+        return to_account(User.objects.create_user(email, full_name, expires_at=expires_at))
+
+    def mark_email_verified(self, user_id: UUID, email: str, when: datetime) -> bool:
+        return bool(
+            User.objects.filter(id=user_id, email=email, email_verified_at__isnull=True).update(
+                email_verified_at=when
+            )
+        )
 
     def set_password(self, user_id: UUID, password: str) -> None:
         user = User.objects.get(id=user_id)
@@ -143,6 +156,15 @@ def count_unreadable_second_factors() -> int:
     keyring = get_keyring()
     rows = TotpDevice.objects.values_list("user_id", "secret_ciphertext").iterator(chunk_size=200)
     return sum(not keyring.can_open(sealed, _context(user_id)) for user_id, sealed in rows)
+
+
+def expired_guests(now: datetime, limit: int = 50) -> list[UUID]:
+    expired = User.objects.filter(expires_at__lte=now).order_by("expires_at")
+    return list(expired.values_list("id", flat=True)[:limit])
+
+
+def delete_guest(user_id: UUID) -> None:
+    User.objects.filter(id=user_id, expires_at__isnull=False).delete()
 
 
 def purge_sessions(now: datetime) -> int:

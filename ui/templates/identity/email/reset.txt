@@ -1,0 +1,7 @@
+{% autoescape off %}Hola, {{ name }}:
+
+Pediste cambiar tu contraseña de Cauce. Elige una nueva aquí:
+{{ url }}
+
+El enlace sirve una sola vez y vence en 1 hora. Si no lo pediste, ignora este correo: tu contraseña sigue igual.
+{% endautoescape %}

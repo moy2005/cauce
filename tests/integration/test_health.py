@@ -7,7 +7,7 @@ from cauce.shared.interface import health
 def test_live_answers_without_database(client: Client) -> None:
     response = client.get("/health/live")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "release": ""}
 
 
 @pytest.mark.django_db

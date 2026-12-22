@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import pytest
+from django.utils import timezone
 
 from cauce.identity.infrastructure.models import TotpDevice, User
 from cauce.shared.infrastructure.encryption import get_keyring
@@ -19,9 +20,12 @@ type MakeWorkspace = Callable[..., Workspace]
 def make_user(db: None) -> MakeUser:
     counter = iter(range(1, 10_000))
 
-    def make(email: str | None = None, full_name: str = "Persona de prueba") -> User:
+    def make(
+        email: str | None = None, full_name: str = "Persona de prueba", *, verified: bool = True
+    ) -> User:
         address = email or f"persona{next(counter)}@ejemplo.com"
-        return User.objects.create_user(address, full_name, PASSWORD)
+        when = timezone.now() if verified else None
+        return User.objects.create_user(address, full_name, PASSWORD, email_verified_at=when)
 
     return make
 

@@ -1,0 +1,7 @@
+{% autoescape off %}Hola, {{ name }}:
+
+Confirma que este correo es tuyo para poder invitar personas a tus espacios de Cauce:
+{{ url }}
+
+El enlace vence en 3 días. Si no creaste una cuenta, ignora este correo.
+{% endautoescape %}

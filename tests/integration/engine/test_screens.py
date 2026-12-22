@@ -7,9 +7,12 @@ from uuid import UUID, uuid4
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
+from cauce.engine.domain.runs import StepInfo
 from cauce.engine.infrastructure.models import Run
 from cauce.engine.interface import deps
+from cauce.engine.interface.views import _poll_ms
 from cauce.workspaces.domain.policy import Role
 from tests.conftest import MakeUser, add_member
 from tests.integration.engine.conftest import SECRET, Harness, edge, node, reply
@@ -183,6 +186,38 @@ class TestDetail:
         assert "se intentará de nuevo a las" in html(
             screen.get(url(harness, retrying, "?paso=llamar"))
         )
+
+
+@pytest.mark.parametrize(
+    ("steps", "expected"),
+    [
+        ([("succeeded", None), ("pending", None)], 1500),  # el instante entre dos pasos
+        ([("running", None), ("waiting", 60)], 1500),
+        ([("waiting", 60), ("pending", None)], 5000),
+        ([("retrying", 3)], 3000),  # se acerca a la hora de continuar
+        ([("waiting", -1)], 1500),
+    ],
+)
+def test_how_often_the_page_looks(steps: list[tuple[str, int | None]], expected: int) -> None:
+    now = timezone.now()
+    infos = [
+        StepInfo(
+            id=uuid4(),
+            run_id=uuid4(),
+            node_key="a",
+            status=status,
+            attempts=1,
+            output=None,
+            stopped=False,
+            error_code="",
+            error_message="",
+            started_at=now,
+            finished_at=now if status == "succeeded" else None,
+            next_attempt_at=now + timedelta(seconds=wait) if wait else None,
+        )
+        for status, wait in steps
+    ]
+    assert _poll_ms(infos, now) == expected
 
 
 class TestLive:

@@ -3,7 +3,7 @@
 {% block card_class %}card--wide{% endblock %}
 {% block card %}
 <header class="card-head">
-  <div><h1>Tu cuenta</h1><p class="muted break">{{ account.full_name }} · {{ account.email }}</p></div>
+  <div><h1>Tu cuenta</h1><p class="muted break">{{ account.full_name }}{% if not account.is_guest %} · {{ account.email }}{% endif %}</p></div>
   <c-button variant="ghost" icon="chevron" href="{% url 'workspaces:list' %}">Mis espacios</c-button>
 </header>
 {% if notice %}{% if notice.0 == "ok" %}<c-notice tone="ok">{{ notice.1 }}</c-notice>{% elif notice.0 == "err" %}<c-notice tone="err">{{ notice.1 }}</c-notice>{% else %}<c-notice tone="info">{{ notice.1 }}</c-notice>{% endif %}{% endif %}
@@ -14,6 +14,16 @@
 </c-notice>
 {% endif %}
 
+{% if email_enabled and not account.is_guest %}
+<c-panel title="Correo">
+  {% if account.email_verified %}<p><c-status state="active">Confirmado</c-status></p>
+  {% else %}<p><c-status state="paused">Sin confirmar</c-status> Hace falta para invitar personas a tus espacios.</p>
+  <form method="post" action="{% url 'identity:resend_verification' %}">{% csrf_token %}<div class="actions"><c-button type="submit">Enviar enlace</c-button></div></form>{% endif %}
+</c-panel>
+{% endif %}
+{% if account.is_guest %}
+<c-notice tone="info">Esta cuenta de demostración no tiene contraseña: al salir no podrás volver a ella. <a href="{% url 'identity:signup' %}">Crear cuenta</a></c-notice>
+{% else %}
 <c-panel title="Contraseña">
   <p>Al cambiarla se cierran tus demás sesiones.</p>
   <div class="actions"><c-button href="{% url 'identity:change_password' %}" icon="key">Cambiar contraseña</c-button></div>
@@ -39,4 +49,5 @@
   <div class="actions"><c-button variant="primary" href="{% url 'identity:enable_2fa' %}">Activar</c-button></div>
   {% endif %}
 </c-panel>
+{% endif %}
 {% endblock %}

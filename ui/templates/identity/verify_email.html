@@ -1,0 +1,20 @@
+{% extends "layouts/card.html" %}
+{% block title %}Confirmar correo · Cauce{% endblock %}
+{% block card %}
+{% if done %}
+<h1>Correo confirmado</h1>
+<p>Gracias. Ya puedes invitar personas a tus espacios.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'workspaces:list' %}">Ir a mis espacios</c-button></div>
+{% elif error %}
+<h1>Este enlace no sirve</h1>
+<c-notice tone="err">{{ error }}</c-notice>
+<div class="actions"><c-button variant="primary" href="{% url 'identity:account' %}">Ir a tu cuenta</c-button></div>
+{% else %}
+<form method="post" class="form">
+  {% csrf_token %}
+  <h1>Confirma tu correo</h1>
+  <p>Un clic más y listo.</p>
+  <div class="actions"><c-button type="submit" variant="primary" icon="check">Confirmar</c-button></div>
+</form>
+{% endif %}
+{% endblock %}

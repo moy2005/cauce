@@ -20,7 +20,6 @@ from cauce.triggers.domain.triggers import TriggerInfo
 from cauce.triggers.interface import deps
 from cauce.workflows.infrastructure.models import Workflow, WorkflowVersion
 from cauce.workspaces.api import Access, get_access
-from cauce.workspaces.interface import deps as workspace_deps
 from tests.integration.engine.conftest import Harness, harness, node
 
 __all__ = ["harness"]
@@ -111,7 +110,7 @@ def setup(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> Iterator[Setup]:
     workflow_id = WorkflowVersion.objects.get(id=version).workflow_id
     engine = engine_deps.engine()
     monkeypatch.setattr(engine.dispatcher, "dispatch", lambda ids: None)
-    access = get_access(harness.workspace.slug, harness.owner.id, store=workspace_deps.store)
+    access = get_access(harness.workspace.slug, harness.owner.id)
     client = Client()
     client.force_login(harness.owner)
     edge = deps.edge  # una prueba puede reemplazarlo

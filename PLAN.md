@@ -570,7 +570,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 10. Endurecimiento.** ZAP, Semgrep, revisión del modelo de amenazas, prueba de carga, CSP, retención, respaldo y restauración probados, datos extremos en la interfaz. *Hecho:* cero hallazgos altos ni medios en Semgrep y ZAP; [modelo de amenazas](docs/seguridad/amenazas.md) revisado; [restauración](docs/operacion/respaldo-y-restauracion.md) documentada y probada cada noche; [50 ejecuciones simultáneas de 10 pasos](docs/operacion/prueba-de-carga.md) sin errores; 22 pantallas revisadas con datos extremos en computadora y teléfono. Cambios frente al plan: la carga usa un script propio en lugar de Locust, porque debe firmar los webhooks y comprobar la base; el tope de simultáneas sigue siendo por flujo, y por espacio hay cuota diaria (ADR 0012). **Cerrada el 22/12/2026.**
 
-**Fase 11. Lanzamiento.** Render + Neon + Cloudflare, README con diagrama, ADR, GIF y video de 90 s, v1.0.0. *Hecho:* un reclutador puede probarlo en línea y en local en menos de 5 minutos.
+**Fase 11. Lanzamiento.** Render + Neon + Cloudflare, README con diagrama, ADR, GIF y video de 90 s, v1.0.0. *Hecho:* un reclutador puede probarlo en línea y en local en menos de 5 minutos. Incluye lo que quedó de la fase 3: recuperar la contraseña y confirmar el correo (ADR 0010). Cambio frente al plan: en lugar de un espacio de ejemplo común que se reinicia cada día, cada visita recibe el suyo y se borra a las 24 horas (ADR 0013).
 
 ---
 

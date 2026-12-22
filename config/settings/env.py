@@ -32,7 +32,10 @@ class Env(BaseSettings):
     dispatcher: Literal["celery", "embedded"] = "celery"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_json: bool = True
-    # Correo propio del sistema (invitaciones). En desarrollo llega a Mailpit.
+    # Correo propio del sistema (invitaciones, contraseña, verificación). Por API HTTP donde los
+    # puertos de SMTP están bloqueados (Render gratis); por SMTP en desarrollo, a Mailpit.
+    email_api_service: Literal["", "brevo", "resend", "postmark"] = ""
+    email_api_key: SecretStr = SecretStr("")
     email_host: str = ""
     email_port: int = 1025
     email_host_user: str = ""
@@ -53,9 +56,24 @@ class Env(BaseSettings):
     # Límites para no agotar un plan gratuito. 0 ejecuciones por día = sin tope.
     api_requests_per_minute: int = Field(default=300, ge=1)
     runs_per_day: int = Field(default=0, ge=0)
+    # Página «Probar sin cuenta»: un espacio por visita, borrado a las 24 horas.
+    demo_enabled: bool = False
     # Cada cuánto puede repetirse un horario, como mucho. En Render gratis conviene 60:
     # cada disparo despierta el servicio unos 15 minutos.
     schedule_min_minutes: int = Field(default=1, ge=1, le=1440)
+
+    # Render los pone solo: así el servicio funciona sin escribir su dirección a mano.
+    render_external_hostname: str = ""
+    render_external_url: str = ""
+    render_git_commit: str = ""
+
+    @model_validator(mode="after")
+    def defaults_from_render(self) -> "Env":
+        if self.render_external_hostname and not self.django_allowed_hosts:
+            self.django_allowed_hosts = [self.render_external_hostname]
+        if self.render_external_url and "site_url" not in self.model_fields_set:
+            self.site_url = self.render_external_url
+        return self
 
     @model_validator(mode="after")
     def edge_needs_both(self) -> "Env":
@@ -63,6 +81,12 @@ class Env(BaseSettings):
             raise ValueError("EDGE_URL y EDGE_SECRET van juntas.")
         if self.edge_url and len(self.edge_secret.get_secret_value()) < 32:
             raise ValueError("EDGE_SECRET necesita al menos 32 caracteres.")
+        return self
+
+    @model_validator(mode="after")
+    def email_api_needs_both(self) -> "Env":
+        if bool(self.email_api_service) != bool(self.email_api_key.get_secret_value()):
+            raise ValueError("EMAIL_API_SERVICE y EMAIL_API_KEY van juntas.")
         return self
 
     @model_validator(mode="after")

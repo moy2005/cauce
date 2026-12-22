@@ -6,6 +6,7 @@ Solo traducen: validan la entrada, llaman al caso de uso y responden.
 from datetime import datetime
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse
@@ -168,12 +169,19 @@ def invite(request: HttpRequest, access: Access) -> HttpResponse:
             link_for=lambda token: request.build_absolute_uri(
                 reverse("workspaces:invitation", kwargs={"token": token})
             ),
+            require_verified=settings.EMAIL_ENABLED,
         )
     except DomainError as error:
         _fail(request, error)
     else:
         request.session[NEW_SECRET_KEY] = link
-        messages.success(request, f"Enviamos la invitación a {form.cleaned_data['email']}.")
+        email = form.cleaned_data["email"]
+        messages.success(
+            request,
+            f"Enviamos la invitación a {email}."
+            if settings.EMAIL_ENABLED
+            else f"Creamos la invitación para {email}. Compártele el enlace.",
+        )
     return _go("members", access)
 
 

@@ -20,3 +20,9 @@ def is_throttled(*, account_failures: int, ip_failures: int) -> bool:
 # Altas de cuenta por dirección IP en una hora (frena la creación masiva de cuentas).
 SIGNUP_WINDOW = timedelta(hours=1)
 MAX_SIGNUPS_PER_IP = 5
+
+# Correos que alguien puede provocar (recuperar la contraseña, verificar): protege el buzón de
+# otras personas y la cuota diaria del servicio de correo.
+MAIL_WINDOW = timedelta(hours=1)
+MAX_MAILS_PER_ACCOUNT = 3
+MAX_MAILS_PER_IP = 10

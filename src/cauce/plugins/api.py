@@ -9,7 +9,6 @@ from cauce.plugins.domain.contract import (
     REGISTRY,
     ActionPlugin,
     ConfigError,
-    Email,
     HttpClient,
     HttpResponse,
     PermanentError,
@@ -24,6 +23,7 @@ from cauce.plugins.domain.contract import (
 )
 from cauce.plugins.domain.forms import PREFIX, FormField, form_fields, initial_values, parse_form
 from cauce.plugins.infrastructure.context import live_context
+from cauce.shared.domain.mail import Email
 
 # Orden en que se ofrecen al agregar un paso.
 _ORDER = (

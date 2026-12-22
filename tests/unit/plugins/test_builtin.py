@@ -12,9 +12,9 @@ from cauce.plugins.api import (
     TransientError,
     WaitFor,
 )
-from cauce.plugins.application.builtin.email import SERVICES
 from cauce.plugins.application.responses import check
 from cauce.plugins.domain.contract import HttpResponse
+from cauce.shared.domain.mail import SERVICES
 from tests.unit.plugins.fakes import FakeHttp, FakeSmtp, FakeTables, make_ctx
 
 

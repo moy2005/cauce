@@ -12,6 +12,10 @@ class LoginForm(forms.Form):
     password = forms.CharField(label="Contraseña", strip=False, max_length=200)
 
 
+class EmailForm(forms.Form):
+    email = forms.EmailField(label="Correo", max_length=254)
+
+
 class CodeForm(forms.Form):
     code = forms.CharField(label="Código", max_length=20)
 
@@ -54,12 +58,14 @@ class SignupForm(NewPasswordMixin):
         )
 
 
-class ChangePasswordForm(NewPasswordMixin):
-    current = forms.CharField(label="Contraseña actual", strip=False, max_length=200)
-
+class ResetPasswordForm(NewPasswordMixin):
     def __init__(self, *args: Any, email: str, full_name: str, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._person = User(email=email, full_name=full_name)
 
     def person(self) -> User:
         return self._person
+
+
+class ChangePasswordForm(ResetPasswordForm):
+    current = forms.CharField(label="Contraseña actual", strip=False, max_length=200)

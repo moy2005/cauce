@@ -22,6 +22,7 @@ x-app: &app
     EMAIL_HOST: mailpit
     EMAIL_PORT: "1025"
     SITE_URL: http://localhost:8010
+    DEMO_ENABLED: "true"
   volumes:
     - .:/app
   depends_on:

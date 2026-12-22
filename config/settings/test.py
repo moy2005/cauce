@@ -20,4 +20,7 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+EMAIL_ENABLED = True
+DEMO_ENABLED = True
+MAIL_INLINE = True
 CELERY_TASK_ALWAYS_EAGER = True

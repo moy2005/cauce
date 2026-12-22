@@ -4,55 +4,90 @@
 
 <p align="center">Automatiza procesos entre servicios con flujos que no se rompen.</p>
 
-Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
+<p align="center">
+  <a href="https://github.com/moy2005/cauce/actions/workflows/ci.yml"><img src="https://github.com/moy2005/cauce/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/moy2005/cauce/actions/workflows/nocturno.yml"><img src="https://github.com/moy2005/cauce/actions/workflows/nocturno.yml/badge.svg?branch=main" alt="Pruebas nocturnas"></a>
+</p>
 
-**Estado:** v0.10.0 (endurecimiento) cerrada. Sigue la fase 11, el lanzamiento. Plan completo en [PLAN.md](PLAN.md).
+<p align="center"><img src="docs/media/cauce.gif" width="860" alt="Un flujo corriendo en vivo: los pasos cambian de color, una rama se ejecuta y la otra se salta"></p>
 
-## Arquitectura
+<p align="center"><a href="docs/media/cauce.mp4">Video de 90 segundos</a></p>
 
-```mermaid
-flowchart LR
-  X[Servicio externo] -->|webhook firmado| E[Cloudflare Worker<br/>buzón en el borde]
-  E --> W[Django<br/>web + API]
-  U[Navegador<br/>HTML + HTMX] --> W
-  W --> P[(PostgreSQL<br/>fuente de verdad)]
-  W -->|nodos listos| R[(Redis)] --> C[Workers Celery]
-  B[Celery Beat] --> R
-  C --> P
-  C --> S[APIs externas]
-```
+Cuando llega un formulario hay que validarlo, guardarlo y avisar. Un script lo resuelve hasta que un servicio falla a la mitad y nadie sabe qué se hizo y qué no. En Cauce ese proceso es un grafo de pasos: corren en orden o en paralelo, reintentan solos y, si algo falla, se ve en qué paso fue y se retoma desde ahí.
 
-PostgreSQL guarda el estado de cada ejecución y cada paso; la cola solo avisa que hay trabajo. Si un worker muere a la mitad, el paso se retoma ([ADR 0002](docs/adr/0002-postgresql-fuente-de-verdad.md)).
+## Pruébalo
 
-## Tecnologías
-
-Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 · Celery 5 · Valkey (Redis) · HTMX · django-cotton · Docker · GitHub Actions.
-
-## Arrancar en tu equipo
-
-Requisito: Docker Desktop.
+**En tu equipo**, con Docker Desktop:
 
 ```bash
+git clone https://github.com/moy2005/cauce.git
+cd cauce
 docker compose up --build
 ```
 
-| Servicio | Dirección |
-|---|---|
-| Aplicación | http://localhost:8010 |
-| Salud | http://localhost:8010/health/ready |
-| Catálogo de componentes | http://localhost:8010/dev/componentes/ |
-| Correos de prueba (Mailpit) | http://localhost:8026 |
-| PostgreSQL | `localhost:5435` |
+Abre http://localhost:8010 y presiona **Probar sin cuenta**. Tendrás un espacio con tres flujos: uno terminó bien, otro falló a propósito y el tercero espera a que lo ejecutes.
 
-Pruebas dentro de Docker:
+## Qué hace
 
-```bash
-docker compose --profile test run --rm tests
+- **Se dispara** por webhook firmado ([Standard Webhooks](https://www.standardwebhooks.com/) y GitHub), por horario con zona horaria, a mano o por API.
+- **Conecta** HTTP, Slack, Discord, Telegram, correo, GitHub y tablas propias, con condiciones, filtros y esperas.
+- **Resiste fallos:** reintentos con espera creciente, ramas de error, reintento desde el paso que falló, y ningún paso se pierde si un proceso muere a la mitad.
+- **Se deja ver:** grafo en vivo, entrada y salida de cada paso, métricas y bitácora que no se puede alterar.
+- **Para equipos:** espacios separados, cuatro roles, invitaciones, tokens de API y verificación en dos pasos.
+- **Cuida los secretos:** cifrados con llaves rotables, y tapados en salidas, errores y registros.
+
+## Cómo está hecho
+
+```mermaid
+flowchart LR
+  X[Servicio externo] -->|webhook firmado| E[Cloudflare Worker<br/>buzón en D1]
+  E -->|entrega y despierta| W[Django<br/>web + API]
+  U[Navegador<br/>HTML + HTMX] --> W
+  W <--> P[(PostgreSQL<br/>fuente de verdad)]
+  W -->|pasos listos| R[(Valkey)] --> C[Workers Celery]
+  B[Celery Beat] --> R
+  C <--> P
+  C --> S[APIs externas]
 ```
 
-## Desarrollo sin Docker
+PostgreSQL guarda el estado de cada ejecución; la cola solo avisa que hay trabajo. En línea, sobre planes gratuitos, los pasos corren en hilos del servicio web en lugar de Celery: es un cambio de configuración, no de código.
 
-Requisito: [uv](https://docs.astral.sh/uv/). La base de datos sigue en Docker.
+Es un monolito modular en Python 3.13 y Django 5.2, sin Node en la interfaz. Las decisiones que más pesan:
+
+| Decisión | Por qué |
+|---|---|
+| [PostgreSQL como fuente de verdad](docs/adr/0002-postgresql-fuente-de-verdad.md) | Si la cola se pierde, el trabajo no |
+| [Planificar por pasos listos](docs/adr/0003-planificacion-por-nodos-listos.md) | Ramas, errores y reintentos parciales sin `chord` |
+| [Versiones inmutables](docs/adr/0004-versiones-inmutables.md) | Editar un flujo no altera lo que está corriendo |
+| [Plantillas en sandbox y salidas solo a internet](docs/adr/0006-sandbox-jinja2-y-destinos-seguros.md) | Quien arma un flujo no puede leer el servidor ni su red |
+| [Buzón en Cloudflare](docs/adr/0008-buzon-en-cloudflare.md) | El servidor gratuito duerme; los webhooks no se pierden |
+
+[Las 13 decisiones](docs/adr/README.md) · [Modelo de amenazas](docs/seguridad/amenazas.md) · [Plan y fases](PLAN.md)
+
+## Calidad
+
+- Más de 1,200 pruebas contra PostgreSQL real, 97 % de cobertura, tipos estrictos y límites entre módulos verificados en cada cambio.
+- [Prueba de carga](docs/operacion/prueba-de-carga.md): 50 ejecuciones de 10 pasos a la vez en 9.1 s; aceptar un webhook toma 89 ms (p95).
+- Cada noche: carga, restauración de un respaldo y escaneo activo con OWASP ZAP.
+
+## Usarlo
+
+Un flujo también se ejecuta con un comando. `--inline` lo corre sin Celery y muestra cada paso:
+
+```bash
+docker compose exec web python manage.py run_workflow <id-del-flujo> --input '{"nombre": "Ana"}' --inline
+```
+
+| Servicio local | Dirección |
+|---|---|
+| Aplicación | http://localhost:8010 |
+| Correos de prueba (Mailpit) | http://localhost:8026 |
+| Salud | http://localhost:8010/health/ready |
+| Componentes de la interfaz | http://localhost:8010/dev/componentes/ |
+
+## Desarrollo
+
+Requisito: [uv](https://docs.astral.sh/uv/). La base sigue en Docker.
 
 ```bash
 uv sync
@@ -61,58 +96,23 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src config tests
 uv run lint-imports
-uv run pre-commit install
 ```
 
-## Pruébalo en dos minutos
-
-1. Crea tu cuenta y un espacio en http://localhost:8010.
-2. En *Flujos*, *Nuevo flujo*, elige un ejemplo: ninguno pide credenciales.
-3. Presiona *Publicar* y luego *Ejecutar*; los datos de prueba ya vienen escritos.
-4. Mira el grafo cambiar en vivo. Toca un paso para ver su entrada, salida, intentos y error.
-
-El ejemplo *Fallo y reintento* falla a propósito: crea la tabla que le falta y usa *Reintentar desde el fallo*.
-
-## Ejecutar un flujo
-
-Un flujo publicado arranca de tres formas, todas desde su página:
-
-- **A mano**, con *Ejecutar* y los datos que escribas.
-- **Por webhook**, desde *Disparadores*. La página da la dirección, el secreto y un ejemplo de `curl` ya firmado. Sigue el estándar [Standard Webhooks](https://www.standardwebhooks.com/); también acepta los de GitHub.
-- **Por horario**, con una expresión cron y una zona horaria.
-
-También con un comando. `--inline` lo corre en el mismo proceso, sin Celery, y muestra el estado de cada paso:
+El Worker de `edge/` es opcional en local y requiere Node 22:
 
 ```bash
-docker compose exec web python manage.py run_workflow <id-del-flujo> --input '{"nombre": "Ana"}' --inline
-```
-
-Sin `--inline`, los pasos van a los workers. `DISPATCHER=embedded` los corre en hilos del servicio web ([ADR 0007](docs/adr/0007-despachador-embebido.md)).
-
-## Buzón en Cloudflare
-
-En un alojamiento gratuito el servidor duerme. El Worker de `edge/` recibe los webhooks, los guarda y despierta a Cauce solo cuando hace falta ([ADR 0008](docs/adr/0008-buzon-en-cloudflare.md)). En local es opcional; requiere Node 22:
-
-```bash
-cd edge
-npm ci
-npm test
+cd edge && npm ci && npm test
 cp .dev.vars.example .dev.vars   # el mismo EDGE_SECRET que Django
-npm run migrate:local
-npm run dev                      # http://localhost:8787
+npm run migrate:local && npm run dev
 ```
 
 En Django, pon `EDGE_URL=http://localhost:8787` y ese `EDGE_SECRET`.
 
-Límites del plan gratuito: los webhooks y horarios pueden tardar 1 o 2 minutos si el servidor dormía, y el buzón entrega hasta 40 webhooks por minuto.
+## Publicarlo y operarlo
 
-## Documentación
+- [Publicar sin costo](docs/operacion/publicar.md) en Render, Neon y Cloudflare
+- [Respaldo y restauración](docs/operacion/respaldo-y-restauracion.md) · [Rotar llaves](docs/operacion/rotar-llaves.md)
 
-- [Plan de desarrollo](PLAN.md)
-- [Producto: usuarios, glosario e historias](PRODUCT.md)
-- [Sistema de diseño](DESIGN.md)
-- [Decisiones de arquitectura](docs/adr/README.md)
-- [Modelo de amenazas](docs/seguridad/amenazas.md)
-- Operación: [respaldo y restauración](docs/operacion/respaldo-y-restauracion.md), [rotar llaves](docs/operacion/rotar-llaves.md), [prueba de carga](docs/operacion/prueba-de-carga.md)
-- [Cómo contribuir](CONTRIBUTING.md)
-- [Cambios](CHANGELOG.md)
+Límites del plan gratuito: la primera visita tras 15 minutos sin uso tarda cerca de un minuto, los webhooks y horarios pueden retrasarse 1 o 2 minutos, y el buzón entrega hasta 40 webhooks por minuto.
+
+[Producto](PRODUCT.md) · [Sistema de diseño](DESIGN.md) · [Cómo contribuir](CONTRIBUTING.md) · [Cambios](CHANGELOG.md)
