@@ -21,6 +21,9 @@ class Env(BaseSettings):
     django_allowed_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
     django_csrf_trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     database_url: str
+    # Conexiones que comparten las peticiones del servicio web; 0 = una por hilo, para Celery
+    # y los comandos. `config/asgi.py` lo activa.
+    database_pool_size: int = Field(default=0, ge=0, le=50)
     # Llaves Fernet separadas por comas: la primera cifra, todas descifran (rotación).
     encryption_keys: SecretStr = Field(min_length=1)
     redis_url: str | None = None
