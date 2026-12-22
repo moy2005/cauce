@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-22
+
+### Añadido
+
+- Fase 11: lanzamiento. «Probar sin cuenta» abre un espacio propio con ejemplos y lo borra a las 24 horas.
+- Recuperar la contraseña por correo y confirmar la dirección al registrarse.
+- Correo del sistema por API HTTP (Brevo, Resend o Postmark), porque Render gratis bloquea SMTP.
+- Publicación automática: con las pruebas en verde, GitHub aplica las migraciones y pide el despliegue.
+- `infra/despliegue/preparar.py` prepara Neon y Cloudflare; `comprobar.py` revisa el sitio ya publicado.
+- `/health/live` muestra qué cambio está publicado.
+- Guía de publicación, ADR 0010 y 0013, video y GIF.
+- Variables `EMAIL_API_SERVICE`, `EMAIL_API_KEY` y `DEMO_ENABLED`.
+
+### Cambiado
+
+- Con correo configurado, solo invita quien confirmó el suyo.
+- El correo se envía aparte: si el servicio falla, la página no da error.
+- El paso «Enviar correo» con Brevo respeta el nombre del remitente.
+
+### Corregido
+
+- La vista en vivo podía tardar 5 segundos en mostrar el primer cambio; ahora, 1.5 como mucho.
+
 ## [0.10.0] - 2026-12-22
 
 ### Añadido

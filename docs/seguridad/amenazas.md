@@ -32,6 +32,9 @@ Revisado el 22/12/2026, al cerrar la fase 10. Se revisa de nuevo cuando un cambi
 | Adivinar contraseñas o códigos | Argon2; 5 fallos por cuenta y 20 por IP cada 15 minutos; también dentro de una sesión abierta | `tests/integration/identity` |
 | Falsificar la IP para saltarse esos límites | La IP sale de la conexión o de `CLIENT_IP_HEADER`, que solo escribe el proxy | `test_security_headers.py` |
 | Registros automáticos | Cloudflare Turnstile y 5 registros por IP cada hora | `tests/integration/identity` |
+| Robar una cuenta con «Olvidé mi contraseña» | Enlace firmado de 1 hora y un uso; misma respuesta exista o no la cuenta; el segundo factor se sigue pidiendo; aviso por correo al cambiarla | `identity/test_recovery.py` |
+| Usar a Cauce para llenar buzones ajenos | 3 correos por dirección y 10 por IP cada hora; solo invita quien confirmó su correo; la demostración no envía | `test_recovery.py`, `demo/test_demo.py` |
+| Abusar de la demostración sin cuenta | Un espacio aislado por visita, mismos límites y casilla que el registro, borrado a las 24 horas | `demo/test_demo.py` |
 | Código ajeno en la página (XSS) | Autoescape y una CSP sin scripts ni estilos en línea | `test_security_headers.py`, `test_extreme_data.py` |
 | Acciones desde otro sitio (CSRF, clickjacking) | Token de Django, cookies `Secure`, `HttpOnly` y `SameSite`, `frame-ancestors 'none'` | escaneo de ZAP |
 | Agotar el servidor | 100 pasos por flujo, 200 flujos por espacio, 20 espacios por persona, 5 ejecuciones a la vez por flujo, 300 peticiones por minuto y token, `RUNS_PER_DAY`, 256 KB por webhook | `test_limits.py`, prueba de carga |
@@ -58,7 +61,7 @@ Todo quedó corregido, con una prueba que lo vigila.
 
 - **Una llave robada junto con la base** descifra las credenciales. Por eso las copias y las llaves se guardan en lugares distintos.
 - **Bloqueo de una cuenta a propósito:** quien falle 5 veces con un correo ajeno le impide entrar 15 minutos. Es el precio de frenar ataques desde muchas direcciones.
-- **El registro dice si un correo ya existe.** Sin correo de verificación (fase 11) no hay otra forma clara de avisarle a la persona; Turnstile y el límite por IP frenan que se consulte en masa.
+- **El registro dice si un correo ya existe.** Avisar solo por correo dejaría sin respuesta a quien se equivoca cuando el correo no está configurado; Turnstile y el límite por IP frenan que se consulte en masa.
 - **Los límites por token se cuentan en la memoria del proceso.** Con un solo proceso web, como en Render, son exactos; con varios, cada uno lleva su cuenta.
 - **No hay tope de ejecuciones simultáneas por espacio**, solo por flujo y por día. Un espacio puede ocupar a los workers un rato; `RUNS_PER_DAY` acota cuánto.
 - **Las tablas de un espacio** pueden sumar hasta 50 × 10,000 filas de 16 KB, más de lo que cabe en Neon gratuito.
