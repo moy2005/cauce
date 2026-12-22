@@ -10,6 +10,7 @@ WINDOW = timedelta(minutes=15)
 MAX_FAILURES_PER_ACCOUNT = 5
 MAX_FAILURES_PER_IP = 20
 MAX_SECOND_FACTOR_FAILURES = 5
+MAX_PASSWORD_CHECK_FAILURES = 5
 
 
 def is_throttled(*, account_failures: int, ip_failures: int) -> bool:

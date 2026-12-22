@@ -14,6 +14,11 @@ class TooManyAttemptsError(DomainError):
     status = 429
 
 
+class NotHumanError(DomainError):
+    code = "not_human"
+    title = "No pudimos comprobar que eres una persona. Marca la casilla e inténtalo de nuevo."
+
+
 class InvalidSecondFactorError(DomainError):
     code = "invalid_second_factor"
     title = "El código no es válido o ya se usó."

@@ -61,6 +61,7 @@ LOGIN_REDIRECT_URL = "/espacios/"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "cauce.shared.interface.security.SecurityHeadersMiddleware",
     "cauce.shared.interface.middleware.RequestIdMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -176,6 +177,11 @@ DISPATCHER = ENV.dispatcher
 EDGE_URL = ENV.edge_url
 EDGE_SECRET = ENV.edge_secret.get_secret_value()
 SCHEDULE_MIN_MINUTES = ENV.schedule_min_minutes
+RUNS_PER_DAY = ENV.runs_per_day
+API_REQUESTS_PER_MINUTE = ENV.api_requests_per_minute
+CLIENT_IP_HEADER = ENV.client_ip_header
+TURNSTILE_SITE_KEY = ENV.turnstile_site_key
+TURNSTILE_SECRET_KEY = ENV.turnstile_secret_key.get_secret_value()
 CELERY_BROKER_URL = ENV.redis_url or "memory://"
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_DEFAULT_QUEUE = "default"

@@ -23,6 +23,12 @@ _DRF_CODES: dict[type[exceptions.APIException], str] = {
 }
 
 
+# Los textos de DRF en español no se entienden; estos reemplazan a los que se ven más.
+_TITLES: dict[type[exceptions.APIException], str] = {
+    exceptions.Throttled: "Demasiadas peticiones. Espera un momento e inténtalo de nuevo.",
+}
+
+
 def problem(
     *,
     code: str,
@@ -64,7 +70,7 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
         detail = response.data if isinstance(exc, exceptions.ValidationError) else None
         problem_response = problem(
             code=code,
-            title=str(exc.default_detail),
+            title=_TITLES.get(type(exc), str(exc.default_detail)),
             http_status=response.status_code,
             request=request,
             detail=detail,

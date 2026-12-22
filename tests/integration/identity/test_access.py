@@ -185,3 +185,22 @@ def test_change_password(client: Client, make_user: MakeUser) -> None:
     client.post("/salir/")
     response = client.post(LOGIN, {"email": "ana@ejemplo.com", "password": NEW_PASSWORD})
     assert response.status_code == 302
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("path", "data"),
+    [
+        ("/cuenta/contrasena/", {"password1": NEW_PASSWORD, "password2": NEW_PASSWORD}),
+        ("/cuenta/verificacion/desactivar/", {}),
+    ],
+)
+def test_a_stolen_session_cannot_guess_the_password(
+    client: Client, make_user: MakeUser, path: str, data: dict[str, str]
+) -> None:
+    client.force_login(make_user("ana@ejemplo.com"))
+    for _ in range(5):
+        client.post(path, {**data, "current": "no es", "password": "no es"})
+    blocked = client.post(path, {**data, "current": PASSWORD, "password": PASSWORD}, follow=True)
+    assert "Demasiados intentos" in blocked.content.decode()
+    assert User.objects.get().check_password(PASSWORD)

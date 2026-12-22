@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from django.contrib.auth import authenticate
+from django.contrib.sessions.models import Session
 from django.db import transaction
 
 from cauce.identity.domain.accounts import Account
@@ -136,3 +137,9 @@ def reseal_second_factors() -> int:
 
 def count_stale_second_factors() -> int:
     return TotpDevice.objects.exclude(key_id=get_keyring().primary_id).count()
+
+
+def purge_sessions(now: datetime) -> int:
+    """Django no borra solo las sesiones vencidas. Por tandas, para no bloquear la tabla."""
+    old = Session.objects.filter(expire_date__lt=now).values_list("pk", flat=True)
+    return Session.objects.filter(pk__in=list(old[:5000])).delete()[0]
