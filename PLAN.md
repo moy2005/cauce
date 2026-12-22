@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 9 cerradas (v0.1.0 a v0.9.0). Sigue la fase 10.
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 10 cerradas (v0.1.0 a v0.10.0). Sigue la fase 11.
 
 **Contenido**
 
@@ -302,7 +302,7 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 
 ### Retención y tamaño
 
-Neon gratuito tiene poco espacio: las salidas de paso se truncan a 64 KB (con aviso), y las ejecuciones se borran a los 30 días (configurable por espacio) con una tarea programada. Las métricas agregadas se conservan en `run_daily` (flujo, día y total por estado), que se llena en la misma transacción que borra.
+Neon gratuito tiene poco espacio: las salidas de paso se truncan a 64 KB (con aviso), y las ejecuciones se borran a los 30 días (cada espacio puede elegir 7, 15, 30 o 90) con una tarea programada. Las métricas agregadas se conservan en `run_daily` (flujo, día y total por estado), que se llena en la misma transacción que borra.
 
 ### Migraciones
 
@@ -440,7 +440,7 @@ class ActionPlugin(ABC, Generic[ConfigT, OutputT]):
 | IDOR entre espacios | Filtro por inquilino obligatorio + pruebas de autorización por cada endpoint |
 | Escalada de rol | Política central; matriz rol × acción probada |
 | Fuerza bruta / abuso | Argon2, bloqueo progresivo, límites por IP y por token, 2FA TOTP opcional, Cloudflare Turnstile en registro |
-| Agotamiento de recursos | Máx. nodos por flujo (50), concurrencia por espacio, cuota diaria de ejecuciones en plan gratuito, tope de payload |
+| Agotamiento de recursos | Máx. nodos por flujo (100), concurrencia por flujo, cuota diaria de ejecuciones en plan gratuito, tope de payload |
 | XSS / CSRF / clickjacking | Autoescape, CSP estricta sin `unsafe-inline`, CSRF de Django, `X-Frame-Options: DENY`, cookies `Secure`/`HttpOnly`/`SameSite` |
 | Cadena de suministro | Lockfile con hashes, `pip-audit`, Dependabot, gitleaks en pre-commit y CI |
 | Repudio | Bitácora de auditoría solo inserción |
@@ -453,7 +453,7 @@ class ActionPlugin(ABC, Generic[ConfigT, OutputT]):
 - **Autorización:** prueba parametrizada que recorre cada endpoint con cada rol y con usuario de otro espacio.
 - **Secretos:** ninguna respuesta de API, HTML, log o salida de paso contiene el valor de una credencial de prueba.
 - **Fuzzing de grafos** con Hypothesis: definiciones aleatorias nunca causan error 500.
-- **Escaneo:** Bandit/Ruff S, Semgrep, pip-audit, gitleaks en cada PR; OWASP ZAP baseline contra el entorno de Docker en CI nocturno.
+- **Escaneo:** Bandit/Ruff S, Semgrep, pip-audit, gitleaks en cada PR; OWASP ZAP activo y con sesión iniciada contra el entorno de Docker en CI nocturno.
 - Modelo de amenazas en `docs/seguridad/amenazas.md`, revisado en la fase de endurecimiento.
 
 ---
@@ -498,7 +498,7 @@ Inicio de sesión · Panel del espacio (ejecuciones recientes, tasa de éxito, f
 
 ### Estados obligatorios en cada vista
 
-Vacío (con plantilla para empezar), cargando, error con acción, sin permiso, y datos extremos (nombres largos, 50 nodos, salidas enormes).
+Vacío (con plantilla para empezar), cargando, error con acción, sin permiso, y datos extremos (nombres largos, 100 nodos, salidas enormes).
 
 ---
 
@@ -515,13 +515,13 @@ Vacío (con plantilla para empezar), cargando, error con acción, sin permiso, y
 | Autorización y seguridad | §8 | pytest parametrizado |
 | Contrato | Todos los plugins cumplen la interfaz; OpenAPI sin cambios rotos | schemathesis |
 | Extremo a extremo | Crear flujo → publicar → webhook → ver grafo en verde | Playwright |
-| Carga | 50 ejecuciones simultáneas de 10 nodos | Locust |
+| Carga | 50 ejecuciones simultáneas de 10 nodos | `infra/pruebas/correr.py` |
 
 Prueba emblemática para el README: **un grafo con ciclo se rechaza con HTTP 400** y explica qué nodos forman el ciclo.
 
 ### CI (GitHub Actions)
 
-Ruff, formato, mypy estricto, import-linter, pytest con cobertura y Postgres de servicio, `makemigrations --check`, Bandit, Semgrep, pip-audit, gitleaks, contraste de colores; nocturno: e2e, ZAP y carga ligera.
+Ruff, formato, mypy estricto, import-linter, pytest con cobertura y Postgres de servicio, `makemigrations --check`, Bandit, Semgrep, pip-audit, gitleaks, contraste de colores; nocturno: ZAP, carga y restauración de una copia.
 
 ### Observabilidad
 
@@ -566,9 +566,9 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 8. Disparadores.** Webhook con HMAC y anti-repetición, cron con zona horaria y política de solapamiento, ejecución manual, Worker de Cloudflare con D1 y despertar inteligente. *Hecho:* webhook llega aunque Render esté dormido; cron no consume horas de más. Las dos se comprobaron en local con `wrangler dev` y Django apagado; el despliegue es de la fase 11. Decisión: ADR 0008. Cambios frente al plan: firma Standard Webhooks (el id va firmado) y modo GitHub; no hay disparador de tipo `manual`; tras dormir se recupera siempre solo el último turno, sin opción para cambiarlo; `run.trigger_id` no es llave foránea, para conservar el historial al borrar un disparador. Se agregó pausar y reanudar un flujo (función 10), que faltaba. **Cerrada el 21/12/2026.**
 
-**Fase 9. Observabilidad.** Lista y detalle de ejecuciones, grafo en vivo con colores, panel de nodo, métricas, plantillas de ejemplo cargables. *Hecho:* demo de punta a punta sin tocar la base a mano: cuenta nueva, ejemplo cargado, publicado, ejecutado, con fallo corregido y reintentado, todo en el navegador y también como prueba automática. Cambios frente al plan: la vista en vivo actualiza el grafo, la lista de pasos y el panel, y responde 204 si nada cambió; la entrada de cada paso no se guarda, se reconstruye con la versión y las salidas; el inicio del flujo admite datos de ejemplo. Falta la retención configurable por espacio: por ahora son 30 días para todos. **Cerrada el 21/12/2026.**
+**Fase 9. Observabilidad.** Lista y detalle de ejecuciones, grafo en vivo con colores, panel de nodo, métricas, plantillas de ejemplo cargables. *Hecho:* demo de punta a punta sin tocar la base a mano: cuenta nueva, ejemplo cargado, publicado, ejecutado, con fallo corregido y reintentado, todo en el navegador y también como prueba automática. Cambios frente al plan: la vista en vivo actualiza el grafo, la lista de pasos y el panel, y responde 204 si nada cambió; la entrada de cada paso no se guarda, se reconstruye con la versión y las salidas; el inicio del flujo admite datos de ejemplo. La retención configurable por espacio pasó a la fase 10. **Cerrada el 21/12/2026.**
 
-**Fase 10. Endurecimiento.** ZAP, Semgrep, revisión del modelo de amenazas, prueba de carga, CSP, retención, respaldo y restauración probados, datos extremos en la interfaz. *Hecho:* cero hallazgos altos; restauración documentada.
+**Fase 10. Endurecimiento.** ZAP, Semgrep, revisión del modelo de amenazas, prueba de carga, CSP, retención, respaldo y restauración probados, datos extremos en la interfaz. *Hecho:* cero hallazgos altos ni medios en Semgrep y ZAP; [modelo de amenazas](docs/seguridad/amenazas.md) revisado; [restauración](docs/operacion/respaldo-y-restauracion.md) documentada y probada cada noche; [50 ejecuciones simultáneas de 10 pasos](docs/operacion/prueba-de-carga.md) sin errores; 22 pantallas revisadas con datos extremos en computadora y teléfono. Cambios frente al plan: la carga usa un script propio en lugar de Locust, porque debe firmar los webhooks y comprobar la base; el tope de simultáneas sigue siendo por flujo, y por espacio hay cuota diaria (ADR 0012). **Cerrada el 22/12/2026.**
 
 **Fase 11. Lanzamiento.** Render + Neon + Cloudflare, README con diagrama, ADR, GIF y video de 90 s, v1.0.0. *Hecho:* un reclutador puede probarlo en línea y en local en menos de 5 minutos.
 
