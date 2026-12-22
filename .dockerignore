@@ -12,10 +12,15 @@
 .hypothesis
 .import_linter_cache
 .coverage
+.coverage.*
 htmlcov
 staticfiles
 media
 var
+# Copias de la base: nunca dentro de una imagen.
+respaldos
+requirements.txt
+**/node_modules
 docs
 logo
 *.md

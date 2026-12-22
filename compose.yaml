@@ -107,6 +107,25 @@ services:
     <<: *app
     command: ["celery", "-A", "config", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
 
+  # Copias de la base: docs/operacion/respaldo-y-restauracion.md
+  #   docker compose run --rm respaldar
+  #   docker compose run --rm restaurar cauce-AAAAMMDD-HHMMSS.dump
+  # Para Neon se cambia DATABASE_URL con -e; la versión de pg_dump debe ser la del servidor.
+  respaldar: &backup
+    image: postgres:17-alpine
+    profiles: ["respaldo"]
+    entrypoint: ["sh", "/infra/respaldar.sh"]
+    environment:
+      DATABASE_URL: ${BACKUP_DATABASE_URL:-postgres://cauce_migrator:${CAUCE_MIGRATOR_PASSWORD:-cauce_migrator_local}@db:5432/cauce}
+      KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./infra/respaldo:/infra:ro
+      - ./respaldos:/respaldos
+
+  restaurar:
+    <<: *backup
+    entrypoint: ["sh", "/infra/restaurar.sh"]
+
   # Pruebas dentro de Docker: docker compose --profile test run --rm tests
   tests:
     <<: *app

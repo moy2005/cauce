@@ -139,6 +139,12 @@ def count_stale_second_factors() -> int:
     return TotpDevice.objects.exclude(key_id=get_keyring().primary_id).count()
 
 
+def count_unreadable_second_factors() -> int:
+    keyring = get_keyring()
+    rows = TotpDevice.objects.values_list("user_id", "secret_ciphertext").iterator(chunk_size=200)
+    return sum(not keyring.can_open(sealed, _context(user_id)) for user_id, sealed in rows)
+
+
 def purge_sessions(now: datetime) -> int:
     """Django no borra solo las sesiones vencidas. Por tandas, para no bloquear la tabla."""
     old = Session.objects.filter(expire_date__lt=now).values_list("pk", flat=True)

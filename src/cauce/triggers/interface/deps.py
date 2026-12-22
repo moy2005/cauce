@@ -16,6 +16,7 @@ from cauce.triggers.infrastructure.edge import HttpEdgeClient
 from cauce.triggers.infrastructure.store import (
     DjangoTriggerStore,
     count_stale_secrets,
+    count_unreadable_secrets,
     reseal_secrets,
 )
 
@@ -50,4 +51,6 @@ def register() -> None:
     # `identity` está abajo del motor y no puede registrarse solo.
     every_minute("sessions", lambda: purge_sessions(timezone.now()))
     every_minute("edge", sync_edge)
-    RESEALERS["webhooks"] = Resealer("secretos de webhook", reseal_secrets, count_stale_secrets)
+    RESEALERS["webhooks"] = Resealer(
+        "secretos de webhook", reseal_secrets, count_stale_secrets, count_unreadable_secrets
+    )

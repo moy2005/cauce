@@ -145,6 +145,10 @@ class DjangoCredentialStore:
                 yield _sealed(row)
             last = rows[-1].id
 
+    def ciphertexts(self) -> Iterator[tuple[UUID, bytes | memoryview]]:
+        rows = Credential.objects.values_list("id", "ciphertext")
+        yield from rows.iterator(chunk_size=200)
+
     def swap_ciphertext(
         self, credential_id: UUID, old_key_id: str, sealed: tuple[bytes, str]
     ) -> bool:
