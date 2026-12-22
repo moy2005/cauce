@@ -375,7 +375,11 @@ def zap() -> int:
     if not result.exists():
         return report(["ZAP no terminó:\n" + done.stdout[-3000:]])
     problems = [
-        f"Error 500: {line[:300]}" for line in logs.splitlines() if '"level": "error"' in line
+        f"Error 500: {line[:3000]}"
+        for line in logs.splitlines()
+        # Los «Host» falsos que manda ZAP también quedan como error, pero son rechazos (400).
+        if '"logger": "django.request", "level": "error"' in line
+        or '"event": "unhandled_error"' in line
     ]
     for site in json.loads(result.read_text(encoding="utf-8"))["site"]:
         for alert in site["alerts"]:
