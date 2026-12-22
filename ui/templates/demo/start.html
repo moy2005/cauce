@@ -1,0 +1,15 @@
+{% extends "layouts/card.html" %}
+{% block title %}Probar sin cuenta · Cauce{% endblock %}
+{% block head %}{% if site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}
+{% block card %}
+<form method="post" action="{% url 'demo:start' %}" class="form">
+  {% csrf_token %}
+  <h1>Prueba Cauce sin cuenta</h1>
+  <p>Te abrimos un espacio solo para ti con tres flujos: uno ya terminó bien, otro falló a propósito y el tercero espera a que lo ejecutes.</p>
+  {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
+  <c-notice tone="info">Se borra a las 24 horas. No guardes contraseñas ni datos reales.</c-notice>
+  {% include "identity/_turnstile.html" %}
+  <div class="actions"><c-button type="submit" variant="primary" icon="play">Abrir la demostración</c-button></div>
+  <p class="small">¿Prefieres conservar tu trabajo? <a href="{% url 'identity:signup' %}">Crea una cuenta</a>.</p>
+</form>
+{% endblock %}

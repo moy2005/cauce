@@ -4,9 +4,10 @@
   <c-logo size="lg" />
   <p class="lead">Automatiza procesos entre servicios con flujos que no se rompen.</p>
   <p>Conecta webhooks, APIs, chat y correo en flujos que corren en orden y en paralelo cuando se puede. Si un servicio falla, Cauce reintenta, muestra en qué paso falló y te deja reintentar desde ahí.</p>
-  <c-notice tone="info" title="En construcción">Fase 10 de 11: seguridad revisada, respaldos probados y límites de uso. Estado del servicio: <a href="{% url 'health-ready' %}"><code>/health/ready</code></a>.</c-notice>
   <div class="actions">
-    <c-button variant="primary" href="{% url 'identity:signup' %}" icon="plus">Crear cuenta</c-button>
+    {% if demo_enabled %}<c-button variant="primary" href="{% url 'demo:start' %}" icon="play">Probar sin cuenta</c-button>
+    <c-button href="{% url 'identity:signup' %}" icon="plus">Crear cuenta</c-button>
+    {% else %}<c-button variant="primary" href="{% url 'identity:signup' %}" icon="plus">Crear cuenta</c-button>{% endif %}
     <c-button href="{% url 'identity:login' %}" icon="user">Entrar</c-button>
     {% if show_catalog %}<c-button variant="ghost" href="{% url 'dev-catalog' %}" icon="dashboard">Catálogo de componentes</c-button>{% endif %}
   </div>
