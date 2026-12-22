@@ -40,6 +40,9 @@ NAVIGATION = (
         (
             NavItem("Panel", "dashboard", "insights:dashboard", 9, "runs.view"),
             NavItem("Flujos", "flow", "workflows:list", 5, "workflows.view", whole_namespace=True),
+            NavItem(
+                "Disparadores", "bolt", "triggers:list", 8, "workflows.view", whole_namespace=True
+            ),
             NavItem("Ejecuciones", "runs", "engine:runs", 9, "runs.view"),
             NavItem("Tablas", "table", "datastore:tables", 6, "tables.view", whole_namespace=True),
         ),

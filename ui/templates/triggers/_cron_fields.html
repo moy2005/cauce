@@ -1,0 +1,8 @@
+<c-field label="Nombre" name="name" id="campo-nombre" value="{{ form.name }}" error="{{ errors.name|default:'' }}" hint="Para reconocerlo, por ejemplo «Reporte semanal»." required="1" maxlength="100" />
+<c-field label="Horario" name="expression" id="campo-horario" mono="1" spellcheck="false" autocomplete="off" value="{{ form.expression }}" placeholder="0 9 * * 1" error="{{ errors.expression|default:'' }}" hint="Cinco campos: minuto, hora, día del mes, mes y día de la semana (0 es domingo)." required="1" maxlength="100" />
+<div class="small">
+  <p class="muted">Ejemplos{% if min_minutes > 1 %} (como mucho, uno cada {{ min_minutes }} minutos){% endif %}:</p>
+  <dl class="facts">{% for expression, meaning in examples %}<dt><code>{{ expression }}</code></dt><dd>{{ meaning }}</dd>{% endfor %}</dl>
+</div>
+<c-select label="Zona horaria" name="timezone" id="campo-zona" :options="timezone_choices" value="{{ form.timezone }}" error="{{ errors.timezone|default:'' }}" hint="El horario respeta el cambio de horario de verano de esa zona." required="1" />
+<c-select label="Si la anterior sigue corriendo" name="overlap" id="campo-solape" :options="overlap_choices" value="{{ form.overlap }}" error="{{ errors.overlap|default:'' }}" required="1" />

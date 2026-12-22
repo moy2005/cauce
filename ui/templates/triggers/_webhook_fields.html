@@ -1,0 +1,2 @@
+<c-field label="Nombre" name="name" id="campo-nombre" value="{{ form.name }}" error="{{ errors.name|default:'' }}" hint="Para reconocerlo, por ejemplo «Pedidos de la tienda»." required="1" maxlength="100" />
+<c-select label="Firma" name="signature_mode" id="campo-firma" :options="mode_choices" value="{{ form.signature_mode }}" error="{{ errors.signature_mode|default:'' }}" hint="Cómo comprueba Cauce que el mensaje viene de quien dice. Elige GitHub solo para webhooks de GitHub." required="1" />
