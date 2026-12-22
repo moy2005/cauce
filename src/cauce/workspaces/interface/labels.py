@@ -12,6 +12,7 @@ ACTION_LABELS: dict[Action, str] = {
     Action.MEMBERS_MANAGE: "Invitar, cambiar roles y quitar miembros",
     Action.WORKFLOWS_VIEW: "Ver flujos",
     Action.WORKFLOWS_EDIT: "Crear y editar flujos",
+    Action.WORKFLOWS_PAUSE: "Pausar y reanudar flujos",
     Action.TRIGGERS_EDIT: "Configurar disparadores",
     Action.RUNS_VIEW: "Ver ejecuciones",
     Action.RUNS_EXECUTE: "Ejecutar flujos",
@@ -90,6 +91,22 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             return f"publicó la versión {metadata.get('version')} de «{metadata.get('name')}»"
         case "workflow.draft_discarded":
             return f"descartó el borrador de «{metadata.get('name')}»"
+        case "workflow.paused":
+            return f"pausó el flujo «{metadata.get('name')}»"
+        case "workflow.resumed":
+            return f"reanudó el flujo «{metadata.get('name')}»"
+        case "trigger.created":
+            return f"creó el disparador «{metadata.get('name')}» de «{metadata.get('workflow')}»"
+        case "trigger.updated":
+            return f"cambió el disparador «{metadata.get('name')}»"
+        case "trigger.enabled":
+            return f"activó el disparador «{metadata.get('name')}»"
+        case "trigger.disabled":
+            return f"desactivó el disparador «{metadata.get('name')}»"
+        case "trigger.secret_rotated":
+            return f"cambió el secreto del webhook «{metadata.get('name')}»"
+        case "trigger.deleted":
+            return f"borró el disparador «{metadata.get('name')}» de «{metadata.get('workflow')}»"
         case "workflow.archived":
             return f"archivó el flujo «{metadata.get('name')}»"
         case "workflow.restored":

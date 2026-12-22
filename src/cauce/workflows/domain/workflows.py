@@ -34,6 +34,8 @@ class Actions:
     DRAFT_DISCARDED = "workflow.draft_discarded"
     ARCHIVED = "workflow.archived"
     RESTORED = "workflow.restored"
+    PAUSED = "workflow.paused"
+    RESUMED = "workflow.resumed"
     DELETED = "workflow.deleted"
 
 

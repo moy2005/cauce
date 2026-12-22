@@ -22,6 +22,7 @@ STATUSES: dict[str, StatusMeta] = {
     "queued": StatusMeta("idle", "clock", "En cola"),
     "running": StatusMeta("run", "loader", "En curso", spinning=True),
     "retrying": StatusMeta("run", "retry", "Reintentando"),
+    "waiting": StatusMeta("run", "clock", "En espera"),
     "succeeded": StatusMeta("ok", "check", "Completado"),
     "failed": StatusMeta("fail", "error", "Falló"),
     "timed_out": StatusMeta("fail", "clock", "Tiempo agotado"),
@@ -32,6 +33,9 @@ STATUSES: dict[str, StatusMeta] = {
     "active": StatusMeta("ok", "check", "Activo"),
     "paused": StatusMeta("idle", "pause", "En pausa"),
     "archived": StatusMeta("idle", "archive", "Archivado"),
+    # Disparadores
+    "enabled": StatusMeta("ok", "check", "Activo"),
+    "disabled": StatusMeta("idle", "pause", "Desactivado"),
 }
 UNKNOWN = StatusMeta("idle", "info", "Desconocido")
 

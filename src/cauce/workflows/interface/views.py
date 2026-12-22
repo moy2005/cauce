@@ -167,6 +167,8 @@ def _editor(
         "pending": pending,
         "rejected": rejected or [],
         "can_edit": can_edit,
+        "can_pause": access.can(Action.WORKFLOWS_PAUSE),
+        "can_run": access.can(Action.RUNS_EXECUTE),
         "key_choices": [(key, key) for key in definition.keys],
         "kind_choices": KIND_CHOICES,
         "edge_form": edge_form or {},
@@ -577,6 +579,22 @@ def archive(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResp
         access, workflow_id, archived, ip=client_ip(request), now=timezone.now(), store=deps.store
     )
     messages.success(request, "Archivamos el flujo." if archived else "Restauramos el flujo.")
+    return redirect(_url("editor", access, workflow_id=workflow_id))
+
+
+@workspace_view(Action.WORKFLOWS_PAUSE, methods=("POST",))
+def pause(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
+    _workflow(access, workflow_id)
+    paused = request.POST.get("paused") == "1"
+    workflows.set_paused(
+        access, workflow_id, paused, ip=client_ip(request), now=timezone.now(), store=deps.store
+    )
+    messages.success(
+        request,
+        "Pausamos el flujo: sus disparadores no lo ejecutan hasta que lo reanudes."
+        if paused
+        else "Reanudamos el flujo.",
+    )
     return redirect(_url("editor", access, workflow_id=workflow_id))
 
 

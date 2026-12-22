@@ -19,6 +19,7 @@ EXPECTED: dict[Action, set[Role]] = {
     Action.MEMBERS_MANAGE: {OWN},
     Action.WORKFLOWS_VIEW: {OWN, EDI, OPE, VIE},
     Action.WORKFLOWS_EDIT: {OWN, EDI},
+    Action.WORKFLOWS_PAUSE: {OWN, EDI, OPE},
     Action.TRIGGERS_EDIT: {OWN, EDI},
     Action.RUNS_VIEW: {OWN, EDI, OPE, VIE},
     Action.RUNS_EXECUTE: {OWN, EDI, OPE},

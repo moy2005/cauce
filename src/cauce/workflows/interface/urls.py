@@ -17,6 +17,7 @@ flow_patterns: list[URLPattern | URLResolver] = [
     path("versiones/<int:number>/", views.version_detail, name="version"),
     path("renombrar/", views.rename, name="rename"),
     path("archivar/", views.archive, name="archive"),
+    path("pausar/", views.pause, name="pause"),
     path("borrar/", views.delete, name="delete"),
 ]
 
