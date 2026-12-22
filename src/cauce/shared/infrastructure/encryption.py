@@ -9,7 +9,7 @@ comprueba al descifrar. Copiar el cifrado de una fila a otra no sirve: falla al 
 
 import hashlib
 import hmac
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -91,6 +91,19 @@ class Keyring:
     def reseal(self, ciphertext: bytes | memoryview, context: str) -> Sealed:
         """Descifra con cualquier llave y vuelve a cifrar con la principal."""
         return self.seal(self.open(ciphertext, context), context)
+
+
+@dataclass(frozen=True, slots=True)
+class Resealer:
+    """Cómo rota sus cifrados un módulo de una capa superior a la bóveda."""
+
+    label: str
+    reseal: Callable[[], int]
+    count_stale: Callable[[], int]
+
+
+# `rotate_encryption_keys` los recorre: así ningún cifrado queda fuera de la rotación.
+RESEALERS: dict[str, Resealer] = {}
 
 
 def get_keyring() -> Keyring:
