@@ -390,7 +390,7 @@ class TestOperations:
     def test_after_a_restore_old_runs_do_not_call_anyone(self, harness: Harness) -> None:
         """Una copia guarda ejecuciones a medias: al restaurarla días después, vencen sin que
         sus pasos vuelvan a cobrar o avisar."""
-        call = node("cobrar", "http", config={"url": "https://api.ejemplo.com/cobrar"})
+        call = node("cobrar", "http_request", config={"url": "https://api.ejemplo.com/cobrar"})
         run_id = harness.start(harness.publish(call))
         harness.engine.execute(harness.dispatcher.ready.pop(0), "antes de la copia")
         harness.dispatcher.ready.clear()  # la cola no viene en la copia
