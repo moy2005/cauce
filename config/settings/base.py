@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "cauce.vault",
     "cauce.datastore",
     "cauce.workflows",
+    "cauce.engine",
 ]
 
 # Los modelos viven en `infrastructure`; sus migraciones, también.
@@ -48,6 +49,7 @@ MIGRATION_MODULES = {
     "vault": "cauce.vault.infrastructure.migrations",
     "datastore": "cauce.datastore.infrastructure.migrations",
     "workflows": "cauce.workflows.infrastructure.migrations",
+    "engine": "cauce.engine.infrastructure.migrations",
 }
 
 AUTH_USER_MODEL = "identity.User"
@@ -178,7 +180,10 @@ CELERY_TASK_TIME_LIMIT = 15 * 60
 CELERY_TASK_SOFT_TIME_LIMIT = 14 * 60
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "UTC"
-CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {}
+# El reconciliador recupera pasos de procesos muertos y avisos perdidos (PLAN.md §5).
+CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {
+    "reconciliar": {"task": "engine.reconcile", "schedule": 60.0},
+}
 
 SHARED_PROCESSORS: list[structlog.typing.Processor] = [
     structlog.contextvars.merge_contextvars,

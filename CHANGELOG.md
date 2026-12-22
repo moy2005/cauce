@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-21
+
+### Añadido
+
+- Fase 7: motor de ejecución por nodos listos (ADR 0003). Cada paso corre en cuanto se resuelven sus dependencias, en paralelo con los demás.
+- Condiciones en las conexiones, ramas de error, «Si falla: detener o seguir» y saltos que se propagan.
+- Reintentos con espera creciente al azar (5 s a 10 min), que respetan `Retry-After` hasta 1 h y repiten la misma clave de idempotencia. Un 401 o un 404 falla sin reintentar.
+- Reconciliador cada minuto: recupera pasos de procesos muertos, avisos perdidos y ejecuciones que nadie avanza; cierra las que pasan de 1 h y borra las de más de 30 días.
+- Cancelar, reintentar desde el fallo reutilizando lo que salió bien, y límite de ejecuciones simultáneas por flujo.
+- Despachadores intercambiables con `DISPATCHER`: Celery o embebido, para planes sin workers (ADR 0007).
+- Comando `run_workflow`, con `--inline` para correr un flujo sin Celery.
+- Las salidas se guardan sin secretos y hasta 64 KB; la entrada admite hasta 256 KB.
+
+### Cambiado
+
+- «Esperar» queda agendado y ya no ocupa un hilo mientras espera.
+
 ## [0.6.0] - 2026-12-21
 
 ### Añadido

@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from cauce.workflows.domain.definition import Definition
+
 STATUSES = ("draft", "active", "paused", "archived")
 MAX_NAME_LENGTH = 100
 
@@ -33,3 +35,16 @@ class Actions:
     ARCHIVED = "workflow.archived"
     RESTORED = "workflow.restored"
     DELETED = "workflow.deleted"
+
+
+@dataclass(frozen=True, slots=True)
+class RunnableVersion:
+    """Una versión publicada, lista para ejecutarse. Es inmutable: se puede guardar en caché."""
+
+    version_id: UUID
+    workflow_id: UUID
+    workspace_id: UUID
+    number: int
+    workflow_name: str
+    max_concurrency: int
+    definition: Definition

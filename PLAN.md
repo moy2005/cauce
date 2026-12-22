@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 6 cerradas (v0.1.0 a v0.6.0). Sigue la fase 7 (motor).
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 7 cerradas (v0.1.0 a v0.7.0). Sigue la fase 8 (disparadores).
 
 **Contenido**
 
@@ -332,13 +332,13 @@ Ejecución (`run`): `queued → running → succeeded | failed | cancelled | tim
 ### Algoritmo
 
 1. **Disparo:** en una transacción se crea el `run` y un `step_run` por nodo en `pending` con `remaining_deps` = número de aristas entrantes. Al confirmar (`transaction.on_commit`) se llama a `advance(run)`. Así nunca se encola algo que no existe en la base.
-2. **`advance(run)`:** `SELECT ... WHERE run_id = ? AND status = 'pending' AND remaining_deps = 0 FOR UPDATE SKIP LOCKED` → pasan a `queued` y se despachan juntos (`group` en Celery).
-3. **`execute_step(step)`:** toma un arrendamiento (`lease_until = now + timeout`), arma el contexto con las salidas de sus ancestros, renderiza la configuración, descifra la credencial en memoria, ejecuta el plugin, guarda salida e intento.
-4. **Al terminar:** para cada arista saliente evalúa su condición. Si se cumple, `UPDATE step_run SET remaining_deps = remaining_deps - 1 ... RETURNING`. Si no, la arista se marca como no tomada. Un nodo cuyas aristas entrantes están todas resueltas y ninguna tomada pasa a `skipped`, y el salto se propaga hacia abajo.
+2. **`advance(run)`:** `SELECT ... WHERE run_id = ? AND status = 'pending' AND remaining_deps = 0 AND taken_deps > 0 FOR UPDATE SKIP LOCKED` → pasan a `queued` y se despachan juntos (`group` en Celery).
+3. **`execute_step(step)`:** toma un arrendamiento (`lease_until = now + timeout + 60 s`), arma el contexto con las salidas de sus ancestros, renderiza la configuración, descifra la credencial en memoria, ejecuta el plugin, guarda salida e intento.
+4. **Al terminar:** para cada arista saliente evalúa su condición. En el destino, `remaining_deps` baja siempre y `taken_deps` sube solo si se cumple (`UPDATE ... RETURNING`, ADR 0003). Un nodo cuyas aristas entrantes están todas resueltas y ninguna tomada pasa a `skipped`, y el salto se propaga hacia abajo.
 5. **Error:** si el nodo tiene arista `error`, se sigue por ahí; con `on_error=continue` sus descendientes de éxito se saltan; con `stop` la ejecución falla y se cancelan los pendientes.
-6. **Fin:** cuando no quedan pasos `pending/queued/running`, el `run` se cierra con su estado final.
+6. **Fin:** cuando no quedan pasos `pending/queued/running/retrying/waiting`, el `run` se cierra con su estado final.
 
-**Reconciliador** (cada minuto, en Beat o en el despertar del Worker): reencola pasos con arrendamiento vencido, dispara horarios vencidos, cierra ejecuciones que pasaron `deadline_at` y borra datos viejos.
+**Reconciliador** (cada minuto, en Beat o en el despertar del Worker): reintenta pasos con arrendamiento vencido, vuelve a despachar avisos perdidos, retoma ejecuciones que nadie avanza, dispara horarios vencidos, cierra ejecuciones que pasaron `deadline_at` y borra datos viejos.
 
 ### Reintentos
 
@@ -561,7 +561,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 6. Plugins y plantillas.** Contrato, registro, cliente HTTP con filtro SSRF, sandbox con límites, plugins incluidos, formulario generado desde JSON Schema. *Hecho:* suites SSRF y SSTI en verde; prueba de contrato para todos. Decisión: ADR 0006. Incluye las tablas internas (módulo `datastore`), que usan los pasos «Guardar fila» y «Buscar filas». La configuración se valida al publicar; el borrador la acepta incompleta. El motor de la fase 7 arma el contexto de cada paso con `plugins.infrastructure.context.live_context`. **Cerrada el 21/12/2026.**
 
-**Fase 7. Motor.** `run`/`step_run`/`step_attempt`, planificador por nodos listos, puerto `Dispatcher` (Celery y embebido), condiciones, ramas de error, saltos propagados, reintentos con jitter, reconciliador, cancelación, reintentar desde el fallo. *Hecho:* pruebas de fallos simulados (worker muerto, 429, 401, duplicados) en verde.
+**Fase 7. Motor.** `run`/`step_run`/`step_attempt`, planificador por nodos listos, puerto `Dispatcher` (Celery y embebido), condiciones, ramas de error, saltos propagados, reintentos con jitter, reconciliador, cancelación, reintentar desde el fallo. *Hecho:* pruebas de fallos simulados (worker muerto, 429, 401, duplicados) en verde. Decisiones: ADR 0003 (dos contadores) y ADR 0007 (despachador embebido). «Esperar» queda agendado (`waiting`) sin ocupar un hilo. Por ahora se ejecuta con `manage.py run_workflow`; los disparadores son la fase 8 y las pantallas de ejecuciones, la 9. **Cerrada el 21/12/2026.**
 
 **Fase 8. Disparadores.** Webhook con HMAC y anti-repetición, cron con zona horaria y política de solapamiento, ejecución manual, Worker de Cloudflare con D1 y despertar inteligente. *Hecho:* webhook llega aunque Render esté dormido; cron no consume horas de más.
 

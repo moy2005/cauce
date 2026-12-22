@@ -76,6 +76,12 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             return f"creó la tabla «{metadata.get('name')}»"
         case "table.deleted":
             return f"borró la tabla «{metadata.get('name')}» ({metadata.get('rows')} filas)"
+        case "run.started":
+            return f"ejecutó a mano la versión {metadata.get('version')}"
+        case "run.cancelled":
+            return "canceló una ejecución"
+        case "run.retried":
+            return "reintentó una ejecución desde el fallo"
         case "workflow.created":
             return f"creó el flujo «{metadata.get('name')}»"
         case "workflow.renamed":

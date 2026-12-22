@@ -139,6 +139,12 @@ def delete_credential(
 def reveal(
     workspace_id: UUID, credential_id: UUID, *, store: CredentialStore, cipher: Cipher
 ) -> dict[str, str]:
+    return open_credential(workspace_id, credential_id, store=store, cipher=cipher)[1]
+
+
+def open_credential(
+    workspace_id: UUID, credential_id: UUID, *, store: CredentialStore, cipher: Cipher
+) -> tuple[str, dict[str, str]]:
     """Descifra para usar en un paso (fase 7). No es para mostrar: no hay vista que lo llame.
 
     Siempre dentro del espacio dado, así un flujo no puede usar credenciales de otro.
@@ -151,7 +157,7 @@ def reveal(
         raise NotFoundError
     values: dict[str, str] = json.loads(cipher.open(sealed.ciphertext, context_of(sealed.id)))
     remember_secrets(secrets_of(_provider(sealed.provider), values))
-    return values
+    return sealed.provider, values
 
 
 def _record(action: str, access: Access, info: CredentialInfo, ip: str, **extra: str) -> None:

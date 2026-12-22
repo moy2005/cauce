@@ -55,7 +55,6 @@ def make_ctx(
     provider: str | None = None,
     tables: FakeTables | None = None,
     smtp: FakeSmtp | None = None,
-    slept: list[float] | None = None,
 ) -> StepContext:
     return StepContext(
         workspace_id=WORKSPACE,
@@ -66,5 +65,4 @@ def make_ctx(
         smtp=smtp or FakeSmtp(),
         credential=credential,
         credential_provider=provider,
-        sleep=(slept.append if slept is not None else lambda _s: None),
     )

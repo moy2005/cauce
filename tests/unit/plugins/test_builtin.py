@@ -4,7 +4,14 @@ from typing import Any, ClassVar
 
 import pytest
 
-from cauce.plugins.api import PLUGINS, ConfigError, PermanentError, StopBranch, TransientError
+from cauce.plugins.api import (
+    PLUGINS,
+    ConfigError,
+    PermanentError,
+    StopBranch,
+    TransientError,
+    WaitFor,
+)
 from cauce.plugins.application.builtin.email import SERVICES
 from cauce.plugins.application.responses import check
 from cauce.plugins.domain.contract import HttpResponse
@@ -33,10 +40,10 @@ class TestCore:
         with pytest.raises(StopBranch):
             run("filter", {"value": 0})
 
-    def test_wait_uses_the_context_clock(self) -> None:
-        slept: list[float] = []
-        run("wait", {"seconds": 5}, slept=slept)
-        assert slept == [5]
+    def test_wait_asks_the_engine_to_come_back_later(self) -> None:
+        with pytest.raises(WaitFor) as wait:
+            run("wait", {"seconds": 5})
+        assert (wait.value.seconds, wait.value.output) == (5, {"waited_s": 5})
         with pytest.raises(ConfigError):
             run("wait", {"seconds": 901})
 

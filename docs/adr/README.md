@@ -8,7 +8,8 @@
 | [0004](0004-versiones-inmutables.md) | Versiones de flujo inmutables, con un solo borrador | aceptada |
 | [0005](0005-multifernet-y-rotacion.md) | Credenciales cifradas con MultiFernet, contexto por registro y rotación sin pérdida | aceptada |
 | [0006](0006-sandbox-jinja2-y-destinos-seguros.md) | Plantillas en sandbox de Jinja2 y salidas a la red solo hacia internet | aceptada |
+| [0007](0007-despachador-embebido.md) | Despachador embebido en el plan gratuito | aceptada |
 | [0009](0009-interfaz-django-htmx-svg.md) | Interfaz con plantillas de Django, HTMX y SVG generado en el servidor | aceptada |
 | [0011](0011-politica-de-acceso-y-tokens.md) | Política de acceso central y tokens limitados por el rol de quien los crea | aceptada |
 
-Pendientes según PLAN.md §7: 0007 despachador embebido · 0008 buzón en Cloudflare · 0010 correo por API HTTP.
+Pendientes según PLAN.md §7: 0008 buzón en Cloudflare · 0010 correo por API HTTP.

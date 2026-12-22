@@ -6,7 +6,7 @@
 
 Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
 
-**Estado:** v0.6.0 (plugins y plantillas) cerrada. Sigue la fase 7, el motor de ejecución. Plan completo en [PLAN.md](PLAN.md).
+**Estado:** v0.7.0 (motor de ejecución) cerrada. Sigue la fase 8, los disparadores. Plan completo en [PLAN.md](PLAN.md).
 
 ## Arquitectura
 
@@ -63,6 +63,16 @@ uv run mypy src config tests
 uv run lint-imports
 uv run pre-commit install
 ```
+
+## Ejecutar un flujo
+
+Mientras llegan los disparadores (fase 8), un flujo publicado se ejecuta con un comando. `--inline` lo corre en el mismo proceso, sin Celery, y muestra el estado de cada paso:
+
+```bash
+docker compose exec web python manage.py run_workflow <id-del-flujo> --input '{"nombre": "Ana"}' --inline
+```
+
+Sin `--inline`, los pasos van a los workers. `DISPATCHER=embedded` los corre en hilos del servicio web ([ADR 0007](docs/adr/0007-despachador-embebido.md)).
 
 ## Documentación
 

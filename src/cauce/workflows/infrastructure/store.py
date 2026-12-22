@@ -10,7 +10,7 @@ from django.db.models.functions import Lower
 
 from cauce.workflows.application.ports import Change, PublishCheck
 from cauce.workflows.domain.definition import Definition, EdgeSpec, NodeSpec
-from cauce.workflows.domain.workflows import VersionInfo, WorkflowInfo
+from cauce.workflows.domain.workflows import RunnableVersion, VersionInfo, WorkflowInfo
 from cauce.workflows.infrastructure.models import Edge, Node, Workflow, WorkflowVersion
 
 
@@ -30,6 +30,19 @@ def _version_info(row: WorkflowVersion) -> VersionInfo:
     assert row.number is not None  # noqa: S101
     assert row.published_at is not None  # noqa: S101
     return VersionInfo(row.number, row.published_at, row.published_by_id, row.definition_hash)
+
+
+def _runnable(row: WorkflowVersion) -> RunnableVersion:
+    assert row.number is not None  # noqa: S101
+    return RunnableVersion(
+        version_id=row.id,
+        workflow_id=row.workflow_id,
+        workspace_id=row.workflow.workspace_id,
+        number=row.number,
+        workflow_name=row.workflow.name,
+        max_concurrency=row.workflow.max_concurrency,
+        definition=_load(row),
+    )
 
 
 def _load(version: WorkflowVersion) -> Definition:
@@ -203,6 +216,36 @@ class DjangoWorkflowStore:
             workflow__workspace_id=workspace_id, workflow_id=workflow_id, number=number
         ).first()
         return (_version_info(row), _load(row)) if row else None
+
+    def runnable(self, version_id: UUID) -> RunnableVersion | None:
+        row = (
+            WorkflowVersion.objects.select_related("workflow")
+            .filter(id=version_id, published_at__isnull=False)
+            .first()
+        )
+        return _runnable(row) if row else None
+
+    def current_runnable(self, workspace_id: UUID, workflow_id: UUID) -> RunnableVersion | None:
+        row = (
+            WorkflowVersion.objects.select_related("workflow")
+            .filter(
+                workflow__workspace_id=workspace_id,
+                workflow_id=workflow_id,
+                published_at__isnull=False,
+            )
+            .order_by("-number")
+            .first()
+        )
+        return _runnable(row) if row else None
+
+    def latest_runnable(self, workflow_id: UUID) -> RunnableVersion | None:
+        row = (
+            WorkflowVersion.objects.select_related("workflow")
+            .filter(workflow_id=workflow_id, published_at__isnull=False)
+            .order_by("-number")
+            .first()
+        )
+        return _runnable(row) if row else None
 
     def rename(self, workspace_id: UUID, workflow_id: UUID, name: str, now: datetime) -> bool:
         return (
