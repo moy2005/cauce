@@ -6,7 +6,6 @@ Necesita Chrome y ffmpeg. Los textos en pantalla están aquí; la app es la de v
 """
 
 import base64
-import os
 import shutil
 import subprocess
 import sys
@@ -17,7 +16,7 @@ from pathlib import Path
 from playwright.sync_api import CDPSession, Locator, Page, sync_playwright
 
 OUT = Path(__file__).resolve().parents[2] / "docs" / "media"
-FFMPEG = os.environ.get("FFMPEG") or shutil.which("ffmpeg") or ""
+FFMPEG = shutil.which("ffmpeg") or ""
 SIZE = {"width": 1440, "height": 810}
 # Puntero y texto: Chrome sin ventana no dibuja el ratón. Sobreviven al cambiar de página.
 OVERLAY = """
@@ -212,5 +211,5 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     if not FFMPEG:
-        sys.exit("No encuentro ffmpeg. Instálalo o pon su ruta en la variable FFMPEG.")
+        sys.exit("No encuentro ffmpeg. Instálalo y comprueba que esté en el PATH.")
     main()
