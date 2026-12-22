@@ -1,7 +1,7 @@
 """Los ejemplos se cargan, se publican y corren de verdad, solo desde las pantallas."""
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 from uuid import UUID
@@ -10,7 +10,7 @@ import pytest
 from django.test import Client
 
 from cauce.datastore.infrastructure.models import DataRow, DataTable
-from cauce.engine.infrastructure.models import Run
+from cauce.engine.infrastructure.models import Run, StepRun
 from cauce.engine.interface import deps
 from cauce.plugins.api import StepContext
 from cauce.plugins.infrastructure.context import WorkspaceTables
@@ -115,14 +115,28 @@ def test_monitor_writes_the_incident(browser: Browser) -> None:
     assert DataRow.objects.get().values["url"] == "https://example.com"
 
 
-def test_compare_joins_two_requests(browser: Browser) -> None:
+@pytest.mark.parametrize("last_first", [False, True])
+def test_compare_joins_two_requests(
+    browser: Browser, monkeypatch: pytest.MonkeyPatch, last_first: bool
+) -> None:
+    """Las dos peticiones van en paralelo: el resultado no depende de cuál sale primero."""
+    dispatch = browser.harness.dispatcher.dispatch
+
+    def in_order(ready: Sequence[UUID]) -> None:
+        rows = StepRun.objects.filter(id__in=ready)
+        dispatch([row.id for row in rows.order_by("-node_key" if last_first else "node_key")])
+
+    monkeypatch.setattr(browser.harness.dispatcher, "dispatch", in_order)
     workflow_id = browser.load("comparar-repositorios")
     browser.publish(workflow_id)
-    browser.harness.http.responses = [
-        reply(200, b'{"stargazers_count": 80}'),
-        reply(200, b'{"stargazers_count": 70}'),
-    ]
+    http, api = browser.harness.http, "https://api.github.com/repos"
+    http.by_url = {
+        f"{api}/django/django": reply(200, b'{"stargazers_count": 80}'),
+        f"{api}/pallets/flask": reply(200, b'{"stargazers_count": 70}'),
+    }
     output = steps(browser.run(workflow_id))["comparar"].output
+    asked = [call["url"].rsplit("/", 1)[-1] for call in http.calls]
+    assert asked == (["django", "flask"] if last_first else ["flask", "django"])
     assert output == {"estrellas_uno": 80, "estrellas_dos": 70, "gana": "django/django"}
 
 

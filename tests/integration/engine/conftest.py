@@ -41,13 +41,17 @@ class Clock:
 
 @dataclass
 class ScriptedHttp:
-    """Responde en orden; la última respuesta se repite."""
+    """Responde en orden; la última respuesta se repite. Para pasos en paralelo, que no salen
+    en un orden fijo, se usa `by_url`."""
 
     responses: list[HttpResponse] = field(default_factory=list)
     calls: list[dict[str, Any]] = field(default_factory=list)
+    by_url: dict[str, HttpResponse] = field(default_factory=dict)
 
     def request(self, method: str, url: str, **kwargs: Any) -> HttpResponse:
         self.calls.append({"method": method, "url": url, **kwargs})
+        if url in self.by_url:
+            return self.by_url[url]
         if not self.responses:
             return HttpResponse(200, {"content-type": "application/json"}, b'{"ok": true}')
         return self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
