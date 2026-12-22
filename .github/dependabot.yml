@@ -25,6 +25,13 @@ updates:
       # django-stubs 5.2 exige mypy<1.20: solo parches de mypy.
       - dependency-name: "mypy"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: npm
+    directory: /edge
+    schedule:
+      interval: monthly
+    groups:
+      edge:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
