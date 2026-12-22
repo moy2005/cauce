@@ -43,7 +43,14 @@ from cauce.engine.domain.runs import (
     StepHeader,
 )
 from cauce.engine.domain.states import RunStatus, StepStatus
-from cauce.plugins.api import TRIGGER, PluginError, StopBranch, TransientError, get_plugin
+from cauce.plugins.api import (
+    TRIGGER,
+    PluginError,
+    StopBranch,
+    TransientError,
+    WaitFor,
+    get_plugin,
+)
 from cauce.shared.api import NotFoundError
 from cauce.shared.domain.redaction import redact, secret_scope
 from cauce.templating.api import TemplateProblemError, evaluate, render_value
@@ -52,6 +59,7 @@ from cauce.workflows.api import NodeSpec, RunnableVersion
 log = structlog.get_logger("cauce.engine")
 
 LOST = "worker_lost"
+TRIGGER_RETRIES = 3  # el inicio solo copia la entrada: repetirlo no tiene efectos
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,11 +87,11 @@ class Plan:
 class Result:
     """Lo que devolvió un plugin, antes de decidir qué hacer con el paso."""
 
-    kind: str  # ok | stopped | transient | permanent
+    kind: str  # ok | stopped | waiting | transient | permanent
     output: Any = None
     code: str = ""
     message: str = ""
-    retry_after: float | None = None
+    retry_after: float | None = None  # en «waiting», cuánto esperar
     http_status: int | None = None
 
     @property
@@ -184,14 +192,14 @@ class Engine:
             return
         plan = self.plan(run.version_id)
         if run.status == RunStatus.QUEUED:
-            if self.store.running_count(run.workflow_id) >= plan.version.max_concurrency:
-                return  # espera en cola; se promueve cuando termine otra
-            if not self.store.start(run_id, self.now()):
-                return
+            limit = plan.version.max_concurrency
+            if not self.store.start(run_id, run.workflow_id, limit, self.now()):
+                return  # sin cupo: espera en cola y se promueve cuando termine otra
         elif run.status != RunStatus.RUNNING:
             return
         while True:
             with transaction.atomic():
+                self.store.lock(run_id)
                 ready, reused = self.store.take_ready(run_id, self.now())
                 for key, stopped in reused:
                     outcome = Outcome.STOPPED if stopped else Outcome.SUCCEEDED
@@ -207,6 +215,9 @@ class Engine:
 
     def execute(self, step_id: UUID, owner: str) -> None:
         header = self.store.header(step_id)
+        if header is not None and header.status == StepStatus.WAITING:
+            self._wake(header)
+            return
         if header is None or header.status not in {StepStatus.QUEUED, StepStatus.RETRYING}:
             return  # aviso repetido o paso cancelado
         plan = self.plan(header.version_id)
@@ -219,8 +230,27 @@ class Engine:
         run = self.store.run(claim.run_id)
         if run is None:
             return
-        result = self._run_node(run, node, claim)
+        result = self._run_node(run, node)
         self._complete(run, plan, node, claim, result)
+
+    def _wake(self, header: StepHeader) -> None:
+        """Terminó la espera: el paso cierra con la salida que dejó guardada."""
+        run = self.store.run(header.run_id)
+        if run is None or header.due_at is None or header.due_at > self.now():
+            return
+        plan = self.plan(header.version_id)
+        node = plan.nodes[header.node_key]
+        self._complete(run, plan, node, self._claim_of(header), Result("ok", output=header.output))
+
+    def _claim_of(self, header: StepHeader) -> Claim:
+        return Claim(
+            header.id,
+            header.run_id,
+            header.node_key,
+            header.attempts,
+            header.lease_owner,
+            self.now(),
+        )
 
     def _template_data(self, run: RunInfo) -> dict[str, Any]:
         nodes: dict[str, Any] = {}
@@ -232,7 +262,7 @@ class Engine:
                 nodes[step.node_key] = {"status": step.status, "output": None, "error": error}
         return {"trigger": run.input, "nodes": nodes, "run": {"id": str(run.id)}}
 
-    def _run_node(self, run: RunInfo, node: NodeSpec, claim: Claim) -> Result:
+    def _run_node(self, run: RunInfo, node: NodeSpec) -> Result:
         if node.plugin == TRIGGER:
             return Result("ok", output=run.input)
         info = get_plugin(node.plugin)
@@ -253,12 +283,14 @@ class Engine:
                     credential=values,
                     credential_provider=provider,
                     timeout_s=float(node.timeout_s),
-                    should_stop=lambda: self.store.step_status(claim.step_id) != StepStatus.RUNNING,
                 )
                 output = info.plugin().run(config, ctx)
                 return Result("ok", output=_fit(redact(output)))
             except StopBranch as stop:
                 return Result("stopped", output={"passed": False, "reason": redact(str(stop))})
+            except WaitFor as wait:
+                output = _fit(redact(wait.output))
+                return Result("waiting", output=output, retry_after=wait.seconds)
             except TransientError as error:
                 return Result(
                     "transient",
@@ -321,10 +353,18 @@ class Engine:
         self, run: RunInfo, plan: Plan, node: NodeSpec, claim: Claim, result: Result
     ) -> None:
         now = self.now()
+        if result.kind == "waiting":
+            delay = result.retry_after or 0.0
+            until = now + timedelta(seconds=delay)
+            waiting = Finish(StepStatus.WAITING, "", output=result.output, next_attempt_at=until)
+            if self.store.finish(claim, waiting, now):
+                self.dispatcher.dispatch_later(claim.step_id, delay)
+            return
+        retries = TRIGGER_RETRIES if node.plugin == TRIGGER else node.retry_max
         if (
             result.kind == "transient"
             and run.status == RunStatus.RUNNING
-            and can_retry(claim.attempt, node.retry_max)
+            and can_retry(claim.attempt, retries)
         ):
             delay = backoff(claim.attempt, random=self.random, retry_after=result.retry_after)
             retrying = Finish(
@@ -377,6 +417,7 @@ class Engine:
             and node.on_error == "stop"
         )
         with transaction.atomic():
+            self.store.lock(run.id)
             if not self.store.finish(claim, finish, now):
                 return  # el arrendamiento se perdió o cancelaron la ejecución
             if stop_run:
@@ -458,18 +499,22 @@ class Engine:
         for header in lost:
             self._lost(header)
         again = self.store.stale_queued(now - timedelta(seconds=REQUEUE_AFTER_S))
-        again += self.store.due_retries(now)
+        again += self.store.due_steps(now)
         if again:
             self.dispatcher.dispatch(again)
         overdue = self.store.overdue_runs(now)
         for run_id in overdue:
             self._time_out(run_id)
+        stalled = self.store.stalled_runs()
+        for run_id in stalled:
+            self.advance(run_id)
         for workflow_id in self.store.waiting_workflows():
             self._promote(workflow_id)
         purged = self.store.purge(now - timedelta(days=RETENTION_DAYS))
         summary = {
             "lost": len(lost),
             "redispatched": len(again),
+            "resumed": len(stalled),
             "timed_out": len(overdue),
             "purged": purged,
         }
@@ -482,14 +527,7 @@ class Engine:
         if run is None:
             return
         plan = self.plan(header.version_id)
-        claim = Claim(
-            header.id,
-            header.run_id,
-            header.node_key,
-            header.attempts,
-            header.lease_owner,
-            self.now(),
-        )
+        claim = self._claim_of(header)
         lost = Result(
             "transient",
             code=LOST,

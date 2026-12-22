@@ -250,6 +250,79 @@ class TestOperations:
         late = harness.engine.store.finish(claim, _ok(), harness.clock())
         assert late is False  # el proceso «muerto» ya no puede escribir
 
+    def test_a_worker_that_dies_on_the_trigger_does_not_fail_the_run(
+        self, harness: Harness
+    ) -> None:
+        run_id = harness.start(harness.publish(node("a")))
+        now = harness.clock()
+        assert harness.engine.store.claim(harness.dispatcher.ready.pop(0), "muerto", now, now)
+        harness.clock.advance(1)
+        assert harness.engine.reconcile()["lost"] == 1
+        harness.drain()
+        assert Run.objects.get(id=run_id).status == "succeeded"
+
+    def test_a_long_wait_is_scheduled_and_not_taken_for_dead(self, harness: Harness) -> None:
+        start = harness.clock()
+        run_id = harness.start(
+            harness.publish(node("esperar", "wait", config={"seconds": 900}), node("fin"))
+        )
+        for _ in range(2):  # inicio y esperar
+            harness.engine.execute(harness.dispatcher.ready.pop(0), "prueba")
+        esperar = steps(run_id)["esperar"]
+        assert (esperar.status, esperar.lease_until) == ("waiting", None)
+        harness.clock.advance(600)  # mucho más que el tiempo límite del paso (30 s)
+        summary = harness.engine.reconcile()
+        assert (summary["lost"], summary["redispatched"]) == (0, 0)
+        harness.engine.execute(esperar.id, "prueba")  # aviso adelantado: no hace nada
+        assert steps(run_id)["esperar"].status == "waiting"
+        harness.clock.advance(300)
+        harness.dispatcher.later.clear()  # y aunque se pierda el aviso, se retoma
+        assert harness.engine.reconcile()["redispatched"] == 1
+        harness.drain()
+        esperar = steps(run_id)["esperar"]
+        assert Run.objects.get(id=run_id).status == "succeeded"
+        assert (esperar.output, esperar.attempts) == ({"waited_s": 900}, 1)
+        assert [a.duration_ms for a in attempts(esperar)] == [900_000]
+        assert (harness.clock() - start).total_seconds() == 900
+
+    def test_cancelling_a_wait_closes_its_attempt(self, harness: Harness) -> None:
+        run_id = harness.start(harness.publish(node("esperar", "wait", config={"seconds": 60})))
+        for _ in range(2):
+            harness.engine.execute(harness.dispatcher.ready.pop(0), "prueba")
+        harness.engine.cancel(run_id)
+        harness.drain()
+        esperar = steps(run_id)["esperar"]
+        assert esperar.status == "cancelled"
+        assert [a.outcome for a in attempts(esperar)] == ["cancelled"]
+
+    def test_a_run_nobody_advances_is_resumed(
+        self, harness: Harness, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        run_id = harness.start(harness.publish(node("a")))
+        # El proceso muere después de guardar «inicio» y antes de avanzar la ejecución.
+        monkeypatch.setattr(harness.engine, "on_commit", lambda _function: None)
+        harness.drain()
+        monkeypatch.setattr(harness.engine, "on_commit", lambda function: function())
+        assert steps(run_id)["a"].status == "pending"
+        assert harness.engine.reconcile()["resumed"] == 1
+        harness.drain()
+        assert Run.objects.get(id=run_id).status == "succeeded"
+
+    def test_an_old_attempt_of_the_same_process_cannot_write(self, harness: Harness) -> None:
+        harness.start(harness.publish(node("a")))
+        harness.engine.execute(harness.dispatcher.ready.pop(0), "w")  # inicio
+        step_id, store, now = harness.dispatcher.ready[0], harness.engine.store, harness.clock()
+        old = store.claim(step_id, "w", now, now)
+        assert old is not None
+        harness.clock.advance(1)
+        harness.engine.reconcile()
+        harness.clock.advance(60)
+        new = store.claim(step_id, "w", harness.clock(), harness.clock())
+        assert new is not None
+        assert new.attempt == 2
+        assert store.finish(old, _ok(), harness.clock()) is False
+        assert store.finish(new, _ok(), harness.clock()) is True
+
     def test_lost_messages_are_dispatched_again(self, harness: Harness) -> None:
         run_id = harness.start(harness.publish(node("a")))
         harness.dispatcher.ready.clear()  # Redis perdió el aviso

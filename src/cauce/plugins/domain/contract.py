@@ -62,6 +62,18 @@ class StopBranch(Exception):  # noqa: N818 - es una señal, no un error
         self.reason = reason
 
 
+class WaitFor(Exception):  # noqa: N818 - es una señal, no un error
+    """El paso ya hizo lo suyo y debe esperar: el motor lo agenda y libera el hilo.
+
+    Al cumplirse el tiempo termina bien con `output`, sin volver a llamar al plugin.
+    """
+
+    def __init__(self, seconds: float, output: Json = None) -> None:
+        super().__init__(f"Espera de {seconds} s")
+        self.seconds = seconds
+        self.output = output
+
+
 # Puertos que el contexto ofrece
 
 
@@ -130,7 +142,6 @@ class StepContext:
     credential: Mapping[str, str] | None = None
     credential_provider: str | None = None
     now: Callable[[], datetime] = field(default=datetime.now)
-    sleep: Callable[[float], None] = field(default=lambda _seconds: None)
     log: Callable[..., None] = field(default=lambda *_args, **_kwargs: None)
 
     def need_credential(self) -> tuple[str, Mapping[str, str]]:

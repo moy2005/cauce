@@ -108,8 +108,8 @@ class StepRun(models.Model):
             ),
             models.Index(
                 fields=["next_attempt_at"],
-                condition=Q(status=StepStatus.RETRYING),
-                name="step_run_retrying",
+                condition=Q(status__in=[StepStatus.RETRYING, StepStatus.WAITING]),
+                name="step_run_scheduled",
             ),
         ]
 

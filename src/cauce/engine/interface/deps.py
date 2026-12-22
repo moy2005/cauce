@@ -46,14 +46,7 @@ def build_engine(dispatcher: Dispatcher) -> Engine:
 
 @cache
 def engine() -> Engine:
-    return Engine(
-        store=store,
-        dispatcher=_dispatcher(),
-        versions=runnable_version,
-        open_credential=open_credential,
-        make_context=live_context,
-        now=timezone.now,
-    )
+    return build_engine(_dispatcher())
 
 
 def execute(step_id: UUID) -> None:

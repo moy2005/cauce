@@ -9,6 +9,7 @@ from cauce.plugins.domain.contract import (
     PluginConfig,
     StepContext,
     StopBranch,
+    WaitFor,
     register_plugin,
 )
 
@@ -84,8 +85,7 @@ class Wait(ActionPlugin[WaitConfig]):
     example: ClassVar[dict[str, Any]] = {"seconds": 5}
 
     def execute(self, config: WaitConfig, ctx: StepContext) -> dict[str, Any]:
-        ctx.sleep(config.seconds)
-        return {"waited_s": config.seconds}
+        raise WaitFor(config.seconds, {"waited_s": config.seconds})
 
 
 class VariablesConfig(PluginConfig):

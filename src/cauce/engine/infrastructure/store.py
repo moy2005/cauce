@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from cauce.engine.domain.runs import Claim, Finish, NewStep, RunInfo, StepHeader, StepInfo
 from cauce.engine.domain.states import (
@@ -63,6 +63,8 @@ def _header(row: StepRun) -> StepHeader:
         row.status,
         row.lease_owner,
         row.attempts,
+        row.output,
+        row.next_attempt_at,
     )
 
 
@@ -135,19 +137,28 @@ class DjangoRunStore:
         row = StepRun.objects.select_related("run").filter(id=step_id).first()
         return _header(row) if row else None
 
-    def step_status(self, step_id: UUID) -> str | None:
-        return StepRun.objects.filter(id=step_id).values_list("status", flat=True).first()
+    def lock(self, run_id: UUID) -> None:
+        """Bloquea la ejecución hasta el fin de la transacción. Quien va a tocar varios pasos
+        lo pide primero: con un solo orden de bloqueo no hay interbloqueos."""
+        Run.objects.select_for_update(no_key=True).filter(id=run_id).values_list("id").first()
 
-    def running_count(self, workflow_id: UUID) -> int:
-        return Run.objects.filter(
-            version__workflow_id=workflow_id, status=RunStatus.RUNNING
-        ).count()
-
-    def start(self, run_id: UUID, now: datetime) -> bool:
-        sources = sources_of(RUN_TRANSITIONS, RunStatus.RUNNING)
-        updated = Run.objects.filter(id=run_id, status__in=sources).update(
-            status=RunStatus.RUNNING, started_at=now
-        )
+    def start(self, run_id: UUID, workflow_id: UUID, limit: int, now: datetime) -> bool:
+        """Arranca si hay cupo. Contar y arrancar van bajo un candado por flujo: si no, dos
+        disparos a la vez verían el mismo hueco y pasarían del límite."""
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(workflow_id)]
+                )
+            running = Run.objects.filter(
+                version__workflow_id=workflow_id, status=RunStatus.RUNNING
+            ).count()
+            if running >= limit:
+                return False
+            sources = sources_of(RUN_TRANSITIONS, RunStatus.RUNNING)
+            updated = Run.objects.filter(id=run_id, status__in=sources).update(
+                status=RunStatus.RUNNING, started_at=now
+            )
         return updated == 1
 
     def queued_runs(self, workflow_id: UUID, limit: int) -> builtins.list[UUID]:
@@ -224,23 +235,32 @@ class DjangoRunStore:
         return Claim(step_id, run_id, node_key, attempt, owner, now)
 
     def finish(self, claim: Claim, result: Finish, now: datetime) -> bool:
+        """Solo escribe el intento vigente: mismo dueño y mismo número. Un intento viejo que
+        revive tarde, aun en el mismo proceso, no encuentra la fila."""
         final = result.status in StepStatus.FINISHED
+        waiting = result.status == StepStatus.WAITING
+        sources = set(sources_of(STEP_TRANSITIONS, result.status))
         with transaction.atomic():
             updated = StepRun.objects.filter(
-                id=claim.step_id, status=StepStatus.RUNNING, lease_owner=claim.owner
+                id=claim.step_id,
+                status__in=sources & {StepStatus.RUNNING, StepStatus.WAITING},
+                lease_owner=claim.owner,
+                attempts=claim.attempt,
             ).update(
                 status=result.status,
                 output=result.output,
                 stopped=result.stopped,
                 error_code=result.error_code,
                 error_message=result.error_message,
-                lease_owner="",
+                lease_owner=claim.owner if waiting else "",
                 lease_until=None,
                 next_attempt_at=result.next_attempt_at,
                 finished_at=now if final else None,
             )
             if updated != 1:
                 return False
+            if waiting:
+                return True  # el intento sigue abierto hasta que se cumpla la espera
             attempt = StepAttempt.objects.filter(step_run_id=claim.step_id, number=claim.attempt)
             started = attempt.values_list("started_at", flat=True).first() or claim.started
             attempt.update(
@@ -292,16 +312,17 @@ class DjangoRunStore:
             run_id=run_id, status__in=sources_of(STEP_TRANSITIONS, StepStatus.CANCELLED)
         )
         ids = list(open_steps.values_list("id", flat=True))
-        StepAttempt.objects.filter(step_run_id__in=ids, finished_at__isnull=True).update(
-            finished_at=now, outcome="cancelled"
-        )
-        return open_steps.update(
+        cancelled = open_steps.update(
             status=StepStatus.CANCELLED,
             finished_at=now,
             lease_owner="",
             lease_until=None,
             next_attempt_at=None,
         )
+        StepAttempt.objects.filter(step_run_id__in=ids, finished_at__isnull=True).update(
+            finished_at=now, outcome="cancelled"
+        )
+        return cancelled
 
     def expired_leases(self, now: datetime) -> builtins.list[StepHeader]:
         rows = StepRun.objects.select_related("run").filter(
@@ -315,9 +336,23 @@ class DjangoRunStore:
         )
         return list(rows.values_list("id", flat=True)[:500])
 
-    def due_retries(self, now: datetime) -> builtins.list[UUID]:
-        rows = StepRun.objects.filter(status=StepStatus.RETRYING, next_attempt_at__lte=now)
+    def due_steps(self, now: datetime) -> builtins.list[UUID]:
+        """Reintentos y esperas cuya hora ya llegó."""
+        rows = StepRun.objects.filter(
+            status__in=[StepStatus.RETRYING, StepStatus.WAITING], next_attempt_at__lte=now
+        )
         return list(rows.values_list("id", flat=True)[:500])
+
+    def stalled_runs(self) -> builtins.list[UUID]:
+        """Ejecuciones en curso que nadie está avanzando: tienen un paso listo sin despachar
+        o ya no les queda ninguno abierto. Pasa si el proceso muere entre guardar un paso y
+        avanzar la ejecución."""
+        steps = StepRun.objects.filter(run_id=OuterRef("pk"))
+        ready = steps.filter(status=StepStatus.PENDING, remaining_deps=0, taken_deps__gt=0)
+        rows = Run.objects.filter(status=RunStatus.RUNNING).filter(
+            Exists(ready) | ~Exists(steps.filter(status__in=StepStatus.OPEN))
+        )
+        return list(rows.values_list("id", flat=True)[:200])
 
     def overdue_runs(self, now: datetime) -> builtins.list[UUID]:
         rows = Run.objects.filter(status__in=RunStatus.ACTIVE, deadline_at__lt=now)

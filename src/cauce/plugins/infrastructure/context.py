@@ -3,8 +3,7 @@
 El motor (fase 7) lo usa para cada intento; aquí solo se conectan los adaptadores.
 """
 
-import time
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -43,19 +42,6 @@ class WorkspaceTables:
             raise ConfigError(missing.detail, code="table_not_found") from missing
 
 
-def interruptible_sleep(should_stop: Callable[[], bool]) -> Callable[[float], None]:
-    """Espera en tramos de un segundo y corta si cancelaron la ejecución."""
-
-    def sleep(seconds: float) -> None:
-        deadline = time.monotonic() + seconds
-        while (left := deadline - time.monotonic()) > 0:
-            if should_stop():
-                raise PermanentError("La ejecución se canceló.", code="cancelled")
-            time.sleep(min(1.0, left))
-
-    return sleep
-
-
 def live_context(
     *,
     workspace_id: UUID,
@@ -64,7 +50,6 @@ def live_context(
     credential: Mapping[str, str] | None = None,
     credential_provider: str | None = None,
     timeout_s: float = HTTP_TIMEOUT_S,
-    should_stop: Callable[[], bool] = lambda: False,
 ) -> StepContext:
     logger = structlog.get_logger("cauce.plugins").bind(node=node_key)
     return StepContext(
@@ -78,6 +63,5 @@ def live_context(
         credential=credential,
         credential_provider=credential_provider,
         now=timezone.now,
-        sleep=interruptible_sleep(should_stop),
         log=logger.info,
     )

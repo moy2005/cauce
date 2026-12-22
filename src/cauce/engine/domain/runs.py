@@ -89,6 +89,8 @@ class StepHeader:
     status: str
     lease_owner: str
     attempts: int
+    output: Any = None  # la salida guardada de un paso en espera
+    due_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

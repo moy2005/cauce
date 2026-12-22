@@ -44,6 +44,7 @@ def test_start_run_is_idempotent_and_tasks_run_steps(
         == {
             "lost": 0,
             "redispatched": 0,
+            "resumed": 0,
             "timed_out": 0,
             "purged": 0,
         }

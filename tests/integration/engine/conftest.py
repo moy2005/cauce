@@ -143,7 +143,6 @@ def harness(make_user: MakeUser, make_workspace: MakeWorkspace) -> Harness:
             smtp=FakeSmtp(),
             credential=kwargs["credential"],
             credential_provider=kwargs["credential_provider"],
-            sleep=lambda seconds: clock.advance(seconds),
         )
         contexts.append(ctx)
         return ctx

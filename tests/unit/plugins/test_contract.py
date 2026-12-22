@@ -14,6 +14,7 @@ from cauce.plugins.api import (
     PluginConfig,
     PluginInfo,
     StopBranch,
+    WaitFor,
     config_form,
 )
 from cauce.plugins.domain.contract import DuplicatePluginError, register_plugin
@@ -87,6 +88,8 @@ class TestEveryPlugin:
             output = plugin().run(plugin.example, ctx)
         except StopBranch:
             return
+        except WaitFor as wait:
+            output = wait.output
         assert isinstance(output, dict)
         json.dumps(output)  # la salida se guarda como JSON
 

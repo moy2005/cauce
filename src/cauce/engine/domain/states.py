@@ -25,13 +25,14 @@ class StepStatus:
     QUEUED = "queued"
     RUNNING = "running"
     RETRYING = "retrying"
+    WAITING = "waiting"  # «Esperar»: agendado, sin ocupar un hilo
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     SKIPPED = "skipped"
     CANCELLED = "cancelled"
 
-    ALL = (PENDING, QUEUED, RUNNING, RETRYING, SUCCEEDED, FAILED, SKIPPED, CANCELLED)
-    OPEN = (PENDING, QUEUED, RUNNING, RETRYING)
+    ALL = (PENDING, QUEUED, RUNNING, RETRYING, WAITING, SUCCEEDED, FAILED, SKIPPED, CANCELLED)
+    OPEN = (PENDING, QUEUED, RUNNING, RETRYING, WAITING)
     FINISHED = (SUCCEEDED, FAILED, SKIPPED, CANCELLED)
 
 
@@ -52,9 +53,11 @@ STEP_TRANSITIONS: dict[str, frozenset[str]] = {
             StepStatus.SUCCEEDED,
             StepStatus.FAILED,
             StepStatus.RETRYING,
+            StepStatus.WAITING,
             StepStatus.CANCELLED,
         }
     ),
+    StepStatus.WAITING: frozenset({StepStatus.SUCCEEDED, StepStatus.FAILED, StepStatus.CANCELLED}),
     StepStatus.RETRYING: frozenset({StepStatus.QUEUED, StepStatus.FAILED, StepStatus.CANCELLED}),
 }
 
