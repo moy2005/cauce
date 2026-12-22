@@ -39,3 +39,9 @@ class InvalidScopesError(DomainError):
 class NameMismatchError(DomainError):
     code = "name_mismatch"
     title = "Escribe el nombre exacto del espacio para confirmar."
+
+
+class TooManyWorkspacesError(DomainError):
+    code = "too_many_workspaces"
+    title = "Llegaste al máximo de espacios propios. Borra alguno que ya no uses."
+    status = 422

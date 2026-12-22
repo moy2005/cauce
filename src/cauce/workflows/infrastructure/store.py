@@ -110,6 +110,9 @@ class DjangoWorkflowStore:
         row = self._rows(workspace_id).filter(id=workflow_id).first()
         return _info(row) if row else None
 
+    def count(self, workspace_id: UUID) -> int:
+        return Workflow.objects.filter(workspace_id=workspace_id).count()
+
     def name_taken(self, workspace_id: UUID, name: str, *, exclude: UUID | None = None) -> bool:
         query = Workflow.objects.for_workspace(workspace_id).filter(name__iexact=name)
         return (query.exclude(id=exclude) if exclude else query).exists()

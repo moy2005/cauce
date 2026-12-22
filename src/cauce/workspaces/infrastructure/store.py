@@ -29,7 +29,12 @@ TOKEN_TOUCH_INTERVAL = timedelta(minutes=1)
 
 
 def _info(workspace: Workspace) -> WorkspaceInfo:
-    return WorkspaceInfo(id=workspace.id, name=workspace.name, slug=workspace.slug)
+    return WorkspaceInfo(
+        id=workspace.id,
+        name=workspace.name,
+        slug=workspace.slug,
+        retention_days=workspace.retention_days,
+    )
 
 
 def _invitation(invitation: Invitation) -> InvitationInfo:
@@ -77,6 +82,12 @@ class DjangoWorkspaceStore:
 
     def rename(self, workspace_id: UUID, name: str) -> None:
         Workspace.objects.filter(id=workspace_id).update(name=name)
+
+    def set_retention(self, workspace_id: UUID, days: int) -> None:
+        Workspace.objects.filter(id=workspace_id).update(retention_days=days)
+
+    def owned_count(self, user_id: UUID) -> int:
+        return Membership.objects.filter(user_id=user_id, role=Role.OWNER).count()
 
     def delete(self, workspace_id: UUID) -> None:
         Workspace.objects.filter(id=workspace_id).delete()

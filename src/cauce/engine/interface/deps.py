@@ -42,6 +42,7 @@ def build_engine(dispatcher: Dispatcher) -> Engine:
         open_credential=open_credential,
         make_context=live_context,
         now=timezone.now,
+        runs_per_day=settings.RUNS_PER_DAY,
     )
 
 

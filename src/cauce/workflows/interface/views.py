@@ -45,6 +45,7 @@ from cauce.workflows.domain.errors import (
     InvalidGraphError,
     InvalidWorkflowNameError,
     NothingToPublishError,
+    TooManyWorkflowsError,
     WorkflowNameTakenError,
 )
 from cauce.workflows.domain.examples import EXAMPLES
@@ -111,7 +112,11 @@ def new_workflow(request: HttpRequest, access: Access) -> HttpResponse:
             info = workflows.create_workflow(
                 access, name, ip=client_ip(request), now=timezone.now(), store=deps.store
             )
-        except (InvalidWorkflowNameError, WorkflowNameTakenError) as problem:
+        except (
+            InvalidWorkflowNameError,
+            TooManyWorkflowsError,
+            WorkflowNameTakenError,
+        ) as problem:
             error = problem.detail
         else:
             messages.success(request, f"Creamos «{info.name}». Agrega sus pasos.")

@@ -37,7 +37,7 @@ class RunMetrics:
     # Ahora mismo, sin importar el periodo.
     active_runs: int = 0
     queued_steps: int = 0
-    # Desde siempre: sobrevive al borrado de ejecuciones de más de 30 días.
+    # Desde siempre: sobrevive al borrado de ejecuciones viejas.
     all_time: int = 0
 
     @property

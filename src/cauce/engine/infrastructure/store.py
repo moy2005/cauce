@@ -3,12 +3,12 @@ el que no encuentra la fila en el estado esperado sabe que otro proceso ya la to
 
 import builtins
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Exists, Min, OuterRef, Q
+from django.db.models import DateTimeField, Exists, ExpressionWrapper, F, Min, OuterRef, Q, Value
 
 from cauce.engine.domain.metrics import RunMetrics
 from cauce.engine.domain.runs import (
@@ -31,6 +31,7 @@ from cauce.engine.domain.states import (
 )
 from cauce.engine.infrastructure.metrics import roll_up, run_metrics
 from cauce.engine.infrastructure.models import Run, StepAttempt, StepRun
+from cauce.workspaces.api import RETENTION_CHOICES
 
 
 def _run_info(row: Run) -> RunInfo:
@@ -464,13 +465,27 @@ class DjangoRunStore:
     def metrics(self, workspace_id: UUID, since: datetime) -> RunMetrics:
         return run_metrics(workspace_id, since)
 
+    def count_since(self, workspace_id: UUID, since: datetime) -> int:
+        return Run.objects.filter(
+            version__workflow__workspace_id=workspace_id, created_at__gte=since
+        ).count()
+
     @transaction.atomic
-    def purge(self, before: datetime) -> int:
-        """Borra ejecuciones viejas; antes suma sus totales a `run_daily`. Van en la misma
-        transacción y con las filas bloqueadas: ninguna se cuenta dos veces ni se pierde."""
+    def purge(self, now: datetime) -> int:
+        """Borra las ejecuciones que pasaron el plazo de su espacio; antes suma sus totales a
+        `run_daily`. Van en la misma transacción y con las filas bloqueadas: ninguna se
+        cuenta dos veces ni se pierde."""
         old = list(
-            Run.objects.select_for_update(skip_locked=True)
-            .filter(status__in=RunStatus.FINISHED, finished_at__lt=before)
+            Run.objects.select_for_update(skip_locked=True, of=("self",))
+            # La primera condición usa el índice; la segunda aplica el plazo de cada espacio.
+            .filter(finished_at__lt=now - timedelta(days=min(RETENTION_CHOICES)))
+            .filter(
+                finished_at__lt=ExpressionWrapper(
+                    Value(now)
+                    - F("version__workflow__workspace__retention_days") * Value(timedelta(days=1)),
+                    output_field=DateTimeField(),
+                )
+            )
             .values_list("id", flat=True)[:1000]
         )
         if not old:

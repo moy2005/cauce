@@ -2,10 +2,12 @@
 
 from typing import Any
 
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework import authentication, exceptions, permissions
 from rest_framework.request import Request
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from cauce.identity.api import get_account
@@ -54,6 +56,20 @@ class HasTokenScope(permissions.BasePermission):
         if not isinstance(token, TokenAccess):
             return False
         return scope is None or token.allows(scope)
+
+
+class TokenRateThrottle(SimpleRateThrottle):
+    """Peticiones por minuto de cada token. Cuenta en la memoria del proceso: con varios
+    procesos el tope real se multiplica, y basta para frenar un programa descontrolado."""
+
+    scope = "token"
+
+    def get_rate(self) -> str:
+        return f"{settings.API_REQUESTS_PER_MINUTE}/min"
+
+    def get_cache_key(self, request: Request, view: APIView) -> str | None:  # noqa: ARG002
+        token: Any = request.auth
+        return f"throttle:token:{token.token.id}" if isinstance(token, TokenAccess) else None
 
 
 class ApiTokenScheme(OpenApiAuthenticationExtension):  # type: ignore[no-untyped-call]

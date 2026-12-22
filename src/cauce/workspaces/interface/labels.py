@@ -6,7 +6,7 @@ from cauce.workspaces.domain.policy import ROLE_LABELS, Action, Role
 
 ACTION_LABELS: dict[Action, str] = {
     Action.WORKSPACE_VIEW: "Ver el espacio",
-    Action.WORKSPACE_RENAME: "Renombrar el espacio",
+    Action.WORKSPACE_RENAME: "Cambiar los ajustes del espacio",
     Action.WORKSPACE_DELETE: "Borrar el espacio",
     Action.MEMBERS_VIEW: "Ver miembros",
     Action.MEMBERS_MANAGE: "Invitar, cambiar roles y quitar miembros",
@@ -43,6 +43,9 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
             return f"creó el espacio «{metadata.get('name', '')}»"
         case "workspace.renamed":
             return f"renombró el espacio de «{metadata.get('before')}» a «{metadata.get('after')}»"
+        case "workspace.retention_changed":
+            before, after = metadata.get("before"), metadata.get("after")
+            return f"cambió el plazo de las ejecuciones de {before} a {after} días"
         case "workspace.deleted":
             return "borró el espacio"
         case "member.role_changed":

@@ -10,6 +10,7 @@ from cauce.engine.domain.metrics import DayStats, PluginStats, RunMetrics
 from cauce.engine.domain.runs import (
     InputTooLargeError,
     NotPublishedError,
+    QuotaExceededError,
     RunFilters,
     RunInfo,
     RunSummary,
@@ -76,6 +77,7 @@ __all__ = [
     "InputTooLargeError",
     "NotPublishedError",
     "PluginStats",
+    "QuotaExceededError",
     "RunFilters",
     "RunInfo",
     "RunMetrics",

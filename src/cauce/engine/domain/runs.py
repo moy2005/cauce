@@ -14,7 +14,7 @@ MAX_RUN_SECONDS = 60 * 60
 LEASE_GRACE_S = 60
 # Un paso en cola más de esto se vuelve a despachar (el aviso pudo perderse).
 REQUEUE_AFTER_S = 120
-RETENTION_DAYS = 30
+QUOTA_WINDOW = timedelta(days=1)
 TRUNCATED = "_truncado"
 
 
@@ -172,3 +172,11 @@ class Finish:
     error_message: str = ""
     http_status: int | None = None
     next_attempt_at: datetime | None = None
+
+
+class QuotaExceededError(DomainError):
+    """429: el buzón de webhooks conserva el mensaje y lo reintenta hasta 24 horas."""
+
+    code = "quota_exceeded"
+    title = "El espacio llegó a su tope de ejecuciones en 24 horas. Inténtalo más tarde."
+    status = 429

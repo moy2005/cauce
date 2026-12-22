@@ -11,7 +11,7 @@ from uuid import UUID
 import structlog
 from django.db import transaction
 
-from cauce.engine.api import start_run
+from cauce.engine.api import QuotaExceededError, start_run
 from cauce.shared.api import DomainError, NotFoundError
 from cauce.shared.domain.redaction import remember_secrets, secret_scope
 from cauce.triggers.application.ports import Cipher, TriggerStore
@@ -71,7 +71,12 @@ def receive(
             event_id = verify(receiver.signature_mode, secret, headers, body, received_at)
         payload = _payload(headers, body)
         return _start(receiver, event_id, payload, headers, body, received_at, store)
-    except (SignatureError, InvalidBodyError, WorkflowInactiveError) as rejected:
+    except (
+        SignatureError,
+        InvalidBodyError,
+        WorkflowInactiveError,
+        QuotaExceededError,
+    ) as rejected:
         store.note_rejection(receiver.trigger_id, rejected.detail, now)
         log.info("webhook_rejected", trigger=str(receiver.trigger_id), code=rejected.code)
         raise

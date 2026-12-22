@@ -2,7 +2,7 @@
 {% load ui %}
 {% block title %}Ejecuciones · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Ejecuciones" subtitle="Cada vez que corre un flujo queda aquí 30 días, con sus pasos, datos y errores." />
+<c-page-head title="Ejecuciones" subtitle="Cada vez que corre un flujo queda aquí {{ access.workspace.retention_days }} días, con sus pasos, datos y errores." />
 <c-panel>
   <form method="get" class="form form--filters" novalidate>
     <c-select label="Estado" name="estado" :options="status_choices" value="{{ values.estado }}" error="{{ errors.estado }}" plain="1" />

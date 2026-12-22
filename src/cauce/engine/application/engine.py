@@ -30,14 +30,15 @@ from cauce.engine.domain.runs import (
     MAX_INPUT_BYTES,
     MAX_OUTPUT_BYTES,
     MAX_RUN_SECONDS,
+    QUOTA_WINDOW,
     REQUEUE_AFTER_S,
-    RETENTION_DAYS,
     TRUNCATED,
     Claim,
     Finish,
     InputTooLargeError,
     NewStep,
     NotPublishedError,
+    QuotaExceededError,
     RunFinishedError,
     RunInfo,
     RunNotRetryableError,
@@ -126,6 +127,7 @@ class Engine:
     make_context: ContextFactory
     now: Callable[[], datetime]
     random: Callable[[], float] = random_module.random
+    runs_per_day: int = 0  # por espacio; 0 = sin tope
     on_commit: Callable[[Callable[[], None]], None] = transaction.on_commit
     _plans: dict[UUID, Plan] = field(default_factory=dict)
 
@@ -185,9 +187,17 @@ class Engine:
                 steps=steps,
             )
             if created:
+                # Ya contada esta: si se pasa, se deshace. Un repetido nunca gasta cuota.
+                self._check_quota(plan.version.workspace_id, now)
                 self.on_commit(lambda: self.advance(run_id))
         log.info("run_started" if created else "run_duplicate", run=str(run_id))
         return run_id, created
+
+    def _check_quota(self, workspace_id: UUID, now: datetime) -> None:
+        if not self.runs_per_day:
+            return
+        if self.store.count_since(workspace_id, now - QUOTA_WINDOW) > self.runs_per_day:
+            raise QuotaExceededError
 
     def advance(self, run_id: UUID) -> None:
         """Arranca la ejecución si hay cupo y despacha los pasos listos."""
@@ -507,7 +517,7 @@ class Engine:
             self.advance(run_id)
         for workflow_id in self.store.waiting_workflows():
             self._promote(workflow_id)
-        purged = self.store.purge(now - timedelta(days=RETENTION_DAYS))
+        purged = self.store.purge(now)
         summary = {
             "lost": len(lost),
             "redispatched": len(again),

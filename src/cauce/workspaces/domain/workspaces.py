@@ -9,6 +9,11 @@ from uuid import UUID
 from cauce.workspaces.domain.policy import Action, Role, can
 
 SLUG_MAX = 40
+# Espacios propios por persona: frena a quien quiera llenar la base.
+MAX_OWNED = 20
+# Días que se guardan las ejecuciones terminadas.
+RETENTION_CHOICES = (7, 15, 30, 90)
+DEFAULT_RETENTION = 30
 _SUFFIX_ALPHABET = string.ascii_lowercase + string.digits
 
 
@@ -30,6 +35,7 @@ class WorkspaceInfo:
     id: UUID
     name: str
     slug: str
+    retention_days: int = DEFAULT_RETENTION
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +85,7 @@ class Actions:
 
     WORKSPACE_CREATED = "workspace.created"
     WORKSPACE_RENAMED = "workspace.renamed"
+    RETENTION_CHANGED = "workspace.retention_changed"
     WORKSPACE_DELETED = "workspace.deleted"
     MEMBER_ROLE_CHANGED = "member.role_changed"
     MEMBER_REMOVED = "member.removed"
