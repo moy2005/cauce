@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-21
+
+### Añadido
+
+- Fase 8: disparadores. Webhooks firmados con Standard Webhooks o con la firma de GitHub; descartan repetidos y firmas con más de 5 minutos. El secreto se guarda cifrado, se muestra una sola vez y se puede cambiar.
+- Horarios cron con zona horaria y horario de verano, próximos disparos a la vista y opción de saltar el turno si el anterior sigue corriendo. Tras dormir se recupera solo el último turno.
+- Buzón en Cloudflare (`edge/`, ADR 0008): recibe webhooks aunque el servidor duerma, los entrega cuando despierta y lo despierta solo cuando hace falta.
+- Ejecución manual con datos en JSON y lista de las últimas ejecuciones.
+- Pausar y reanudar un flujo: en pausa, sus disparadores no arrancan nada.
+- API v1: disparadores, cambio de secreto y ejecuciones.
+- Variables `EDGE_URL`, `EDGE_SECRET` y `SCHEDULE_MIN_MINUTES`.
+
+### Cambiado
+
+- `rotate_encryption_keys` incluye los secretos de webhook.
+- Los hilos del despachador embebido arrancan junto con el servicio web.
+
+### Corregido
+
+- Entradas y salidas con caracteres que PostgreSQL no admite (NUL, `NaN`, sustitutos sueltos) ya no hacen fallar la ejecución.
+
 ## [0.7.0] - 2026-12-21
 
 ### Añadido

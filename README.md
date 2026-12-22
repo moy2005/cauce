@@ -6,7 +6,7 @@
 
 Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
 
-**Estado:** v0.7.0 (motor de ejecución) cerrada. Sigue la fase 8, los disparadores. Plan completo en [PLAN.md](PLAN.md).
+**Estado:** v0.8.0 (disparadores) cerrada. Sigue la fase 9, la observabilidad. Plan completo en [PLAN.md](PLAN.md).
 
 ## Arquitectura
 
@@ -66,13 +66,36 @@ uv run pre-commit install
 
 ## Ejecutar un flujo
 
-Mientras llegan los disparadores (fase 8), un flujo publicado se ejecuta con un comando. `--inline` lo corre en el mismo proceso, sin Celery, y muestra el estado de cada paso:
+Un flujo publicado arranca de tres formas, todas desde su página:
+
+- **A mano**, con *Ejecutar* y los datos que escribas.
+- **Por webhook**, desde *Disparadores*. La página da la dirección, el secreto y un ejemplo de `curl` ya firmado. Sigue el estándar [Standard Webhooks](https://www.standardwebhooks.com/); también acepta los de GitHub.
+- **Por horario**, con una expresión cron y una zona horaria.
+
+También con un comando. `--inline` lo corre en el mismo proceso, sin Celery, y muestra el estado de cada paso:
 
 ```bash
 docker compose exec web python manage.py run_workflow <id-del-flujo> --input '{"nombre": "Ana"}' --inline
 ```
 
 Sin `--inline`, los pasos van a los workers. `DISPATCHER=embedded` los corre en hilos del servicio web ([ADR 0007](docs/adr/0007-despachador-embebido.md)).
+
+## Buzón en Cloudflare
+
+En un alojamiento gratuito el servidor duerme. El Worker de `edge/` recibe los webhooks, los guarda y despierta a Cauce solo cuando hace falta ([ADR 0008](docs/adr/0008-buzon-en-cloudflare.md)). En local es opcional; requiere Node 22:
+
+```bash
+cd edge
+npm ci
+npm test
+cp .dev.vars.example .dev.vars   # el mismo EDGE_SECRET que Django
+npm run migrate:local
+npm run dev                      # http://localhost:8787
+```
+
+En Django, pon `EDGE_URL=http://localhost:8787` y ese `EDGE_SECRET`.
+
+Límites del plan gratuito: los webhooks y horarios pueden tardar 1 o 2 minutos si el servidor dormía, y el buzón entrega hasta 40 webhooks por minuto.
 
 ## Documentación
 

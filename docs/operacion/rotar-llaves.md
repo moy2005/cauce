@@ -10,7 +10,7 @@ Hazlo si una llave pudo filtrarse, si alguien con acceso a ella deja el equipo, 
 
 2. **Ponla primero** en `ENCRYPTION_KEYS`, seguida de la actual: `nueva,anterior`. En Render: *Environment* → editar → guardar, lo que vuelve a desplegar el servicio. Desde ese momento todo lo nuevo se cifra con la nueva y lo anterior se sigue leyendo.
 
-3. **Recifra todo** con la llave nueva:
+3. **Recifra todo** (credenciales, secretos TOTP y secretos de webhook) con la llave nueva:
 
    ```
    python manage.py rotate_encryption_keys

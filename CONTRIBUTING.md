@@ -31,6 +31,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy src config tests
 uv run lint-imports
 uv run pytest
+cd edge && npm run typecheck && npm test   # si tocaste el buzón
 ```
 
 ## Reglas de código
