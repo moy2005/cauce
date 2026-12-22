@@ -34,6 +34,4 @@ api_urlpatterns = [
         api_views.RotateSecretView.as_view(),
         name="api-trigger-rotate",
     ),
-    path("workflows/<uuid:workflow_id>/runs/", api_views.RunListView.as_view(), name="api-runs"),
-    path("runs/<uuid:run_id>/", api_views.RunView.as_view(), name="api-run"),
 ]

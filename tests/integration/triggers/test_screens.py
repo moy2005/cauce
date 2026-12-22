@@ -118,7 +118,9 @@ def test_manual_run_and_its_errors(setup: Setup) -> None:
     assert "aún no se ha ejecutado" in setup.client.get(url).content.decode()
     assert setup.client.post(url, {"input": "{no"}).status_code == 422
     assert setup.client.post(url, {"input": '"' + "x" * 300_000 + '"'}).status_code == 422
-    assert setup.client.post(url, {"input": '{"body": {"total": 3}}'}).status_code == 302
+    started = setup.client.post(url, {"input": '{"body": {"total": 3}}'})
+    assert started.status_code == 302
+    assert started["Location"] == _url(setup, f"ejecuciones/{setup.runs()[0].id}/")
     assert setup.runs()[0].input == {"body": {"total": 3}}
     page = setup.client.get(url).content.decode()
     assert "A mano" in page

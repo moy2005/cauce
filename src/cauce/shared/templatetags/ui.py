@@ -1,6 +1,7 @@
 """Etiquetas de plantilla del sistema de diseño."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django import template
 
@@ -43,3 +44,21 @@ UNKNOWN = StatusMeta("idle", "info", "Desconocido")
 @register.simple_tag
 def status_meta(state: str) -> StatusMeta:
     return STATUSES.get(state, UNKNOWN)
+
+
+@register.filter
+def duration(value: timedelta | float | None) -> str:
+    """Tiempo corto y legible: «0.4 s», «12 s», «3 min 5 s», «1 h 2 min». Un número son ms."""
+    if value is None or value == "":
+        return "—"
+    seconds = value.total_seconds() if isinstance(value, timedelta) else float(value) / 1000
+    if seconds < 1:
+        return f"{round(seconds * 1000)} ms"
+    if seconds < 10:
+        return f"{seconds:.1f} s"
+    whole = round(seconds)
+    if whole < 60:
+        return f"{whole} s"
+    if whole < 3600:
+        return f"{whole // 60} min {whole % 60} s"
+    return f"{whole // 3600} h {whole % 3600 // 60} min"

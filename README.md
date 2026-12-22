@@ -6,7 +6,7 @@
 
 Cauce es un orquestador de flujos de trabajo hecho con Django. Cada flujo es un grafo acíclico dirigido (DAG): se dispara por webhook firmado, por horario o a mano; sus pasos corren en paralelo cuando no dependen entre sí, reintentan con espera creciente cuando un servicio externo falla y dejan una traza completa de cada ejecución.
 
-**Estado:** v0.8.0 (disparadores) cerrada. Sigue la fase 9, la observabilidad. Plan completo en [PLAN.md](PLAN.md).
+**Estado:** v0.9.0 (observabilidad) cerrada. Sigue la fase 10, la seguridad y las pruebas de carga. Plan completo en [PLAN.md](PLAN.md).
 
 ## Arquitectura
 
@@ -63,6 +63,15 @@ uv run mypy src config tests
 uv run lint-imports
 uv run pre-commit install
 ```
+
+## Pruébalo en dos minutos
+
+1. Crea tu cuenta y un espacio en http://localhost:8010.
+2. En *Flujos*, *Nuevo flujo*, elige un ejemplo: ninguno pide credenciales.
+3. Presiona *Publicar* y luego *Ejecutar*; los datos de prueba ya vienen escritos.
+4. Mira el grafo cambiar en vivo. Toca un paso para ver su entrada, salida, intentos y error.
+
+El ejemplo *Fallo y reintento* falla a propósito: crea la tabla que le falta y usa *Reintentar desde el fallo*.
 
 ## Ejecutar un flujo
 

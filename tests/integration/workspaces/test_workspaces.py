@@ -30,9 +30,9 @@ def test_create_workspace_makes_you_owner(client: Client, make_user: MakeUser) -
     user = make_user()
     client.force_login(user)
     response = client.post("/espacios/", {"name": "Operaciones Norte"})
-    assert response["Location"] == "/e/operaciones-norte/"
+    assert response["Location"] == "/e/operaciones-norte/panel/"
     second = client.post("/espacios/", {"name": "Operaciones Norte"})
-    assert re.fullmatch(r"/e/operaciones-norte-[a-z0-9]{4}/", second["Location"])
+    assert re.fullmatch(r"/e/operaciones-norte-[a-z0-9]{4}/panel/", second["Location"])
     workspace = Workspace.objects.get(slug="operaciones-norte")
     assert _role(workspace, user.id) == Role.OWNER
     assert AuditEvent.objects.filter(workspace_id=workspace.id, action="workspace.created").exists()
@@ -72,7 +72,7 @@ class TestInvitations:
         assert "Entrar" in guest_client.get(link).content.decode()
         guest_client.force_login(guest)
         response = guest_client.post(link)
-        assert response["Location"] == f"/e/{workspace.slug}/"
+        assert response["Location"] == f"/e/{workspace.slug}/panel/"
         assert _role(workspace, guest.id) == Role.OPERATOR
         assert guest_client.post(link).status_code == 404  # un solo uso
 

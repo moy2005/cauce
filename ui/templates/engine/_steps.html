@@ -1,0 +1,8 @@
+<ul class="step-list">
+  {% for item in steps %}
+  <li>
+    <div><a id="lista-{{ item.step.node_key }}" href="{% url 'engine:run' access.workspace.slug run.id %}?paso={{ item.step.node_key }}#paso"{% if panel.step.node_key == item.step.node_key %} aria-current="true"{% endif %}><code>{{ item.step.node_key }}</code></a><br><span class="small muted">{{ item.plugin }}</span></div>
+    <c-status :state="item.step.status">{{ item.state.text }}</c-status>
+  </li>
+  {% endfor %}
+</ul>

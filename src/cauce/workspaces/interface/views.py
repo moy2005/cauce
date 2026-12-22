@@ -71,7 +71,7 @@ def workspace_list(request: HttpRequest) -> HttpResponse:
             now=_now(),
             store=deps.store,
         )
-        return redirect(reverse("workspaces:overview", kwargs={"slug": workspace.slug}))
+        return redirect(reverse("insights:dashboard", kwargs={"slug": workspace.slug}))
     context = {
         "form": form,
         "account": get_account(_user_id(request)),
@@ -246,7 +246,7 @@ def invitation(request: HttpRequest, token: str) -> HttpResponse:
             error = failure.detail
         else:
             messages.success(request, f"Ya eres miembro de «{workspace.name}».")
-            return redirect(reverse("workspaces:overview", kwargs={"slug": workspace.slug}))
+            return redirect(reverse("insights:dashboard", kwargs={"slug": workspace.slug}))
     context = {"invitation": found, "account": account, "error": error, "next": request.path}
     return render(request, "workspaces/invitation.html", context, status=422 if error else 200)
 

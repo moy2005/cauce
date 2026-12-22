@@ -1,5 +1,7 @@
 """Los componentes de plantilla producen HTML accesible."""
 
+from datetime import timedelta
+
 import pytest
 from django.template import Context, Template
 from django_cotton.compiler_regex import CottonCompiler  # type: ignore[import-untyped]
@@ -78,3 +80,20 @@ def test_dialog_is_labelled_and_closable() -> None:
 def test_decorative_icons_are_hidden_from_screen_readers() -> None:
     assert 'aria-hidden="true"' in render('<c-icon name="check" />')
     assert 'aria-label="Listo"' in render('<c-icon name="check" label="Listo" />')
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (None, "—"),
+        (0, "0 ms"),
+        (420, "420 ms"),
+        (1500, "1.5 s"),
+        (12_400, "12 s"),
+        (59_900, "1 min 0 s"),
+        (timedelta(minutes=3, seconds=5), "3 min 5 s"),
+        (timedelta(hours=1, minutes=2), "1 h 2 min"),
+    ],
+)
+def test_duration_is_short_and_readable(value: object, text: str) -> None:
+    assert render("{% load ui %}{{ value|duration }}", value=value) == text

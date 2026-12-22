@@ -12,7 +12,7 @@
 {% if workspaces %}
 <ul class="workspace-list">
   {% for workspace, role in workspaces %}
-  <li><a href="{% url 'workspaces:overview' workspace.slug %}"><span class="break">{{ workspace.name }}</span><c-tag>{{ role.label }}</c-tag></a></li>
+  <li><a href="{% url 'insights:dashboard' workspace.slug %}"><span class="break">{{ workspace.name }}</span><c-tag>{{ role.label }}</c-tag></a></li>
   {% endfor %}
 </ul>
 {% else %}

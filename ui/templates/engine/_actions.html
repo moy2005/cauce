@@ -1,0 +1,11 @@
+{% if can_cancel %}
+<c-button variant="danger" icon="cancel" commandfor="cancelar" command="show-modal">Cancelar</c-button>
+<c-dialog id="cancelar" title="¿Cancelar esta ejecución?">
+  <p>Los pasos pendientes no corren y el resultado del que está en curso se descarta. Lo que ya se envió no se deshace.</p>
+  <c-slot name="footer">
+    <button type="button" class="btn btn--secondary" commandfor="cancelar" command="close">Volver</button>
+    <form method="post" action="{% url 'engine:cancel' access.workspace.slug run.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Cancelar ejecución</button></form>
+  </c-slot>
+</c-dialog>
+{% endif %}
+{% if can_retry %}<form method="post" action="{% url 'engine:retry' access.workspace.slug run.id %}">{% csrf_token %}<c-button type="submit" variant="primary" icon="retry">Reintentar desde el fallo</c-button></form>{% endif %}

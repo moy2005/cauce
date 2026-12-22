@@ -18,7 +18,10 @@ from django.utils import timezone
 
 from cauce.datastore.infrastructure.models import DataRow, DataTable
 from cauce.datastore.interface.urls import workspace_patterns as datastore_patterns
+from cauce.engine.infrastructure.models import Run
+from cauce.engine.interface.urls import workspace_patterns as engine_patterns
 from cauce.identity.infrastructure.models import User
+from cauce.insights.interface.urls import workspace_patterns as insights_patterns
 from cauce.triggers.infrastructure.models import CronTrigger, Trigger
 from cauce.triggers.interface.urls import workspace_patterns as trigger_patterns
 from cauce.vault.infrastructure.models import Credential
@@ -65,6 +68,8 @@ ROUTES: list[Route] = [
         ("workflows", workflow_patterns),
         ("datastore", datastore_patterns),
         ("triggers", trigger_patterns),
+        ("engine", engine_patterns),
+        ("insights", insights_patterns),
     )
     for route in _flatten(namespace, patterns)
 ]
@@ -96,6 +101,8 @@ class World:
     other_row: DataRow
     trigger: Trigger
     other_trigger: Trigger
+    run: Run
+    other_run: Run
 
 
 def _invitation(workspace: Workspace, inviter: User, email: str) -> Invitation:
@@ -155,6 +162,16 @@ def _trigger(workflow_id: UUID, owner: User, name: str) -> Trigger:
     return trigger
 
 
+def _run(workflow_id: UUID) -> Run:
+    version = Workflow.objects.get(id=workflow_id).current_version
+    assert version
+    now = timezone.now()
+    run = Run.objects.create(version=version, deadline_at=now + timedelta(hours=1))
+    run.steps.create(node_key="inicio", status="queued", queued_at=now)
+    run.steps.create(node_key="aviso", remaining_deps=1)
+    return run
+
+
 @pytest.fixture
 def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
     owner = make_user()
@@ -191,6 +208,8 @@ def world(make_user: MakeUser, make_workspace: MakeWorkspace) -> World:
         other_row=_row(other, outsider),
         trigger=_trigger(workflow_id, owner, "propio"),
         other_trigger=_trigger(other_workflow_id, outsider, "ajeno"),
+        run=_run(workflow_id),
+        other_run=_run(other_workflow_id),
     )
 
 
@@ -201,7 +220,7 @@ def _kwargs(full: str, slug: str, ids: dict[str, object]) -> dict[str, object]:
 
 def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
     namespace, route, full = item
-    shared = {"key": "aviso", "number": 1}
+    shared = {"key": "aviso", "number": 1, "example": "recorrido"}
     ids: dict[str, object] = shared | (
         {
             "user_id": world.other_member.id,
@@ -212,6 +231,7 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "table_id": world.other_row.table_id,
             "row_id": world.other_row.id,
             "trigger_id": world.other_trigger.id,
+            "run_id": world.other_run.id,
         }
         if foreign_ids
         else {
@@ -223,6 +243,7 @@ def _url(item: Route, world: World, *, foreign_ids: bool = False) -> str:
             "table_id": world.row.table_id,
             "row_id": world.row.id,
             "trigger_id": world.trigger.id,
+            "run_id": world.run.id,
         }
     )
     return reverse(f"{namespace}:{route.name}", kwargs=_kwargs(full, world.workspace.slug, ids))
@@ -301,6 +322,8 @@ def test_ids_from_another_workspace_are_not_found(
     assert DataTable.objects.filter(workspace=world.other).count() == 1
     world.other_trigger.refresh_from_db()
     assert (world.other_trigger.name, world.other_trigger.enabled) == ("ajeno", True)
+    world.other_run.refresh_from_db()
+    assert world.other_run.status == "queued"
 
 
 def test_unknown_workspace_is_not_found(client: Client, world: World) -> None:
@@ -322,7 +345,7 @@ def test_interface_code_never_queries_tenant_models_directly() -> None:
     root = Path(__file__).resolve().parents[3] / "src" / "cauce"
     pattern = re.compile(
         r"\b(Membership|Invitation|ApiToken|ApiTokenScope|Credential|Workflow|WorkflowVersion"
-        r"|Node|Edge|Trigger|WebhookTrigger|CronTrigger|InboundEvent|Run|StepRun)\.objects\b"
+        r"|Node|Edge|Trigger|WebhookTrigger|CronTrigger|InboundEvent|Run|RunDaily|StepRun|StepAttempt)\.objects\b"
     )
     offenders = [
         str(path.relative_to(root))

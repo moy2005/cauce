@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 8 cerradas (v0.1.0 a v0.8.0). Sigue la fase 9 (observabilidad).
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 9 cerradas (v0.1.0 a v0.9.0). Sigue la fase 10.
 
 **Contenido**
 
@@ -274,6 +274,7 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 | `inbound_event` | id, trigger_id, external_event_id, received_at, body_sha256, run_id | único `(trigger_id, external_event_id)` → descarta repetidos |
 | `run` | id, version_id, trigger_id, status, input `jsonb`, idempotency_key, parent_run_id (reintento), started_at, finished_at, deadline_at | único `(version_id, idempotency_key)`; status en CHECK |
 | `step_run` | id, run_id, node_key, status, remaining_deps, output `jsonb`, error_code, error_message, lease_owner, lease_until, queued_at, started_at, finished_at | único `(run_id, node_key)`; FK compuesta `(version, node_key)` vía run |
+| `run_daily` | workflow_id, day, succeeded, failed, cancelled, timed_out | PK `(workflow_id, day)`; totales de las ejecuciones ya borradas |
 | `step_attempt` | step_run_id, number, started_at, finished_at, outcome, http_status, error, duration_ms | PK `(step_run_id, number)` |
 | `data_table` / `data_row` | tabla por espacio; fila con `values jsonb` | único `(workspace_id, name)` |
 | `api_token` | id, workspace_id, prefix, token_sha256, scopes, expires_at, last_used_at | `token_sha256` único |
@@ -301,7 +302,7 @@ Todas las llaves primarias son `uuid` v7 (ordenables por tiempo, no adivinables)
 
 ### Retención y tamaño
 
-Neon gratuito tiene poco espacio: las salidas de paso se truncan a 64 KB (con aviso), y las ejecuciones se borran a los 30 días (configurable por espacio) con una tarea programada. Las métricas agregadas se conservan.
+Neon gratuito tiene poco espacio: las salidas de paso se truncan a 64 KB (con aviso), y las ejecuciones se borran a los 30 días (configurable por espacio) con una tarea programada. Las métricas agregadas se conservan en `run_daily` (flujo, día y total por estado), que se llena en la misma transacción que borra.
 
 ### Migraciones
 
@@ -565,7 +566,7 @@ Estimación para **una persona con ~15 horas por semana**, igual que Docta. Se a
 
 **Fase 8. Disparadores.** Webhook con HMAC y anti-repetición, cron con zona horaria y política de solapamiento, ejecución manual, Worker de Cloudflare con D1 y despertar inteligente. *Hecho:* webhook llega aunque Render esté dormido; cron no consume horas de más. Las dos se comprobaron en local con `wrangler dev` y Django apagado; el despliegue es de la fase 11. Decisión: ADR 0008. Cambios frente al plan: firma Standard Webhooks (el id va firmado) y modo GitHub; no hay disparador de tipo `manual`; tras dormir se recupera siempre solo el último turno, sin opción para cambiarlo; `run.trigger_id` no es llave foránea, para conservar el historial al borrar un disparador. Se agregó pausar y reanudar un flujo (función 10), que faltaba. **Cerrada el 21/12/2026.**
 
-**Fase 9. Observabilidad.** Lista y detalle de ejecuciones, grafo en vivo con colores, panel de nodo, métricas, plantillas de ejemplo cargables. *Hecho:* demo de punta a punta sin tocar la base a mano.
+**Fase 9. Observabilidad.** Lista y detalle de ejecuciones, grafo en vivo con colores, panel de nodo, métricas, plantillas de ejemplo cargables. *Hecho:* demo de punta a punta sin tocar la base a mano: cuenta nueva, ejemplo cargado, publicado, ejecutado, con fallo corregido y reintentado, todo en el navegador y también como prueba automática. Cambios frente al plan: la vista en vivo actualiza el grafo, la lista de pasos y el panel, y responde 204 si nada cambió; la entrada de cada paso no se guarda, se reconstruye con la versión y las salidas; el inicio del flujo admite datos de ejemplo. Falta la retención configurable por espacio: por ahora son 30 días para todos. **Cerrada el 21/12/2026.**
 
 **Fase 10. Endurecimiento.** ZAP, Semgrep, revisión del modelo de amenazas, prueba de carga, CSP, retención, respaldo y restauración probados, datos extremos en la interfaz. *Hecho:* cero hallazgos altos; restauración documentada.
 

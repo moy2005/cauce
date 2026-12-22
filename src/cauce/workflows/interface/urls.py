@@ -24,6 +24,7 @@ flow_patterns: list[URLPattern | URLResolver] = [
 workspace_patterns: list[URLPattern | URLResolver] = [
     path("flujos/", views.workflow_list, name="list"),
     path("flujos/nuevo/", views.new_workflow, name="new"),
+    path("flujos/ejemplos/<slug:example>/", views.use_example, name="example"),
     path("flujos/<uuid:workflow_id>/", include(flow_patterns)),
 ]
 

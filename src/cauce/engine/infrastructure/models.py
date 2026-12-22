@@ -70,6 +70,27 @@ class Run(models.Model):
         return str(self.id)
 
 
+class RunDaily(models.Model):
+    """Totales por flujo y día de las ejecuciones ya borradas (PLAN.md §4: las métricas se
+    conservan). Los de las ejecuciones vivas se calculan al vuelo."""
+
+    pk = models.CompositePrimaryKey("workflow_id", "day")
+    workflow = models.ForeignKey("workflows.Workflow", on_delete=models.CASCADE, related_name="+")
+    day = models.DateField()
+    succeeded = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+    cancelled = models.PositiveIntegerField(default=0)
+    timed_out = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "run_daily"
+        verbose_name = "total diario"
+        verbose_name_plural = "totales diarios"
+
+    def __str__(self) -> str:
+        return f"{self.workflow_id}:{self.day}"
+
+
 class StepRun(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="steps")

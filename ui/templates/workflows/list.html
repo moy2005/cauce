@@ -23,7 +23,7 @@
   </div>
   {% else %}
   <c-empty icon="flow" title="Aún no hay flujos"><p>Un flujo empieza con un disparador y sigue con pasos: pedir datos a una API, transformarlos, avisar por Slack. Crea el primero y arma sus pasos con formularios.</p>
-    {% if can_edit %}<c-slot name="actions"><c-button variant="primary" icon="plus" href="{% url 'workflows:new' access.workspace.slug %}">Nuevo flujo</c-button></c-slot>{% endif %}
+    {% if can_edit %}<c-slot name="actions"><c-button variant="primary" icon="plus" href="{% url 'workflows:new' access.workspace.slug %}">Nuevo flujo</c-button><c-button icon="copy" href="{% url 'workflows:new' access.workspace.slug %}#ejemplos">Usar un ejemplo</c-button></c-slot>{% endif %}
   </c-empty>
   {% endif %}
 </c-panel>

@@ -1,7 +1,7 @@
 """Datos de una ejecución y sus errores."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -16,6 +16,10 @@ LEASE_GRACE_S = 60
 REQUEUE_AFTER_S = 120
 RETENTION_DAYS = 30
 TRUNCATED = "_truncado"
+
+
+def _between(start: datetime | None, end: datetime | None) -> timedelta | None:
+    return end - start if start and end else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +39,10 @@ class RunInfo:
     error_code: str
     error_message: str
 
+    @property
+    def duration(self) -> timedelta | None:
+        return _between(self.started_at, self.finished_at)
+
 
 @dataclass(frozen=True, slots=True)
 class StepInfo:
@@ -49,6 +57,53 @@ class StepInfo:
     error_message: str
     started_at: datetime | None
     finished_at: datetime | None
+    next_attempt_at: datetime | None = None
+    reused: bool = False  # la salida viene de la ejecución que se reintentó
+
+    @property
+    def duration(self) -> timedelta | None:
+        return _between(self.started_at, self.finished_at)
+
+
+@dataclass(frozen=True, slots=True)
+class AttemptInfo:
+    number: int
+    started_at: datetime
+    finished_at: datetime | None
+    outcome: str
+    http_status: int | None
+    error: str
+    duration_ms: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class RunSummary:
+    """Una fila de la lista: sin la entrada, que puede pesar hasta 256 KB."""
+
+    id: UUID
+    workflow_id: UUID
+    workflow_name: str
+    version_number: int | None
+    status: str
+    trigger_id: UUID | None
+    parent_id: UUID | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    error_code: str
+    error_message: str
+
+    @property
+    def duration(self) -> timedelta | None:
+        return _between(self.started_at, self.finished_at)
+
+
+@dataclass(frozen=True, slots=True)
+class RunFilters:
+    statuses: tuple[str, ...] = ()  # vacío: todos
+    workflow_id: UUID | None = None
+    since: datetime | None = None
+    until: datetime | None = None  # sin incluirlo
 
 
 class RunNotRetryableError(ConflictError):

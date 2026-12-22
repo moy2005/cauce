@@ -60,6 +60,13 @@ def create_table(
     return info
 
 
+def ensure_table(access: Access, name: str, *, ip: str, now: datetime, store: TableStore) -> None:
+    """Crea la tabla solo si falta. Para los flujos de ejemplo."""
+    authorize(access, Action.TABLES_EDIT)
+    if not store.name_taken(access.workspace.id, check_name(name)):
+        create_table(access, name, ip=ip, now=now, store=store)
+
+
 def delete_table(access: Access, table_id: UUID, *, ip: str, store: TableStore) -> None:
     info = get_table(access, table_id, store=store)
     authorize(access, Action.TABLES_EDIT)

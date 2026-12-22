@@ -1,7 +1,7 @@
-<c-vars label name id="" type="text" hint="" error="" value="" placeholder="" required="" multiline="" mono="" />
+<c-vars label name id="" type="text" hint="" error="" value="" placeholder="" required="" plain="" multiline="" mono="" />
 {% with fid=id|default:name %}
 <div class="field">
-  <label for="{{ fid }}">{{ label }}{% if not required %} <span class="muted">(opcional)</span>{% endif %}</label>
+  <label for="{{ fid }}">{{ label }}{% if not required and not plain %} <span class="muted">(opcional)</span>{% endif %}</label>
   {% if multiline %}<textarea class="input{% if mono %} input--mono{% endif %}" id="{{ fid }}" name="{{ name }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if hint or error %} aria-describedby="{{ fid }}-desc"{% endif %} {{ attrs }}>{{ value }}</textarea>{% else %}<input class="input{% if mono %} input--mono{% endif %}" id="{{ fid }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if hint or error %} aria-describedby="{{ fid }}-desc"{% endif %} {{ attrs }}>{% endif %}
   {% if error %}<p class="field-error" id="{{ fid }}-desc"><c-icon name="error" />{{ error }}</p>{% elif hint %}<p class="field-hint" id="{{ fid }}-desc">{{ hint }}</p>{% endif %}
 </div>

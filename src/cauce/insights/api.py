@@ -1,1 +1,2 @@
-"""Única entrada pública del módulo `insights` para los demás módulos. Se llena en su fase."""
+"""Única entrada pública del módulo `insights`. Vacía a propósito: es la capa más alta y
+ningún módulo depende de ella."""

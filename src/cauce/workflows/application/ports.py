@@ -6,6 +6,7 @@ from uuid import UUID
 
 from cauce.workflows.domain.definition import Definition
 from cauce.workflows.domain.workflows import VersionInfo, WorkflowInfo
+from cauce.workspaces.api import Access
 
 # Recibe la definición vigente (borrador, o copia de la publicada) y devuelve la nueva.
 Change = Callable[[Definition], Definition]
@@ -42,6 +43,10 @@ class WorkflowStore(Protocol):
         self, workspace_id: UUID, workflow_id: UUID, status: str, now: datetime
     ) -> bool: ...
     def delete(self, workspace_id: UUID, workflow_id: UUID) -> bool: ...
+
+
+class EnsureTable(Protocol):
+    def __call__(self, access: Access, name: str, *, ip: str) -> None: ...
 
 
 class CredentialLookup(Protocol):

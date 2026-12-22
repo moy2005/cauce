@@ -1,0 +1,2 @@
+{% comment %}El sondeo se vuelve a armar solo mientras la ejecución está activa.{% endcomment %}
+<div id="ejecucion-sondeo" hidden{% if active %} hx-get="{{ poll_url }}" hx-trigger="every {{ poll_ms }}ms" hx-swap="outerHTML"{% endif %}></div>

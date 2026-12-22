@@ -22,6 +22,7 @@ import structlog
 from django.db import transaction
 
 from cauce.engine.application.ports import ContextFactory, CredentialOpener, Dispatcher, RunStore
+from cauce.engine.application.replay import template_data
 from cauce.engine.domain.retry import backoff, can_retry
 from cauce.engine.domain.routing import Decision, Outcome, Route, decide, has_error_route
 from cauce.engine.domain.runs import (
@@ -256,14 +257,7 @@ class Engine:
         )
 
     def _template_data(self, run: RunInfo) -> dict[str, Any]:
-        nodes: dict[str, Any] = {}
-        for step in self.store.steps(run.id):
-            if step.status == StepStatus.SUCCEEDED:
-                nodes[step.node_key] = {"status": step.status, "output": step.output}
-            elif step.status == StepStatus.FAILED:
-                error = {"code": step.error_code, "message": step.error_message}
-                nodes[step.node_key] = {"status": step.status, "output": None, "error": error}
-        return {"trigger": run.input, "nodes": nodes, "run": {"id": str(run.id)}}
+        return template_data(run, self.store.steps(run.id))
 
     def _run_node(self, run: RunInfo, node: NodeSpec) -> Result:
         if node.plugin == TRIGGER:
