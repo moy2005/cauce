@@ -502,6 +502,11 @@ class Engine:
         """Cada minuto: pasos de procesos muertos, avisos perdidos, ejecuciones vencidas,
         cola de cada flujo y datos viejos (PLAN.md §5)."""
         now = self.now()
+        # Primero las vencidas: tras restaurar una copia o un apagón largo, sus pasos no
+        # deben volver a llamar a nadie.
+        overdue = self.store.overdue_runs(now)
+        for run_id in overdue:
+            self._time_out(run_id)
         lost = self.store.expired_leases(now)
         for header in lost:
             self._lost(header)
@@ -509,9 +514,6 @@ class Engine:
         again += self.store.due_steps(now)
         if again:
             self.dispatcher.dispatch(again)
-        overdue = self.store.overdue_runs(now)
-        for run_id in overdue:
-            self._time_out(run_id)
         stalled = self.store.stalled_runs()
         for run_id in stalled:
             self.advance(run_id)
