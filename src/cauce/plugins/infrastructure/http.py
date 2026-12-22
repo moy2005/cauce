@@ -8,8 +8,10 @@
 - Respuesta de hasta 5 MB y 30 s en total.
 """
 
+import ssl
 import time
 from collections.abc import Mapping
+from functools import cache, cached_property
 from typing import Any
 from urllib.parse import urljoin
 
@@ -31,6 +33,12 @@ _SENSITIVE = {"authorization", "cookie", "proxy-authorization"}
 USER_AGENT = "Cauce/1.0 (+https://github.com/moy2005/cauce)"
 
 
+@cache
+def _tls() -> ssl.SSLContext:
+    """Cargar los certificados raíz tarda (medio segundo en Windows): una vez por proceso."""
+    return httpx.create_ssl_context(trust_env=False)
+
+
 class SafeHttpClient:
     def __init__(
         self,
@@ -43,11 +51,17 @@ class SafeHttpClient:
         self._resolver = resolver
         self._timeout = timeout
         self._max_bytes = max_bytes
-        self._client = httpx.Client(
-            transport=transport,
-            timeout=httpx.Timeout(timeout),
+        self._transport = transport
+
+    @cached_property
+    def _client(self) -> httpx.Client:
+        """Se crea al primer uso: la mayoría de los pasos no salen a la red."""
+        return httpx.Client(
+            transport=self._transport,
+            timeout=httpx.Timeout(self._timeout),
             follow_redirects=False,
             trust_env=False,  # sin proxies del entorno: la IP validada es la que se usa
+            verify=_tls() if self._transport is None else True,
         )
 
     def _pin(self, url: httpx.URL) -> tuple[httpx.URL, str]:

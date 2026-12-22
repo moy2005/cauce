@@ -1,6 +1,7 @@
 """Suite SSRF: ninguna petición de un flujo llega a la red interna (PLAN.md §6, ADR 0006)."""
 
 import smtplib
+import ssl
 from typing import Any, ClassVar
 
 import httpx
@@ -266,3 +267,24 @@ class TestSmtp:
             "text/plain",
             "text/html",
         }
+
+
+def test_tls_is_verified_and_loaded_once_only_when_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cauce.plugins.infrastructure import http as module
+
+    module._tls.cache_clear()
+    loads: list[ssl.SSLContext] = []
+    real = httpx.create_ssl_context
+
+    def counted(**kwargs: Any) -> ssl.SSLContext:
+        loads.append(real(**kwargs))
+        return loads[-1]
+
+    monkeypatch.setattr(httpx, "create_ssl_context", counted)
+    first, second = SafeHttpClient(), SafeHttpClient()
+    assert loads == []
+    assert first._client is not second._client  # las cookies de un paso no pasan a otro
+    assert len(loads) == 1
+    assert loads[0].verify_mode == ssl.CERT_REQUIRED
+    assert loads[0].check_hostname
+    module._tls.cache_clear()
