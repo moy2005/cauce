@@ -159,6 +159,8 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 DEFAULT_FROM_EMAIL = ENV.default_from_email
 SITE_URL = ENV.site_url
+# Con qué cambio se publicó; lo muestra /health/live para confirmar un despliegue.
+RELEASE = ENV.render_git_commit[:12]
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
@@ -184,7 +186,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Cauce",
     "DESCRIPTION": "API de Cauce: flujos, ejecuciones y disparadores.",
-    "VERSION": "0.1.0",
+    "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAuthenticated"],
 }

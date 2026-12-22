@@ -62,6 +62,19 @@ class Env(BaseSettings):
     # cada disparo despierta el servicio unos 15 minutos.
     schedule_min_minutes: int = Field(default=1, ge=1, le=1440)
 
+    # Render los pone solo: así el servicio funciona sin escribir su dirección a mano.
+    render_external_hostname: str = ""
+    render_external_url: str = ""
+    render_git_commit: str = ""
+
+    @model_validator(mode="after")
+    def defaults_from_render(self) -> "Env":
+        if self.render_external_hostname and not self.django_allowed_hosts:
+            self.django_allowed_hosts = [self.render_external_hostname]
+        if self.render_external_url and "site_url" not in self.model_fields_set:
+            self.site_url = self.render_external_url
+        return self
+
     @model_validator(mode="after")
     def edge_needs_both(self) -> "Env":
         if bool(self.edge_url) != bool(self.edge_secret.get_secret_value()):

@@ -1,6 +1,6 @@
 [project]
 name = "cauce"
-version = "0.1.0"
+version = "1.0.0"
 description = "Orquestador de flujos tipo DAG: ejecución paralela, reintentos con backoff, credenciales cifradas y trazas por paso."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
@@ -67,7 +67,7 @@ select = [
 # Cada plugin implementa `execute(config, ctx)`; varios no necesitan el contexto.
 "src/cauce/plugins/application/builtin/*" = ["ARG002"]
 # Herramienta de línea de comandos: llama a docker con argumentos fijos.
-"infra/**" = ["S603", "S607"]
+"infra/**" = ["S603", "S607", "T201"]
 "config/settings/local.py" = ["S105"]
 "config/settings/test.py" = ["S105"]
 
