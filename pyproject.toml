@@ -35,7 +35,7 @@ dev = [
     "ruff>=0.17",
     # Tope: django-stubs 5.2 exige mypy<1.20 (ver .github/dependabot.yml).
     "mypy>=1.13,<1.20",
-    "django-stubs[compatible-mypy]>=5.2,<5.3",
+    "django-stubs>=5.2,<5.3",
     # Desde la 3.17 exige django-stubs 6 (Django 6); seguimos en Django 5.2 LTS.
     "djangorestframework-stubs>=3.16,<3.17",
     "celery-types>=0.23",
