@@ -26,11 +26,13 @@
   border: var(--border) solid var(--color-rail-line);
   border-radius: var(--radius);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
   & .label { color: var(--color-on-rail-2); font-weight: 500; }
 }
 
 .rail-nav {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* un nombre largo se corta, no ensancha el menú */
   gap: var(--space-1);
   & a {
     display: flex;

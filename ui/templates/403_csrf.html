@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}Página vencida · Cauce{% endblock %}
+{% block card %}
+<h1>La página venció</h1>
+<p>Pasó mucho tiempo o se cerró la sesión, así que no guardamos el cambio. Vuelve a abrir la página e inténtalo de nuevo.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}
