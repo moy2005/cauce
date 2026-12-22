@@ -24,6 +24,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any
@@ -365,12 +366,17 @@ def zap() -> int:
     }.items():
         plan = plan.replace(f"@{name}@", value)
     (folder / "plan.yaml").write_text(plan, encoding="utf-8")
+    started = datetime.now(UTC).isoformat()
     done = compose("run", "--rm", "zap", check=False)
     (folder / "zap.log").write_text(done.stdout, encoding="utf-8")
+    logs = compose("logs", "--no-log-prefix", "--since", started, "web").stdout
+    (folder / "web.log").write_text(logs, encoding="utf-8")
     result = folder / "reporte.json"
     if not result.exists():
         return report(["ZAP no terminó:\n" + done.stdout[-3000:]])
-    problems = []
+    problems = [
+        f"Error 500: {line[:300]}" for line in logs.splitlines() if '"level": "error"' in line
+    ]
     for site in json.loads(result.read_text(encoding="utf-8"))["site"]:
         for alert in site["alerts"]:
             say(f"{alert['riskdesc']}: {alert['name']} ({alert['count']})")

@@ -3,12 +3,17 @@ env:
   contexts:
     - name: cauce
       urls: ["http://web:8000/", "http://web:8000/e/@SLUG@/panel/"]
-      includePaths: ["http://web:8000/.*"]
+      # Solo el espacio de esta corrida: la misma cuenta puede tener otros.
+      includePaths:
+        - "http://web:8000/"
+        - "http://web:8000/(entrar|registro|espacios|cuenta|invitacion|health|h|edge|api)/.*"
+        - "http://web:8000/e/@SLUG@/.*"
       # Cerrar la sesión o borrar el espacio dejaría el resto del escaneo sin nada que ver.
       excludePaths:
         - "http://web:8000/salir/.*"
-        - "http://web:8000/e/@SLUG@/borrar/.*"
-        - "http://web:8000/e/@SLUG@/miembros/salir/.*"
+        - "http://web:8000/e/@SLUG@/ajustes/borrar/.*"
+        - "http://web:8000/e/@SLUG@/salir/.*"
+        - "http://web:8000/e/@SLUG@/tokens/.*/revocar/.*"
         - "http://web:8000/static/.*"
   parameters:
     failOnError: true
@@ -27,11 +32,11 @@ jobs:
   - type: openapi
     parameters: {apiUrl: "http://web:8000/api/v1/schema/", targetUrl: "http://web:8000", context: cauce}
   - type: spider
-    parameters: {context: cauce, maxDuration: 3, maxDepth: 6}
+    parameters: {context: cauce, maxDuration: 3, maxDepth: 6, handleParameters: ignore_value}
   - type: passiveScan-wait
     parameters: {maxDuration: 3}
   - type: activeScan
-    parameters: {context: cauce, maxScanDurationInMins: 12, maxRuleDurationInMins: 2, threadPerHost: 8}
+    parameters: {context: cauce, maxScanDurationInMins: 25, maxRuleDurationInMins: 2, threadPerHost: 8}
   - type: report
     parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: reporte.json}
   - type: report
