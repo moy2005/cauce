@@ -2,7 +2,6 @@
 {% block title %}{{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
 <c-page-head :title="access.workspace.name" subtitle="Tu rol: {{ access.role.label }}" />
-<c-notice tone="info" title="Flujos, ejecuciones y tablas llegan en las próximas fases">Por ahora puedes invitar a tu equipo, repartir roles y crear tokens de API.</c-notice>
 <c-panel title="Lo que puedes hacer con tu rol">
   <ul class="permission-list">{% for label in permissions %}<li><c-icon name="check" />{{ label }}</li>{% endfor %}</ul>
 </c-panel>

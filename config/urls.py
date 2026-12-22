@@ -27,6 +27,7 @@ urlpatterns = [
     path("", include("cauce.datastore.interface.urls")),
     path("", include("cauce.engine.interface.urls")),
     path("", include("cauce.triggers.interface.urls")),
+    path("", include("cauce.insights.interface.urls")),
     path("", pages.home, name="home"),
 ]
 
