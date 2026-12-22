@@ -51,7 +51,7 @@ from cauce.plugins.api import (
     WaitFor,
     get_plugin,
 )
-from cauce.shared.api import NotFoundError
+from cauce.shared.api import NotFoundError, clean_json
 from cauce.shared.domain.redaction import redact, secret_scope
 from cauce.templating.api import TemplateProblemError, evaluate, render_value
 from cauce.workflows.api import NodeSpec, RunnableVersion
@@ -107,11 +107,13 @@ def _http_status(code: str) -> int | None:
 
 def _fit(output: Any) -> Any:
     """La salida se guarda como JSON de hasta 64 KB; si pasa, queda solo un aviso."""
-    text = json.dumps(output, ensure_ascii=False, default=str)
+    # Primero a tipos JSON (`default=str`), luego sin lo que PostgreSQL no acepta.
+    output = clean_json(json.loads(json.dumps(output, default=str)))
+    text = json.dumps(output, ensure_ascii=False)
     size = len(text.encode())
     if size > MAX_OUTPUT_BYTES:
         return {TRUNCATED: f"La salida pesaba {size // 1024} KB y el máximo es 64 KB."}
-    return json.loads(text)
+    return output
 
 
 @dataclass
@@ -152,7 +154,8 @@ class Engine:
         reuse: Mapping[str, tuple[Any, bool]] | None = None,
     ) -> tuple[UUID, bool]:
         """Crea la ejecución; si la clave de idempotencia ya existe, devuelve la anterior."""
-        if len(json.dumps(input, default=str).encode()) > MAX_INPUT_BYTES:
+        input = clean_json(input)
+        if len(json.dumps(input, ensure_ascii=False).encode()) > MAX_INPUT_BYTES:
             raise InputTooLargeError
         plan = self.plan(version_id)
         reuse = reuse or {}
@@ -521,6 +524,13 @@ class Engine:
         if any(summary.values()):
             log.info("reconciled", **summary)
         return summary
+
+    def next_due(self) -> datetime | None:
+        """Cuándo hace falta que el servicio esté despierto: ya, si hay pasos por correr; a
+        la hora del próximo reintento o espera; nunca (`None`), si no hay nada en curso."""
+        if self.store.has_pending_work():
+            return self.now()
+        return self.store.next_scheduled()
 
     def _lost(self, header: StepHeader) -> None:
         run = self.store.run(header.run_id)
