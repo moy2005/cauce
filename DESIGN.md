@@ -104,7 +104,7 @@ Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cue
 
 ## Grafo
 
-El grafo es SVG generado en el servidor (`workflows/_graph.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace a su formulario; los pasos con problemas se marcan como fallidos.
+El grafo es SVG generado en el servidor (`workflows/_graph.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace a su formulario; los pasos con problemas se marcan como fallidos. En una ejecución, cada nodo dice su estado con color, ícono y texto; el paso elegido lleva un aro, y las conexiones que no se tomaron se ven tenues.
 
 - Nodo: tarjeta de 180 × 56 con clave en monoespaciada, plugin debajo y el ícono de estado arriba a la derecha.
 - Estados: borde y fondo suave del color del estado; en curso, el borde late (se detiene con «reducir movimiento»); pendiente, borde punteado; falló, borde grueso.

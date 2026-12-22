@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-12-21
+
+### Añadido
+
+- Fase 9: observabilidad. Lista de ejecuciones del espacio con filtros por estado, flujo y fecha.
+- Detalle de cada ejecución con el grafo en vivo: cada paso cambia de color, ícono y texto sin recargar la página, y se ve qué camino se tomó.
+- Panel de cada paso con su entrada ya resuelta, su salida, sus intentos y su error.
+- Botones para cancelar una ejecución y para reintentarla desde el fallo.
+- Panel del espacio: tasa de éxito, ejecuciones por día, fallos recientes y tiempos por tipo de paso.
+- Cinco flujos de ejemplo que se cargan con un clic y no piden credenciales.
+- Datos de ejemplo en el inicio de un flujo: aparecen ya escritos al ejecutarlo a mano.
+- API v1: lista de ejecuciones del espacio, cancelar y reintentar.
+
+### Cambiado
+
+- Al entrar a un espacio se abre su panel.
+- Los totales por día se conservan después de borrar las ejecuciones de más de 30 días.
+- Los pasos corren más rápido: el cliente HTTP se crea solo si el paso lo usa y los certificados se cargan una vez.
+
+### Corregido
+
+- La API devolvía a veces los pasos de una ejecución en otro orden.
+- Si la sesión vence con una página abierta, la página se recarga y pide entrar.
+
 ## [0.8.0] - 2026-12-21
 
 ### Añadido
