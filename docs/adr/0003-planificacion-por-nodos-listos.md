@@ -21,6 +21,15 @@ Cada paso guarda `remaining_deps` (aristas entrantes pendientes). Al terminar un
 
 El orden topológico (algoritmo de Kahn) se usa al **publicar** para validar que no haya ciclos y para dibujar el grafo, no para ejecutar.
 
+### Ajuste al implementarlo (fase 7, 2026-12-21)
+
+Con un solo contador que baja únicamente al tomar la arista no se distingue «falta resolver» de «se resolvió y no se tomó». Cada paso guarda dos:
+
+- `remaining_deps`: aristas entrantes por resolver. Baja siempre, se tome o no la arista.
+- `taken_deps`: cuántas se tomaron.
+
+Con `remaining_deps = 0`, el paso corre si `taken_deps > 0`; si no, se salta y el salto se propaga. Una unión corre con una sola arista tomada.
+
 ## Alternativas
 
 - **Canvas por niveles** (propuesta original): más simple de explicar, peor paralelismo y sin reanudación limpia.
@@ -32,3 +41,5 @@ El orden topológico (algoritmo de Kahn) se usa al **publicar** para validar que
 - Condiciones, ramas de error, cancelación y reintento desde el fallo se resuelven con el mismo mecanismo.
 - Celery se sigue usando (`group` para despachar nodos listos, `retry` diferido con backoff), pero el orden lo decide el motor.
 - Requiere pruebas de concurrencia: dos padres que terminan a la vez no deben liberar dos veces al hijo (lo garantiza el `UPDATE` atómico).
+- Quien cambia varios pasos bloquea antes la ejecución. Sin ese orden único, dos padres que comparten hijos en distinto orden se interbloquean.
+- El cupo de ejecuciones simultáneas se cuenta bajo un candado por flujo (`pg_advisory_xact_lock`).
