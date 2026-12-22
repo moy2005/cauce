@@ -106,7 +106,8 @@ def _account(request: HttpRequest) -> Account:
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 def sign_up(request: HttpRequest) -> HttpResponse:
-    if request.user.is_authenticated:
+    # Quien está en la demostración sí puede: al registrarse cambia a su cuenta nueva.
+    if request.user.is_authenticated and not getattr(request.user, "expires_at", None):
         return redirect(_next_url(request))
     form = SignupForm(request.POST or None)
     error = ""

@@ -15,7 +15,7 @@ from cauce.engine.interface import deps
 from cauce.identity.infrastructure.models import User
 from cauce.workflows.infrastructure.models import Workflow
 from cauce.workspaces.infrastructure.models import Workspace
-from tests.conftest import MakeUser, MakeWorkspace
+from tests.conftest import PASSWORD, MakeUser, MakeWorkspace
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -92,6 +92,17 @@ def test_shares_the_signup_limit_and_the_captcha(client: Client, settings: LazyS
     rejected = client.post("/demo/", REMOTE_ADDR="10.9.8.7")
     assert rejected.status_code == 400
     assert User.objects.count() == 5
+
+
+def test_a_guest_can_sign_up(client: Client) -> None:
+    page = client.get(_open(client)).content.decode()
+    assert 'href="/registro/"' in page
+    assert client.get("/registro/").status_code == 200
+    data = {"full_name": "Ana", "email": "ana@ejemplo.com"}
+    answer = client.post("/registro/", {**data, "password1": PASSWORD, "password2": PASSWORD})
+    assert answer.headers["Location"] == "/espacios/"
+    assert client.get("/cuenta/").context["account"].email == "ana@ejemplo.com"
+    assert client.session.get_expiry_age() > 7 * 24 * 3600  # ya no vence con la demo
 
 
 def test_can_be_turned_off(client: Client, settings: LazySettings) -> None:
