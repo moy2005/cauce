@@ -50,6 +50,7 @@ Todo quedó corregido, con una prueba que lo vigila.
 | El servicio web abría una conexión a PostgreSQL por petición y no la soltaba: el tráfico normal podía agotarlas y tirar el servicio | Medio | Grupo de 10 conexiones compartidas |
 | No había tope de peticiones por token ni de ejecuciones por día | Medio | Límites por token, por día, de flujos y de espacios |
 | Tras restaurar una copia, los pasos a medias podían repetir llamadas viejas | Medio | Primero se vencen las ejecuciones viejas |
+| Dos cambios simultáneos sobre lo mismo (borrar y editar, por ejemplo) terminaban en error 500; lo encontró ZAP | Bajo | La petición que pierde recibe 404 o 409 con una explicación |
 | Las sesiones vencidas nunca se borraban | Bajo | Se borran cada minuto, por tandas |
 
 ## Riesgos que se aceptan
@@ -68,7 +69,7 @@ Todo quedó corregido, con una prueba que lo vigila.
 |---|---|---|
 | Ruff (reglas de Bandit) y Semgrep | Cada PR | Cualquier hallazgo |
 | pip-audit y gitleaks | Cada PR | Cualquier hallazgo |
-| OWASP ZAP, activo y con sesión iniciada | Cada noche | Riesgo medio o alto |
+| OWASP ZAP, activo y con sesión iniciada | Cada noche | Riesgo medio o alto, o cualquier error 500 |
 
 Cinco reglas de Semgrep están apagadas en CI porque no entienden este proyecto (por ejemplo, toman `{{ attrs }}` de django-cotton, que ya sale escapado, por un atributo sin comillas). Las excepciones puntuales llevan su motivo junto al código.
 

@@ -90,7 +90,10 @@ class DjangoWorkspaceStore:
         return Membership.objects.filter(user_id=user_id, role=Role.OWNER).count()
 
     def delete(self, workspace_id: UUID) -> None:
-        Workspace.objects.filter(id=workspace_id).delete()
+        with transaction.atomic():
+            # Primero se bloquea la fila: nadie agrega miembros o tokens a medio borrar.
+            Workspace.objects.select_for_update().filter(id=workspace_id).first()
+            Workspace.objects.filter(id=workspace_id).delete()
 
     def list_for_user(self, user_id: UUID) -> list[tuple[WorkspaceInfo, Role]]:
         memberships = (

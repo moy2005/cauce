@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}Cambio simultáneo · Cauce{% endblock %}
+{% block card %}
+<h1>Alguien más cambió esto al mismo tiempo</h1>
+<p>No guardamos tu cambio para no pisar el otro. Vuelve a abrir la página, revisa cómo quedó e inténtalo de nuevo.</p>
+<div class="actions"><c-button variant="primary" href="{{ request.path }}">Volver a abrir</c-button><c-button href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}

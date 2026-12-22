@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 from cauce.shared.domain.errors import DomainError
+from cauce.shared.interface.collisions import as_conflict
 
 CONTENT_TYPE = "application/problem+json"
 logger = structlog.get_logger(__name__)
@@ -54,6 +55,7 @@ def problem(
 
 def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     request = context.get("request")
+    exc = as_conflict(exc) or exc
     if isinstance(exc, DomainError):
         return problem(
             code=exc.code,

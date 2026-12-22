@@ -267,5 +267,9 @@ class DjangoWorkflowStore:
         )
 
     def delete(self, workspace_id: UUID, workflow_id: UUID) -> bool:
-        deleted, _ = Workflow.objects.for_workspace(workspace_id).filter(id=workflow_id).delete()
+        rows = Workflow.objects.for_workspace(workspace_id).filter(id=workflow_id)
+        with transaction.atomic():
+            # En el mismo orden que `edit` (flujo y luego versiones), o se bloquean entre sí.
+            rows.select_for_update().first()
+            deleted, _ = rows.delete()
         return deleted > 0
