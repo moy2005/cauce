@@ -29,6 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - El servicio web abría una conexión a PostgreSQL por petición y podía agotarlas.
 - Tras restaurar una copia o un apagón largo, los pasos a medias de ejecuciones viejas ya no repiten sus llamadas.
 - Dos cambios al mismo tiempo sobre lo mismo ya no dan error 500: uno se guarda y el otro recibe un aviso.
+- Un carácter nulo en un formulario o en una dirección ya no da error 500.
 - Las sesiones vencidas se borran de la base.
 - Los nombres muy largos ya no desbordan el menú, los títulos ni los formularios.
 - En el teléfono, la página de miembros ya no se desplaza hacia los lados.

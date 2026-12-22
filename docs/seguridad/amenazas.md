@@ -51,6 +51,7 @@ Todo quedó corregido, con una prueba que lo vigila.
 | No había tope de peticiones por token ni de ejecuciones por día | Medio | Límites por token, por día, de flujos y de espacios |
 | Tras restaurar una copia, los pasos a medias podían repetir llamadas viejas | Medio | Primero se vencen las ejecuciones viejas |
 | Dos cambios simultáneos sobre lo mismo (borrar y editar, por ejemplo) terminaban en error 500; lo encontró ZAP | Bajo | La petición que pierde recibe 404 o 409 con una explicación |
+| Un carácter nulo en un formulario, en la API o en la dirección de un webhook daba error 500; lo encontró ZAP | Bajo | 400 con una explicación, o 404 |
 | Las sesiones vencidas nunca se borraban | Bajo | Se borran cada minuto, por tandas |
 
 ## Riesgos que se aceptan

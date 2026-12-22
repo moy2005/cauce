@@ -13,7 +13,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from cauce.shared.domain.errors import NotFoundError
-from cauce.shared.interface.collisions import as_conflict
+from cauce.shared.interface.database_errors import translate
 from cauce.workspaces.application.access import get_access
 from cauce.workspaces.domain.policy import Action
 from cauce.workspaces.domain.workspaces import Access
@@ -48,10 +48,11 @@ def workspace_view[**P](
                 return view(request, access, *args, **kwargs)
             except NotFoundError as missing:  # lo borraron entre la consulta y el cambio
                 raise Http404 from missing
-            except DatabaseError as error:
-                if as_conflict(error) is None:
+            except (DatabaseError, UnicodeEncodeError) as error:
+                known = translate(error)
+                if known is None:
                     raise
-                return render(request, "409.html", status=409)
+                return render(request, f"{known.status}.html", status=known.status)
 
         guarded: BoundView = login_required(require_http_methods(list(methods))(wrapper))
 

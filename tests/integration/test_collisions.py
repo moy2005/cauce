@@ -8,7 +8,7 @@ from django.test import Client
 from psycopg import errors
 
 from cauce.shared.domain.errors import NotFoundError
-from cauce.shared.interface.collisions import as_conflict
+from cauce.shared.interface.database_errors import translate
 from cauce.vault.application import credentials
 from cauce.workspaces.infrastructure.models import Membership, Workspace
 from cauce.workspaces.infrastructure.store import DjangoWorkspaceStore
@@ -27,6 +27,7 @@ def _raised(error: type[DatabaseError], cause: Exception) -> DatabaseError:
         (NotFoundError(), 404, "No encontramos esta página"),
         (_raised(IntegrityError, errors.UniqueViolation()), 409, "al mismo tiempo"),
         (_raised(OperationalError, errors.DeadlockDetected()), 409, "al mismo tiempo"),
+        (DatabaseError("Save with update_fields did not affect any rows."), 409, "al mismo"),
     ],
 )
 def test_screens_explain_the_collision(
@@ -52,8 +53,8 @@ def test_screens_explain_the_collision(
 
 
 def test_other_database_errors_are_still_bugs() -> None:
-    assert as_conflict(_raised(IntegrityError, errors.CheckViolation())) is None
-    assert as_conflict(ValueError()) is None
+    assert translate(_raised(IntegrityError, errors.CheckViolation())) is None
+    assert translate(ValueError()) is None
 
 
 @pytest.mark.django_db(transaction=True)
@@ -78,6 +79,6 @@ def test_joining_a_workspace_that_is_being_deleted_is_a_collision(
 
     with pytest.raises(IntegrityError) as lost:
         join_meanwhile()
-    assert as_conflict(lost.value) is not None
+    assert translate(lost.value) is not None
     assert not Workspace.objects.filter(id=workspace.id).exists()
     assert not Membership.objects.filter(workspace_id=workspace.id).exists()

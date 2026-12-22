@@ -1,0 +1,7 @@
+{% extends "layouts/card.html" %}
+{% block title %}Datos no válidos · Cauce{% endblock %}
+{% block card %}
+<h1>No pudimos leer lo que enviaste</h1>
+<p>Tiene caracteres que no se pueden guardar. Si pegaste el texto desde otro programa, escríbelo a mano e inténtalo de nuevo.</p>
+<div class="actions"><c-button variant="primary" href="{% url 'home' %}">Ir al inicio</c-button></div>
+{% endblock %}
