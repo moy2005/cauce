@@ -8,7 +8,7 @@ from cauce.engine.application.engine import Engine
 from cauce.engine.domain.events import Actions
 from cauce.engine.domain.runs import NotPublishedError, RunInfo, StepInfo
 from cauce.shared.api import NotFoundError
-from cauce.workflows.api import current_version
+from cauce.workflows.api import current_version, workflow_info
 from cauce.workspaces.api import Access, Action, authorize
 
 
@@ -25,9 +25,21 @@ def get_run(access: Access, run_id: UUID, *, engine: Engine) -> tuple[RunInfo, l
     return run, engine.store.steps(run.id)
 
 
+def recent_runs(access: Access, workflow_id: UUID, limit: int, *, engine: Engine) -> list[RunInfo]:
+    authorize(access, Action.RUNS_VIEW)
+    if workflow_info(access.workspace.id, workflow_id) is None:
+        raise NotFoundError
+    return engine.store.recent(access.workspace.id, workflow_id, limit)
+
+
 def run_now(access: Access, workflow_id: UUID, input: Any, *, ip: str, engine: Engine) -> UUID:
     """Ejecución manual con la última versión publicada."""
     authorize(access, Action.RUNS_EXECUTE)
+    workflow = workflow_info(access.workspace.id, workflow_id)
+    if workflow is None:
+        raise NotFoundError
+    if workflow.status == "archived":
+        raise NotPublishedError("El flujo está archivado. Restáuralo para ejecutarlo.")
     version = current_version(access.workspace.id, workflow_id)
     if version is None:
         raise NotPublishedError

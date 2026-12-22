@@ -4,6 +4,7 @@ from uuid import UUID
 
 from celery import shared_task
 
+from cauce.engine.application.ticks import tick
 from cauce.engine.infrastructure.dispatch import EXECUTE_STEP, RECONCILE
 from cauce.engine.interface import deps
 
@@ -15,4 +16,4 @@ def execute_step(step_id: str) -> None:
 
 @shared_task(name=RECONCILE, ignore_result=True)
 def reconcile() -> dict[str, int]:
-    return deps.engine().reconcile()
+    return tick(deps.engine())

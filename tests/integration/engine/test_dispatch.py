@@ -7,8 +7,10 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from cauce.engine.application import ticks
 from cauce.engine.infrastructure import dispatch
 from cauce.engine.infrastructure.dispatch import CeleryDispatcher, EmbeddedDispatcher
+from cauce.engine.interface import deps
 from config.celery import app
 
 
@@ -88,3 +90,32 @@ def test_tasks_are_registered_and_beat_reconciles_every_minute() -> None:
     app.loader.import_default_modules()
     assert {"engine.execute_step", "engine.reconcile"} <= set(app.tasks)
     assert app.conf.beat_schedule["reconciliar"] == {"task": "engine.reconcile", "schedule": 60.0}
+
+
+def test_embedded_starts_with_the_web_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tras dormir, el servicio se pone al día aunque nadie ejecute nada."""
+    reconciled = threading.Event()
+    embedded = EmbeddedDispatcher(lambda _step: None, reconciled.set)
+    monkeypatch.setattr(deps.engine(), "dispatcher", embedded)
+    try:
+        deps.start_background()
+        assert reconciled.wait(5)
+    finally:
+        embedded.stop()
+
+
+def test_a_failing_hook_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeEngine:
+        def reconcile(self) -> dict[str, int]:
+            return {"lost": 0}
+
+    ran: list[str] = []
+
+    def fail() -> None:
+        raise RuntimeError("sin red")
+
+    monkeypatch.setattr(ticks, "_hooks", {})
+    ticks.every_minute("falla", fail)
+    ticks.every_minute("sigue", lambda: ran.append("sigue"))
+    assert ticks.tick(FakeEngine()) == {"lost": 0}  # type: ignore[arg-type]
+    assert ran == ["sigue"]

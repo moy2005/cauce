@@ -31,8 +31,8 @@ class CeleryDispatcher:
 class EmbeddedDispatcher:
     """Pocos hilos (por defecto 2) y una agenda para reintentos y el reconciliador.
 
-    Arranca al primer aviso. Si el servicio se duerme, lo pendiente sigue en la base y el
-    reconciliador lo retoma al despertar.
+    Arranca con el servicio web (`start`) o al primer aviso. Si el servicio se duerme, lo
+    pendiente sigue en la base y el reconciliador lo retoma al despertar.
     """
 
     def __init__(
@@ -62,6 +62,10 @@ class EmbeddedDispatcher:
                 self._clock.start()
                 self._schedule(None, self._every)
             return self._pool
+
+    def start(self) -> None:
+        """Sin esperar al primer aviso: retoma lo que quedó pendiente al dormirse."""
+        self._ensure_started().submit(self._guarded, lambda _x: self._reconcile(), None)
 
     def _schedule(self, step_id: UUID | None, delay_s: float) -> None:
         heapq.heappush(self._agenda, (time.monotonic() + delay_s, next(self._order), step_id))
