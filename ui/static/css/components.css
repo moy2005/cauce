@@ -298,6 +298,8 @@ select.input { appearance: base-select; }
 .graph-node--run { --state: var(--color-run); }
 .graph-node--fail { --state: var(--color-fail); }
 .graph-node--idle { --state: var(--color-idle); }
+/* Paso elegido en una ejecución: un aro por fuera, para no tapar el color del estado */
+.graph-node .graph-node-ring { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: none; animation: none; }
 .graph-node-state { fill: var(--state, var(--color-ink-2)); }
 .graph-node .icon { color: var(--state, var(--color-ink-2)); }
 /* Tamaño real: un grafo chico no se agranda; uno grande se desplaza en horizontal. */

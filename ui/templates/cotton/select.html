@@ -1,7 +1,7 @@
-<c-vars label name id="" options="" value="" hint="" error="" required="" />
+<c-vars label name id="" options="" value="" hint="" error="" required="" plain="" />
 {% with fid=id|default:name %}
 <div class="field">
-  <label for="{{ fid }}">{{ label }}{% if not required %} <span class="muted">(opcional)</span>{% endif %}</label>
+  <label for="{{ fid }}">{{ label }}{% if not required and not plain %} <span class="muted">(opcional)</span>{% endif %}</label>
   <select class="input" id="{{ fid }}" name="{{ name }}"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if hint or error %} aria-describedby="{{ fid }}-desc"{% endif %} {{ attrs }}>
     {% for option_value, option_label in options %}<option value="{{ option_value }}"{% if option_value == value %} selected{% endif %}>{{ option_label }}</option>{% endfor %}
   </select>

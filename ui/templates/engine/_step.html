@@ -1,0 +1,24 @@
+{% load ui %}
+{% if panel %}
+<c-panel title="Paso {{ panel.step.node_key }}">
+  <c-slot name="actions"><c-status :state="panel.step.status">{{ panel.state.text }}</c-status></c-slot>
+  {% if panel.step.error_message %}<c-notice tone="{% if panel.step.status == 'failed' %}err{% else %}warn{% endif %}" title="{% if panel.step.status == 'retrying' %}Falló; se intentará de nuevo a las {{ panel.step.next_attempt_at|date:'H:i:s' }}{% else %}Error: {{ panel.step.error_code }}{% endif %}">{{ panel.step.error_message }}</c-notice>{% endif %}
+  {% if panel.step.status == "waiting" %}<p>Sigue a las {{ panel.step.next_attempt_at|date:"H:i:s" }}.</p>{% endif %}
+  {% if panel.step.reused %}<p>Salió bien en la ejecución que se reintentó: no se repitió.</p>{% endif %}
+  <dl class="facts"><dt>Tipo</dt><dd>{{ panel.plugin }}</dd>{% if panel.step.started_at %}<dt>Empezó</dt><dd>{{ panel.step.started_at|date:"j M Y, H:i:s"|lower }}</dd>{% endif %}<dt>Duración</dt><dd>{{ panel.step.duration|duration }}</dd></dl>
+  <h3>Entrada</h3>
+  {% if not panel.input.rendered %}<p class="small muted">{% if panel.input.problem %}Una plantilla no se pudo resolver: {{ panel.input.problem }} Esta es la configuración tal como está escrita.{% else %}El paso no ha corrido. Esta es su configuración, con las plantillas sin resolver.{% endif %}</p>{% endif %}
+  <pre class="code-block" tabindex="0" aria-label="Entrada">{{ panel.input_text.text }}</pre>
+  {% if panel.input_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}
+  <h3>Salida</h3>
+  {% if panel.output_text %}<pre class="code-block" tabindex="0" aria-label="Salida">{{ panel.output_text.text }}</pre>{% if panel.output_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}{% else %}<p class="muted">Sin salida.</p>{% endif %}
+  {% if panel.attempts %}
+  <h3>Intentos</h3>
+  <ol class="attempts">
+    {% for attempt in panel.attempts %}<li><strong>{{ attempt.outcome }}</strong>{% if attempt.info.http_status %} · HTTP {{ attempt.info.http_status }}{% endif %} · {{ attempt.info.started_at|date:"H:i:s" }}{% if attempt.info.duration_ms is not None %} · {{ attempt.info.duration_ms|duration }}{% endif %}{% if attempt.info.error %}<br><span class="small muted">{{ attempt.info.error }}</span>{% endif %}</li>{% endfor %}
+  </ol>
+  {% endif %}
+</c-panel>
+{% else %}
+<c-panel title="Detalle del paso"><p class="muted">Elige un paso del grafo o de la lista para ver su entrada, salida, intentos y error.</p></c-panel>
+{% endif %}

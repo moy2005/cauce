@@ -19,7 +19,7 @@
       <tbody>
       {% for item in runs %}
         <tr>
-          <td class="num">{{ item.run.created_at|date:"j M Y, H:i:s" }}</td>
+          <td class="nowrap"><a href="{% url 'engine:run' access.workspace.slug item.run.id %}">{{ item.run.created_at|date:"j M Y, H:i:s"|lower }}</a></td>
           <td><c-status :state="item.run.status" />{% if item.run.error_message %}<br><span class="small muted">{{ item.run.error_message|truncatechars:160 }}</span>{% endif %}</td>
           <td class="break">{{ item.origin }}</td>
           <td class="num">v{{ item.run.version_number }}</td>
@@ -29,7 +29,7 @@
       </tbody>
     </table>
   </div>
-  <p><a href="{% url 'triggers:run' access.workspace.slug workflow.id %}#ejecuciones">Actualizar</a></p>
+  <p><a href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}">Ver todas las ejecuciones de este flujo</a></p>
   {% else %}<p class="muted">Este flujo aún no se ha ejecutado.</p>{% endif %}
 </c-panel>
 {% endblock %}

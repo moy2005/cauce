@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from cauce.engine.api import InputTooLargeError, NotPublishedError, recent_runs, run_now
+from cauce.plugins.api import TRIGGER
 from cauce.shared.api import NotFoundError
 from cauce.shared.interface.request_meta import client_ip
 from cauce.triggers.application import triggers
@@ -26,7 +27,7 @@ from cauce.triggers.domain.triggers import (
     TriggerLimitError,
 )
 from cauce.triggers.interface import deps
-from cauce.workflows.api import WorkflowInfo
+from cauce.workflows.api import WorkflowInfo, current_version
 from cauce.workspaces.api import Access, Action, workspace_view
 
 SECRET_KEY = "_new_webhook_secret"  # noqa: S105 - nombre de la llave de sesión
@@ -323,14 +324,24 @@ def delete(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
 # Ejecutar a mano
 
 
+def _sample(access: Access, workflow_id: UUID) -> str:
+    """Los datos de ejemplo del inicio, si la versión publicada los tiene."""
+    version = current_version(access.workspace.id, workflow_id)
+    nodes = version.definition.nodes if version else ()
+    sample = next((node.config.get("sample") for node in nodes if node.plugin == TRIGGER), None)
+    return json.dumps(sample, ensure_ascii=False, indent=2) if sample else DEFAULT_INPUT
+
+
 @workspace_view(Action.RUNS_EXECUTE, methods=("GET", "POST"))
 def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
     workflow = _workflow(access, workflow_id)
-    raw = request.POST.get("input", DEFAULT_INPUT)
+    raw = request.POST.get("input") if request.method == "POST" else None
+    if raw is None:
+        raw = _sample(access, workflow_id)
     error = ""
     if request.method == "POST":
         try:
-            run_now(
+            run_id = run_now(
                 access, workflow_id, json.loads(raw) if raw.strip() else {}, ip=client_ip(request)
             )
         except (ValueError, RecursionError):
@@ -338,8 +349,9 @@ def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse
         except (NotPublishedError, InputTooLargeError) as problem:
             error = problem.detail
         else:
-            messages.success(request, "Arrancamos la ejecución. Mira abajo cómo va.")
-            return redirect(_url("run", access, workflow_id=workflow_id) + "#ejecuciones")
+            return redirect(
+                reverse("engine:run", kwargs={"slug": access.workspace.slug, "run_id": run_id})
+            )
     names = {
         t.id: t.name
         for t in triggers.list_triggers(access, store=deps.store, workflow_id=workflow_id)

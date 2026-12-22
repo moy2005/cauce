@@ -10,7 +10,18 @@ from uuid import UUID
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Exists, Min, OuterRef, Q
 
-from cauce.engine.domain.runs import Claim, Finish, NewStep, RunInfo, StepHeader, StepInfo
+from cauce.engine.domain.metrics import RunMetrics
+from cauce.engine.domain.runs import (
+    AttemptInfo,
+    Claim,
+    Finish,
+    NewStep,
+    RunFilters,
+    RunInfo,
+    RunSummary,
+    StepHeader,
+    StepInfo,
+)
 from cauce.engine.domain.states import (
     RUN_TRANSITIONS,
     STEP_TRANSITIONS,
@@ -18,6 +29,7 @@ from cauce.engine.domain.states import (
     StepStatus,
     sources_of,
 )
+from cauce.engine.infrastructure.metrics import roll_up, run_metrics
 from cauce.engine.infrastructure.models import Run, StepAttempt, StepRun
 
 
@@ -53,6 +65,26 @@ def _step_info(row: StepRun) -> StepInfo:
         error_message=row.error_message,
         started_at=row.started_at,
         finished_at=row.finished_at,
+        next_attempt_at=row.next_attempt_at,
+        reused=row.reuse,
+    )
+
+
+def _summary(row: Run) -> RunSummary:
+    workflow = row.version.workflow
+    return RunSummary(
+        id=row.id,
+        workflow_id=workflow.id,
+        workflow_name=workflow.name,
+        version_number=row.version.number,
+        status=row.status,
+        trigger_id=row.trigger_id,
+        parent_id=row.parent_run_id,
+        created_at=row.created_at,
+        started_at=row.started_at,
+        finished_at=row.finished_at,
+        error_code=row.error_code,
+        error_message=row.error_message,
     )
 
 
@@ -393,9 +425,56 @@ class DjangoRunStore:
         )
         return [_run_info(row) for row in rows.order_by("-created_at", "-id")[:limit]]
 
+    def list_runs(
+        self, workspace_id: UUID, filters: RunFilters, before: UUID | None, limit: int
+    ) -> builtins.list[RunSummary]:
+        """De la más nueva a la más vieja. `before` es la última fila de la página anterior."""
+        rows = Run.objects.filter(version__workflow__workspace_id=workspace_id)
+        if before is not None:
+            last = rows.filter(id=before).values_list("created_at", flat=True).first()
+            if last is None:
+                return []
+            rows = rows.filter(Q(created_at__lt=last) | Q(created_at=last, id__lt=before))
+        if filters.statuses:
+            rows = rows.filter(status__in=filters.statuses)
+        if filters.workflow_id:
+            rows = rows.filter(version__workflow_id=filters.workflow_id)
+        if filters.since:
+            rows = rows.filter(created_at__gte=filters.since)
+        if filters.until:
+            rows = rows.filter(created_at__lt=filters.until)
+        rows = rows.select_related("version__workflow").defer("input")
+        return [_summary(row) for row in rows.order_by("-created_at", "-id")[:limit]]
+
+    def attempts(self, step_id: UUID) -> builtins.list[AttemptInfo]:
+        rows = StepAttempt.objects.filter(step_run_id=step_id).order_by("number")
+        return [
+            AttemptInfo(
+                number=row.number,
+                started_at=row.started_at,
+                finished_at=row.finished_at,
+                outcome=row.outcome,
+                http_status=row.http_status,
+                error=row.error,
+                duration_ms=row.duration_ms,
+            )
+            for row in rows
+        ]
+
+    def metrics(self, workspace_id: UUID, since: datetime) -> RunMetrics:
+        return run_metrics(workspace_id, since)
+
+    @transaction.atomic
     def purge(self, before: datetime) -> int:
-        old = Run.objects.filter(
-            Q(status__in=RunStatus.FINISHED) & Q(finished_at__lt=before)
-        ).values_list("id", flat=True)[:1000]
-        _, by_model = Run.objects.filter(id__in=list(old)).delete()
+        """Borra ejecuciones viejas; antes suma sus totales a `run_daily`. Van en la misma
+        transacción y con las filas bloqueadas: ninguna se cuenta dos veces ni se pierde."""
+        old = list(
+            Run.objects.select_for_update(skip_locked=True)
+            .filter(status__in=RunStatus.FINISHED, finished_at__lt=before)
+            .values_list("id", flat=True)[:1000]
+        )
+        if not old:
+            return 0
+        roll_up(old)
+        _, by_model = Run.objects.filter(id__in=old).delete()
         return by_model.get(Run._meta.label, 0)

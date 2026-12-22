@@ -1,4 +1,4 @@
-"""API v1 de disparadores y ejecuciones."""
+"""API v1 de disparadores."""
 
 from typing import Any
 from uuid import UUID
@@ -11,7 +11,6 @@ from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from cauce.engine.api import get_run, recent_runs, run_now
 from cauce.shared.interface.request_meta import client_ip
 from cauce.triggers.application import triggers
 from cauce.triggers.domain.triggers import Kind, Overlap, SignatureMode, TriggerInfo
@@ -58,36 +57,6 @@ class TriggerUpdateSerializer(serializers.Serializer[Any]):
     expression = serializers.CharField(required=False, max_length=200)
     timezone = serializers.CharField(required=False, max_length=64)
     overlap = serializers.ChoiceField(choices=Overlap.ALL, required=False)
-
-
-class RunSerializer(serializers.Serializer[Any]):
-    id = serializers.UUIDField()
-    workflow_id = serializers.UUIDField()
-    trigger_id = serializers.UUIDField(allow_null=True)
-    status = serializers.CharField()
-    created_at = serializers.DateTimeField()
-    started_at = serializers.DateTimeField(allow_null=True)
-    finished_at = serializers.DateTimeField(allow_null=True)
-    error_code = serializers.CharField()
-    error_message = serializers.CharField()
-
-
-class StepSerializer(serializers.Serializer[Any]):
-    node_key = serializers.CharField()
-    status = serializers.CharField()
-    attempts = serializers.IntegerField()
-    output = serializers.JSONField()
-    error_code = serializers.CharField()
-    error_message = serializers.CharField()
-
-
-class RunDetailSerializer(RunSerializer):
-    input = serializers.JSONField()
-    steps = StepSerializer(many=True)
-
-
-class RunCreateSerializer(serializers.Serializer[Any]):
-    input = serializers.JSONField(required=False, default=dict)
 
 
 def _data(info: TriggerInfo, secret: str | None = None) -> dict[str, Any]:
@@ -234,36 +203,3 @@ class RotateSecretView(TriggerApiView):
             cipher=deps.cipher(),
         )
         return Response(_data(info, secret))
-
-
-class RunApiView(TokenApiView):
-    def scope_for(self, method: str | None) -> Action:
-        return Action.RUNS_VIEW if method in SAFE_METHODS else Action.RUNS_EXECUTE
-
-
-class RunListView(RunApiView):
-    @extend_schema(responses=RunSerializer(many=True), summary="Últimas 50 ejecuciones de un flujo")
-    def get(self, request: Request, workflow_id: UUID) -> Response:
-        items = recent_runs(self.token(request).access, workflow_id, 50)
-        return Response(RunSerializer(items, many=True).data)
-
-    @extend_schema(
-        request=RunCreateSerializer,
-        responses={202: RunSerializer},
-        summary="Ejecutar a mano la última versión publicada",
-    )
-    def post(self, request: Request, workflow_id: UUID) -> Response:
-        body = RunCreateSerializer(data=request.data)
-        body.is_valid(raise_exception=True)
-        access = self.token(request).access
-        run_id = run_now(access, workflow_id, body.validated_data["input"], ip=client_ip(request))
-        run, _ = get_run(access, run_id)
-        return Response(RunSerializer(run).data, status=status.HTTP_202_ACCEPTED)
-
-
-class RunView(RunApiView):
-    @extend_schema(responses=RunDetailSerializer, summary="Una ejecución con sus pasos")
-    def get(self, request: Request, run_id: UUID) -> Response:
-        run, steps = get_run(self.token(request).access, run_id)
-        data = dict(RunSerializer(run).data)
-        return Response(RunDetailSerializer({**data, "input": run.input, "steps": steps}).data)

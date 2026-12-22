@@ -1,0 +1,7 @@
+{% include "engine/_poll.html" %}
+<p id="ejecucion-aviso" hx-swap-oob="innerHTML">{% include "engine/_announce.html" %}</p>
+<div id="ejecucion-resumen" hx-swap-oob="innerHTML">{% include "engine/_summary.html" %}</div>
+<div id="ejecucion-grafo" hx-swap-oob="innerHTML">{% include "workflows/_graph_svg.html" %}</div>
+<div id="ejecucion-pasos" hx-swap-oob="innerHTML">{% include "engine/_steps.html" %}</div>
+<div id="paso" hx-swap-oob="innerHTML">{% include "engine/_step.html" %}</div>
+{% if not active %}<div id="ejecucion-acciones" hx-swap-oob="innerHTML">{% include "engine/_actions.html" %}</div>{% endif %}

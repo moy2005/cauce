@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Ejecuciones · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block content %}
+<c-page-head title="Ejecuciones" subtitle="Cada vez que corre un flujo queda aquí 30 días, con sus pasos, datos y errores." />
+<c-panel>
+  <form method="get" class="form form--filters" novalidate>
+    <c-select label="Estado" name="estado" :options="status_choices" value="{{ values.estado }}" error="{{ errors.estado }}" plain="1" />
+    <c-select label="Flujo" name="flujo" :options="workflow_choices" value="{{ values.flujo }}" error="{{ errors.flujo }}" plain="1" />
+    <c-field label="Desde" name="desde" type="date" value="{{ values.desde }}" error="{{ errors.desde }}" plain="1" />
+    <c-field label="Hasta" name="hasta" type="date" value="{{ values.hasta }}" error="{{ errors.hasta }}" plain="1" />
+    <div class="actions"><c-button type="submit" variant="primary">Filtrar</c-button>{% if filtered %}<c-button variant="ghost" href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button>{% endif %}</div>
+  </form>
+</c-panel>
+{% if rows %}
+{% include "engine/_runs_table.html" %}
+<div class="actions">
+  {% if newest is not None %}<c-button href="{% url 'engine:runs' access.workspace.slug %}{% if newest %}?{{ newest }}{% endif %}">Más recientes</c-button>{% endif %}
+  {% if older %}<c-button href="?{{ older }}">Más antiguas</c-button>{% endif %}
+</div>
+{% elif filtered %}
+<c-empty icon="runs" title="Ninguna ejecución coincide"><p>Prueba con otro estado o con un rango de fechas más amplio.</p><c-slot name="actions"><c-button href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button></c-slot></c-empty>
+{% else %}
+<c-empty icon="runs" title="Aún no hay ejecuciones"><p>Publica un flujo y ejecútalo a mano, o déjale un webhook o un horario.</p><c-slot name="actions"><c-button variant="primary" href="{% url 'workflows:list' access.workspace.slug %}">Ir a Flujos</c-button></c-slot></c-empty>
+{% endif %}
+{% endblock %}

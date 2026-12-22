@@ -4,7 +4,18 @@ from datetime import datetime
 from typing import Any, Protocol
 from uuid import UUID
 
-from cauce.engine.domain.runs import Claim, Finish, NewStep, RunInfo, StepHeader, StepInfo
+from cauce.engine.domain.metrics import RunMetrics
+from cauce.engine.domain.runs import (
+    AttemptInfo,
+    Claim,
+    Finish,
+    NewStep,
+    RunFilters,
+    RunInfo,
+    RunSummary,
+    StepHeader,
+    StepInfo,
+)
 from cauce.plugins.api import StepContext
 
 
@@ -78,4 +89,9 @@ class RunStore(Protocol):
     def recent(
         self, workspace_id: UUID, workflow_id: UUID, limit: int
     ) -> builtins.list[RunInfo]: ...
+    def list_runs(
+        self, workspace_id: UUID, filters: RunFilters, before: UUID | None, limit: int
+    ) -> builtins.list[RunSummary]: ...
+    def attempts(self, step_id: UUID) -> builtins.list[AttemptInfo]: ...
+    def metrics(self, workspace_id: UUID, since: datetime) -> RunMetrics: ...
     def purge(self, before: datetime) -> int: ...

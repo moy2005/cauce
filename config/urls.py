@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
+from cauce.engine.interface.urls import api_urlpatterns as engine_api
 from cauce.shared.interface import health, pages
 from cauce.triggers.interface.urls import api_urlpatterns as triggers_api
 from cauce.vault.interface.urls import api_urlpatterns as vault_api
@@ -16,6 +17,7 @@ urlpatterns = [
     path("api/v1/", include(api_urlpatterns)),
     path("api/v1/", include(vault_api)),
     path("api/v1/", include(workflows_api)),
+    path("api/v1/", include(engine_api)),
     path("api/v1/", include(triggers_api)),
     path("dev/componentes/", pages.catalog, name="dev-catalog"),
     path("", include("cauce.identity.interface.urls")),
@@ -23,6 +25,7 @@ urlpatterns = [
     path("", include("cauce.vault.interface.urls")),
     path("", include("cauce.workflows.interface.urls")),
     path("", include("cauce.datastore.interface.urls")),
+    path("", include("cauce.engine.interface.urls")),
     path("", include("cauce.triggers.interface.urls")),
     path("", pages.home, name="home"),
 ]

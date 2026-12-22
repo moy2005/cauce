@@ -6,7 +6,15 @@ from uuid import UUID
 
 from cauce.engine.application import runs
 from cauce.engine.application.ticks import every_minute, tick
-from cauce.engine.domain.runs import InputTooLargeError, NotPublishedError, RunInfo, StepInfo
+from cauce.engine.domain.metrics import DayStats, PluginStats, RunMetrics
+from cauce.engine.domain.runs import (
+    InputTooLargeError,
+    NotPublishedError,
+    RunFilters,
+    RunInfo,
+    RunSummary,
+    StepInfo,
+)
 from cauce.engine.domain.states import RunStatus, StepStatus
 from cauce.engine.interface import deps
 from cauce.engine.interface.deps import start_background
@@ -46,6 +54,14 @@ def recent_runs(access: Access, workflow_id: UUID, limit: int = 10) -> list[RunI
     return runs.recent_runs(access, workflow_id, limit, engine=deps.engine())
 
 
+def list_runs(access: Access, filters: RunFilters, *, limit: int) -> list[RunSummary]:
+    return runs.list_runs(access, filters, limit=limit, engine=deps.engine())
+
+
+def run_metrics(access: Access, since: datetime) -> RunMetrics:
+    return runs.run_metrics(access, since, engine=deps.engine())
+
+
 def run_now(access: Access, workflow_id: UUID, input: Any, *, ip: str) -> UUID:
     """Ejecución manual con la última versión publicada."""
     return runs.run_now(access, workflow_id, input, ip=ip, engine=deps.engine())
@@ -56,18 +72,25 @@ def get_run(access: Access, run_id: UUID) -> tuple[RunInfo, list[StepInfo]]:
 
 
 __all__ = [
+    "DayStats",
     "InputTooLargeError",
     "NotPublishedError",
+    "PluginStats",
+    "RunFilters",
     "RunInfo",
+    "RunMetrics",
     "RunStatus",
+    "RunSummary",
     "StepInfo",
     "StepStatus",
     "every_minute",
     "get_run",
     "has_active_run",
+    "list_runs",
     "next_due",
     "recent_runs",
     "reconcile",
+    "run_metrics",
     "run_now",
     "start_background",
     "start_run",

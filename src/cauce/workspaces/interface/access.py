@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Concatenate
+from typing import Any, Concatenate
 from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
@@ -43,7 +43,15 @@ def workspace_view[**P](
             request.workspace_access = access  # type: ignore[attr-defined]
             return view(request, access, *args, **kwargs)
 
-        bound: BoundView = login_required(require_http_methods(list(methods))(wrapper))
+        guarded: BoundView = login_required(require_http_methods(list(methods))(wrapper))
+
+        @wraps(guarded)
+        def bound(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+            if request.headers.get("HX-Request") and not request.user.is_authenticated:
+                # Un fragmento no puede mostrar el inicio de sesión: que recargue la página.
+                return HttpResponse(headers={"HX-Refresh": "true"})
+            return guarded(request, *args, **kwargs)
+
         setattr(bound, REQUIRED_ACTION, action)
         setattr(bound, ALLOWED_METHODS, methods)
         return bound

@@ -1,0 +1,11 @@
+{% load ui %}
+{% if run.error_message and run.status != "cancelled" %}<c-notice tone="err" title="{% if run.status == 'timed_out' %}La ejecución se pasó de tiempo{% else %}La ejecución falló{% endif %}">{{ run.error_message }}{% if can_retry %}<p class="small">Corrige la causa y usa «Reintentar desde el fallo»: los pasos completados no se repiten.</p>{% endif %}</c-notice>{% endif %}
+<c-panel>
+  <dl class="facts facts--row">
+    <div><dt>Estado</dt><dd><c-status :state="run.status" /></dd></div>
+    <div><dt>Pasos terminados</dt><dd>{{ done }} de {{ total }}</dd></div>
+    <div><dt>Duración</dt><dd>{{ run.duration|duration }}</dd></div>
+    <div><dt>Origen</dt><dd>{% if run.parent_id %}Reintento de <a href="{% url 'engine:run' access.workspace.slug run.parent_id %}">otra ejecución</a>{% elif run.trigger_id %}Disparador{% else %}A mano{% endif %}</dd></div>
+    <div><dt>Versión</dt><dd><a href="{% url 'workflows:version' access.workspace.slug run.workflow_id run.version_number %}">v{{ run.version_number }}</a></dd></div>
+  </dl>
+</c-panel>
