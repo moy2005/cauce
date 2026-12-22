@@ -11,7 +11,7 @@
       <button type="button" class="btn btn--ghost btn--icon" popovertarget="menu" aria-label="Abrir menú"><c-icon name="menu" /></button>
     </header>
     <div class="topbar-menu" id="menu" popover>{% include "layouts/_navigation.html" %}</div>
-    <main class="main" id="contenido">{% include "layouts/_messages.html" %}{% block content %}{% endblock %}</main>
+    <main class="main" id="contenido">{% include "layouts/_account_notices.html" %}{% include "layouts/_messages.html" %}{% block content %}{% endblock %}</main>
   </div>
 </div>
 {% endblock %}

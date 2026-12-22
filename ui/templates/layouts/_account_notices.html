@@ -1,0 +1,8 @@
+{% if user.is_authenticated %}{% if user.expires_at %}
+<c-notice tone="warn" title="Demostración">Este espacio es solo tuyo y se borra el {{ user.expires_at|date:"j \d\e F, H:i" }}. No guardes contraseñas ni datos reales. ¿Te gustó? Sal y <a href="{% url 'identity:signup' %}">crea tu cuenta</a>.</c-notice>
+{% elif email_enabled and not user.email_verified_at %}
+<c-notice tone="info" title="Confirma tu correo">
+  <p>Te enviamos un enlace a <span class="break">{{ user.email }}</span>. Hace falta para invitar personas.</p>
+  <form method="post" action="{% url 'identity:resend_verification' %}">{% csrf_token %}<c-button type="submit" size="sm">Enviar otro enlace</c-button></form>
+</c-notice>
+{% endif %}{% endif %}

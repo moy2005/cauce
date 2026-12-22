@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "cauce.workflows",
     "cauce.engine",
     "cauce.triggers",
+    "cauce.demo",
 ]
 
 # Los modelos viven en `infrastructure`; sus migraciones, también.
@@ -137,8 +138,16 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
-# Sin host configurado, el correo no sale: se descarta y solo queda registro de que hubo uno.
-if ENV.email_host:
+# Correo del sistema (ADR 0010): por API HTTP en Render gratis, por SMTP en local. Sin
+# ninguno, se descarta y las pantallas que dependen de él no se ofrecen.
+EMAIL_ENABLED = bool(ENV.email_api_service or ENV.email_host)
+EMAIL_API_SERVICE = ENV.email_api_service
+EMAIL_API_KEY = ENV.email_api_key.get_secret_value()
+MAIL_INLINE = False
+PASSWORD_RESET_TIMEOUT = 60 * 60
+if ENV.email_api_service:
+    EMAIL_BACKEND = "cauce.shared.infrastructure.mail.ApiEmailBackend"
+elif ENV.email_host:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = ENV.email_host
     EMAIL_PORT = ENV.email_port
@@ -188,6 +197,7 @@ EDGE_URL = ENV.edge_url
 EDGE_SECRET = ENV.edge_secret.get_secret_value()
 SCHEDULE_MIN_MINUTES = ENV.schedule_min_minutes
 RUNS_PER_DAY = ENV.runs_per_day
+DEMO_ENABLED = ENV.demo_enabled
 API_REQUESTS_PER_MINUTE = ENV.api_requests_per_minute
 CLIENT_IP_HEADER = ENV.client_ip_header
 TURNSTILE_SITE_KEY = ENV.turnstile_site_key

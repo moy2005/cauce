@@ -45,6 +45,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField("activa", default=True)
     is_staff = models.BooleanField("acceso al admin de Django", default=False)
     date_joined = models.DateTimeField("alta", default=timezone.now)
+    email_verified_at = models.DateTimeField("correo verificado", null=True, blank=True)
+    # Solo en cuentas de la demostración: a esa hora se borran con sus espacios.
+    expires_at = models.DateTimeField("vence", null=True, blank=True)
 
     objects: ClassVar[UserManager] = UserManager()
 
@@ -56,6 +59,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_table = "identity_user"
         verbose_name = "usuario"
         verbose_name_plural = "usuarios"
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(
+                "expires_at",
+                name="identity_user_expires_idx",
+                condition=models.Q(expires_at__isnull=False),
+            ),
+        ]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(Lower("email"), name="identity_user_email_ci_uniq"),
             models.CheckConstraint(

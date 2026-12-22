@@ -3,12 +3,10 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
-from django.template.loader import render_to_string
 
+from cauce.shared.infrastructure import mail
 from cauce.workspaces.domain.policy import Action, Role
 from cauce.workspaces.domain.workspaces import (
     InvitationInfo,
@@ -298,9 +296,5 @@ class DjangoMailer:
         self, *, to: str, workspace: str, inviter: str, url: str, expires_at: datetime
     ) -> None:
         context = {"workspace": workspace, "inviter": inviter, "url": url, "expires_at": expires_at}
-        send_mail(
-            subject=f"Te invitaron a «{workspace}» en Cauce",
-            message=render_to_string("workspaces/email/invitation.txt", context),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[to],
-        )
+        subject = f"Te invitaron a «{workspace}» en Cauce"
+        mail.post(to, subject, "workspaces/email/invitation.txt", context)

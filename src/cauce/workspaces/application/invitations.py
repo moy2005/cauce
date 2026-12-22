@@ -13,6 +13,8 @@ from cauce.workspaces.application.access import authorize
 from cauce.workspaces.application.ports import Mailer, WorkspaceStore
 from cauce.workspaces.domain.errors import (
     AlreadyMemberError,
+    EmailNotVerifiedError,
+    GuestLimitError,
     InvalidInvitationError,
     InvitationEmailMismatchError,
 )
@@ -36,9 +38,18 @@ def invite(
     store: WorkspaceStore,
     mailer: Mailer,
     link_for: LinkBuilder,
+    require_verified: bool,
 ) -> str:
-    """Devuelve el enlace para mostrarlo una vez a quien invita (por si el correo no llega)."""
+    """Devuelve el enlace para mostrarlo una vez a quien invita (por si el correo no llega).
+
+    Con correo configurado, solo invita quien confirmó el suyo: si no, cualquiera usaría a
+    Cauce para escribirle a desconocidos."""
     authorize(access, Action.MEMBERS_MANAGE)
+    inviter = get_account(access.user_id)
+    if inviter is None or inviter.is_guest:
+        raise GuestLimitError
+    if require_verified and not inviter.email_verified:
+        raise EmailNotVerifiedError
     email = email.strip().lower()
     existing = find_account(email)
     if existing and store.role_of(access.workspace.id, existing.id) is not None:
@@ -49,15 +60,12 @@ def invite(
         access.workspace.id, email, role, sha256(token), access.user_id, now, expires_at
     )
     url = link_for(token)
-    inviter = get_account(access.user_id)
-    transaction.on_commit(
-        lambda: mailer.send_invitation(
-            to=email,
-            workspace=access.workspace.name,
-            inviter=inviter.full_name if inviter else "Alguien",
-            url=url,
-            expires_at=expires_at,
-        )
+    mailer.send_invitation(
+        to=email,
+        workspace=access.workspace.name,
+        inviter=inviter.full_name,
+        url=url,
+        expires_at=expires_at,
     )
     record_event(
         Actions.INVITATION_SENT,
