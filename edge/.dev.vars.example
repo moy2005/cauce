@@ -1,0 +1,2 @@
+# Copia este archivo como .dev.vars. Debe ser igual al EDGE_SECRET de Django.
+EDGE_SECRET=
