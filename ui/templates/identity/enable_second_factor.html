@@ -6,7 +6,7 @@
   <li><p>Abre una app de autenticación en tu teléfono, como Google Authenticator, Microsoft Authenticator o 1Password.</p></li>
   <li>
     <p>Escanea este código:</p>
-    <figure class="qr">{{ qr|safe }}</figure>
+    <figure class="qr">{{ qr|safe }}</figure>{# SVG hecho por Cauce. nosemgrep: template-unescaped-with-safe #}
     <p>O escribe esta clave a mano: <code class="secret">{{ secret }}</code></p>
   </li>
   <li>

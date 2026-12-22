@@ -70,7 +70,7 @@ def _received_at(request: HttpRequest, public_id: str, body: bytes, now: datetim
     return min(datetime.fromtimestamp(int(received) / 1000, UTC), now)
 
 
-@csrf_exempt
+@csrf_exempt  # nosemgrep: no-csrf-exempt - se autentica con una firma, no con cookies
 @never_cache
 @require_POST
 def webhook(request: HttpRequest, public_id: str) -> JsonResponse:
@@ -93,7 +93,7 @@ def webhook(request: HttpRequest, public_id: str) -> JsonResponse:
     return _reply({"status": "accepted", "run_id": str(accepted.run_id)}, status=202)
 
 
-@csrf_exempt
+@csrf_exempt  # nosemgrep: no-csrf-exempt - se autentica con una firma, no con cookies
 @never_cache
 @require_POST
 def wake(request: HttpRequest) -> JsonResponse:
