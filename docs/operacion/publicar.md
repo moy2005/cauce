@@ -14,7 +14,7 @@ Límites comprobados el 22/12/2026: Render, 750 horas al mes por cuenta y se due
    uv run python infra/despliegue/preparar.py base
    ```
 
-   Pega la dirección cuando la pida (no se ve al pegar). Crea los dos usuarios, las tablas y las llaves, guarda en GitHub el usuario de migraciones y deja en `.env.render` lo que necesita Render.
+   Con la dirección copiada, presiona Enter cuando la pida: en Windows la lee del portapapeles y no la muestra. En otros sistemas, pégala. Crea los dos usuarios, las tablas y las llaves, guarda en GitHub el usuario de migraciones y deja en `.env.render` lo que necesita Render.
 
 > Copia `ENCRYPTION_KEYS` de `.env.render` a tu gestor de contraseñas. Sin esa llave, ni un respaldo permite recuperar las credenciales guardadas.
 
@@ -43,7 +43,7 @@ Límites comprobados el 22/12/2026: Render, 750 horas al mes por cuenta y se due
 ## 4. Unir las piezas
 
 1. En `edge/wrangler.jsonc`, pon en `ORIGIN_URL` la dirección de Render y corre otra vez `preparar.py buzon`.
-2. En Render, *Settings → Deploy Hook*: copia la dirección. En tu equipo, `gh secret set RENDER_DEPLOY_HOOK` y pégala.
+2. En Render, *Settings → Deploy Hook*: copia la dirección. En tu equipo, `gh secret set RENDER_DEPLOY_HOOK` y pégala. En Windows, donde ahí tampoco sirve Ctrl+V, se toma del portapapeles: `powershell -c "Get-Clipboard | gh secret set RENDER_DEPLOY_HOOK"`.
 3. `gh variable set APP_URL --body https://tu-servicio.onrender.com`. Desde aquí, cada cambio en `main` se publica solo.
 
 ## 5. Correo y Turnstile (opcionales)
