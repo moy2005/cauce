@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import psycopg
@@ -44,7 +45,7 @@ FIXED = {
 }
 
 
-def stop(message: str) -> None:
+def stop(message: str) -> NoReturn:
     sys.exit(f"\n{message}")
 
 
@@ -134,17 +135,51 @@ def save_in_github(migrator_url: str) -> bool:
     )
 
 
-def base() -> None:
-    print("En Neon: tu proyecto, Connect, apaga «Connection pooling» y copia la dirección.")
-    owner_url = os.environ.get("NEON_OWNER_URL") or getpass.getpass(
-        "Pégala aquí (no se verá) y presiona Enter: "
-    )
-    owner_url = owner_url.strip().strip("'\"").removeprefix("psql ").strip("'\"")
-    if not re.match(r"^postgres(ql)?://[^@\s]+@[^/\s]+/", owner_url):
-        stop("Eso no parece una dirección de PostgreSQL. Debe empezar con postgresql://")
-    if "-pooler." in owner_url:
-        stop("Esa es la dirección con «pooler». Apaga «Connection pooling» y copia la otra.")
+def find_address(text: str) -> tuple[str, str]:
+    """La dirección dentro de lo copiado (Neon también la da como `psql '…'`), o qué falta."""
+    found = re.search(r"postgres(?:ql)?://[^@\s'\"]+@[^/\s'\"]+/[^\s'\"]+", text)
+    if found is None:
+        return "", "No veo una dirección que empiece con postgresql:// en lo que copiaste."
+    address = found.group()
+    if "-pooler." in address:
+        return "", "Esa es la dirección con «pooler». Apaga «Connection pooling» y copia la otra."
+    if "***" in address:
+        return "", "La contraseña salió con asteriscos. En Neon usa el botón «Copy snippet»."
+    return address, ""
 
+
+def clipboard() -> str:
+    """Lo copiado, en Windows. Ahí la entrada oculta no acepta Ctrl+V: llega un carácter ^V."""
+    shell = shutil.which("powershell")
+    if shell is None:
+        return ""
+    command = [shell, "-NoProfile", "-Command", "Get-Clipboard -Raw"]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    return done.stdout
+
+
+def ask_address() -> str:
+    if given := os.environ.get("NEON_OWNER_URL"):
+        address, problem = find_address(given)
+        return address or stop(problem)
+    windows = sys.platform == "win32"
+    print("En Neon: tu proyecto, Connect, apaga «Connection pooling» y copia la dirección.")
+    prompt = "Pégala aquí (no se verá) y presiona Enter: "
+    if windows:
+        prompt = "Con la dirección copiada, presiona Enter aquí. No hace falta pegarla: "
+    while True:
+        typed = getpass.getpass(prompt)
+        address, problem = find_address(typed)
+        if not address and windows:
+            address, problem = find_address(clipboard())
+        if address:
+            print("Dirección recibida.")
+            return address
+        print(f"{problem}\nCópiala y vuelve a presionar Enter, o Ctrl+C para salir.")
+
+
+def base() -> None:
+    owner_url = ask_address()
     values = load()
     passwords = {
         MIGRATOR: secrets.token_urlsafe(32),
