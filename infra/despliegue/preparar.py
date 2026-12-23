@@ -71,8 +71,40 @@ def with_role(owner_url: str, role: str, password: str) -> str:
     return urlunsplit((parts.scheme, netloc, f"/{DATABASE}", parts.query, ""))
 
 
+def in_cauce(owner_url: str) -> str:
+    """La dirección de la persona dueña, pero en la base de Cauce."""
+    return urlunsplit(urlsplit(owner_url)._replace(path=f"/{DATABASE}"))
+
+
 def password_in(url: str) -> str:
     return urlsplit(url).password or ""
+
+
+def check_empty(owner_url: str) -> None:
+    """Solo se cambia de dueño una base vacía: con tablas de otro, podría no ser la nuestra."""
+    with psycopg.connect(in_cauce(owner_url), autocommit=True) as db:
+        others = db.execute(
+            "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE c.relkind IN ('r', 'p', 'v', 'm', 'S') AND n.nspname <> 'information_schema'"
+            " AND n.nspname NOT LIKE 'pg\\_%'"
+        ).fetchone()
+    if others is None or others[0]:
+        stop(
+            f"La base «{DATABASE}» ya existe y tiene tablas, así que no la toco. Crea otro proyecto"
+            " en Neon y usa su dirección."
+        )
+
+
+def own_schema(owner_url: str) -> None:
+    """Quien migra necesita crear tablas en `public`, sea quien sea el dueño del esquema."""
+    with psycopg.connect(in_cauce(owner_url), autocommit=True) as db:
+        can = "SELECT has_schema_privilege(%s, 'public', 'CREATE')"
+        names = {"role": sql.Identifier(MIGRATOR), "app": sql.Identifier(APP)}
+        if db.execute(can, (MIGRATOR,)).fetchone() != (True,):
+            db.execute(sql.SQL("GRANT USAGE, CREATE ON SCHEMA public TO {role}").format(**names))
+            db.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {app}").format(**names))
+        if db.execute(can, (MIGRATOR,)).fetchone() != (True,):
+            stop(f"Neon no deja que «{MIGRATOR}» cree tablas en la base «{DATABASE}».")
 
 
 def create_roles(owner_url: str, passwords: dict[str, str]) -> None:
@@ -88,13 +120,16 @@ def create_roles(owner_url: str, passwords: dict[str, str]) -> None:
             )
         # Para crear la base a su nombre y fijar sus permisos hay que pertenecer a ese rol.
         db.execute(sql.SQL("GRANT {} TO CURRENT_USER").format(sql.Identifier(MIGRATOR)))
-        found = db.execute("SELECT 1 FROM pg_database WHERE datname = %s", (DATABASE,)).fetchone()
-        if not found:
-            db.execute(
-                sql.SQL("CREATE DATABASE {} OWNER {}").format(
-                    sql.Identifier(DATABASE), sql.Identifier(MIGRATOR)
-                )
-            )
+        owner = db.execute(
+            "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = %s", (DATABASE,)
+        ).fetchone()
+        names = {"db": sql.Identifier(DATABASE), "role": sql.Identifier(MIGRATOR)}
+        if owner is None:
+            db.execute(sql.SQL("CREATE DATABASE {db} OWNER {role}").format(**names))
+        elif owner[0] != MIGRATOR:  # ya existía, por ejemplo creada desde la página de Neon
+            check_empty(owner_url)
+            db.execute(sql.SQL("ALTER DATABASE {db} OWNER TO {role}").format(**names))
+    own_schema(owner_url)
     migrator_url = with_role(owner_url, MIGRATOR, passwords[MIGRATOR])
     with psycopg.connect(migrator_url, autocommit=True) as db:
         app = sql.Identifier(APP)
