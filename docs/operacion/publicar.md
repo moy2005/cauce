@@ -25,10 +25,12 @@ Límites comprobados el 22/12/2026: Render, 750 horas al mes por cuenta y se due
 
    ```
    cd edge
-   npx wrangler login
+   npx wrangler login --scopes account:read user:read workers:write workers_scripts:write d1:write
    cd ..
    uv run python infra/despliegue/preparar.py buzon
    ```
+
+   Esos permisos bastan; sin la lista, Wrangler pide también facturación y correo. Hay 2 minutos para autorizar en el navegador.
 
    Crea la base D1, publica el Worker con su secreto y agrega `EDGE_URL` a `.env.render`.
 
@@ -38,11 +40,11 @@ Límites comprobados el 22/12/2026: Render, 750 horas al mes por cuenta y se due
 2. Lenguaje **Docker**, rama `main`, región **Ohio**, plan **Free**. *Dockerfile target* no hace falta: la última etapa es la de producción.
 3. En *Environment Variables*, *Add from .env*: pega el contenido de `.env.render`.
 4. En *Advanced*: *Health Check Path* `/health/live` y *Auto-Deploy* en **Off** (publica GitHub, después de las pruebas).
-5. *Deploy Web Service*. Render pone su dirección sola; no hay que escribirla.
+5. *Deploy Web Service*. Render pone su dirección sola; no hay que escribirla. Cópiala de la parte de arriba del servicio: si el nombre ya estaba ocupado, termina en unas letras más (`cauce-ab12.onrender.com`), y la dirección sin ellas es de otra persona.
 
 ## 4. Unir las piezas
 
-1. En `edge/wrangler.jsonc`, pon en `ORIGIN_URL` la dirección de Render y corre otra vez `preparar.py buzon`.
+1. Abre la dirección y comprueba que salga la portada de Cauce. En `edge/wrangler.jsonc`, ponla en `ORIGIN_URL` (sin `/` al final) y corre otra vez `preparar.py buzon`.
 2. En Render, *Settings → Deploy Hook*: copia la dirección. En tu equipo, `gh secret set RENDER_DEPLOY_HOOK` y pégala. En Windows, donde ahí tampoco sirve Ctrl+V, se toma del portapapeles: `powershell -c "Get-Clipboard | gh secret set RENDER_DEPLOY_HOOK"`.
 3. `gh variable set APP_URL --body https://tu-servicio.onrender.com`. Desde aquí, cada cambio en `main` se publica solo.
 
