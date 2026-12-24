@@ -27,6 +27,8 @@ cd cauce
 docker compose up --build
 ```
 
+La primera vez descarga unos 250 MB: con una conexión de 16 Mbps o más, está listo en unos 5 minutos. Después arranca en medio minuto.
+
 Abre http://localhost:8010 y presiona **Probar sin cuenta**.
 
 En los dos casos tendrás un espacio con tres flujos: uno terminó bien, otro falló a propósito y el tercero espera a que lo ejecutes.
