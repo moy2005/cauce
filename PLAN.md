@@ -2,7 +2,7 @@
 
 Motor de automatización de procesos con flujos modelados como grafos acíclicos dirigidos (DAG), disparadores por webhook y horario, credenciales cifradas y trazas de cada ejecución. Es el **Proyecto 2** del documento de propuestas («Orquestador de Flujos de Trabajo»). No comparte código ni base de datos con Docta; solo reutiliza convenciones que ya funcionaron allí.
 
-Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 11 cerradas (v0.1.0 a v1.0.0). En línea: [cauce-beqh.onrender.com](https://cauce-beqh.onrender.com/).
+Fecha del plan: 20 de diciembre de 2026. Estado: **aprobado** el 20/12/2026. Fases 0 a 11 cerradas (v0.1.0 a v1.0.1). En línea: [cauce-beqh.onrender.com](https://cauce-beqh.onrender.com/).
 
 **Contenido**
 
