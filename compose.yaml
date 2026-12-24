@@ -2,10 +2,16 @@
 # Las contraseñas por defecto solo sirven en tu equipo; los puertos se abren solo en 127.0.0.1
 # y no chocan con los de Docta (web 8010, base 5435, correo 8026).
 
-x-app: &app
+# Una sola imagen para todos: la construye `migrate`, de quien dependen los demás.
+x-build: &build
   build:
     context: .
     target: dev
+  pull_policy: build
+
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME:-cauce}-app
+  pull_policy: never
   env_file:
     - path: .env
       required: false
@@ -74,7 +80,7 @@ services:
       - "127.0.0.1:8026:8025"
 
   migrate:
-    <<: *app
+    <<: [*build, *app]
     command: ["python", "manage.py", "migrate", "--noinput"]
     environment:
       <<: *app-env
@@ -129,7 +135,7 @@ services:
 
   # Pruebas dentro de Docker: docker compose --profile test run --rm tests
   tests:
-    <<: *app
+    <<: [*build, *app]
     profiles: ["test"]
     command: ["pytest"]
     environment:
