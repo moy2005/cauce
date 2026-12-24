@@ -9,12 +9,12 @@
     {
       "binding": "DB",
       "database_name": "cauce-edge",
-      // Se reemplaza al desplegar (fase 11) con el id que da `wrangler d1 create cauce-edge`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Lo pone `infra/despliegue/preparar.py buzon`. No es secreto.
+      "database_id": "7bb993b3-932e-44dc-a62d-65116e6f0f07",
       "migrations_dir": "migrations"
     }
   ],
   // Dirección de Django. EDGE_SECRET es un secreto: `wrangler secret put EDGE_SECRET`.
-  "vars": { "ORIGIN_URL": "http://localhost:8010" },
+  "vars": { "ORIGIN_URL": "https://cauce-beqh.onrender.com" },
   "observability": { "enabled": true }
 }

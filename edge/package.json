@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8787 --test-scheduled",
+    "dev": "wrangler dev --port 8787 --test-scheduled --var ORIGIN_URL:http://localhost:8010",
     "migrate:local": "wrangler d1 migrations apply cauce-edge --local",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
