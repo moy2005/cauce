@@ -11,13 +11,20 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /usr/local/bin/uv
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
 
+# Para usar Cauce en el equipo: sin las herramientas de desarrollo, que duplican la descarga.
 FROM base AS dev
 COPY pyproject.toml uv.lock README.md ./
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
 COPY . .
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked && chown -R app:app /app
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev && chown -R app:app /app
 USER app
 CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM dev AS tests
+USER root
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked
+USER app
+CMD ["pytest"]
 
 FROM base AS production
 ENV DJANGO_SETTINGS_MODULE=config.settings.production

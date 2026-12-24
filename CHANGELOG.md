@@ -4,6 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.0.1] - 2026-12-23
+
+### Cambiado
+
+- En local, la imagen se construye una sola vez y ya no baja las herramientas de desarrollo: la mitad de descarga en librerías y 190 MB menos en disco. Las pruebas en Docker usan su propia imagen.
+
 ## [1.0.0] - 2026-12-23
 
 ### Añadido
