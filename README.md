@@ -11,11 +11,13 @@
 
 <p align="center"><img src="docs/media/cauce.gif" width="860" alt="Un flujo corriendo en vivo: los pasos cambian de color, una rama se ejecuta y la otra se salta"></p>
 
-<p align="center"><a href="docs/media/cauce.mp4">Video de 90 segundos</a></p>
+<p align="center"><a href="https://cauce-beqh.onrender.com/demo/"><b>Pruébalo en línea</b></a> · <a href="docs/media/cauce.mp4">Video de 90 segundos</a></p>
 
 Cuando llega un formulario hay que validarlo, guardarlo y avisar. Un script lo resuelve hasta que un servicio falla a la mitad y nadie sabe qué se hizo y qué no. En Cauce ese proceso es un grafo de pasos: corren en orden o en paralelo, reintentan solos y, si algo falla, se ve en qué paso fue y se retoma desde ahí.
 
 ## Pruébalo
+
+**En línea, sin cuenta:** abre [cauce-beqh.onrender.com/demo](https://cauce-beqh.onrender.com/demo/). Es un plan gratuito: si nadie lo ha usado en 15 minutos, la primera página tarda cerca de un minuto. Tu espacio se borra a las 24 horas.
 
 **En tu equipo**, con Docker Desktop:
 
@@ -25,7 +27,9 @@ cd cauce
 docker compose up --build
 ```
 
-Abre http://localhost:8010 y presiona **Probar sin cuenta**. Tendrás un espacio con tres flujos: uno terminó bien, otro falló a propósito y el tercero espera a que lo ejecutes.
+Abre http://localhost:8010 y presiona **Probar sin cuenta**.
+
+En los dos casos tendrás un espacio con tres flujos: uno terminó bien, otro falló a propósito y el tercero espera a que lo ejecutes.
 
 ## Qué hace
 
