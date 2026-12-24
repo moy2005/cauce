@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
-## [1.0.0] - 2026-12-22
+## [1.0.0] - 2026-12-23
 
 ### Añadido
 
