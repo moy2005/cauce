@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Cambiado
 
+- Editor de flujos nuevo: el diagrama va de arriba abajo y llena la pantalla, el paso elegido se edita al lado y un «+» agrega pasos en cualquier lugar. Al quitar un paso intermedio, el anterior y el siguiente quedan unidos.
+- Los datos de un paso se escriben en filas de nombre y valor en lugar de JSON, y los datos de los pasos anteriores se insertan con un toque. La API no cambia.
+- Los pasos se nombran con palabras normales («Enviar recibo») y los tipos de paso tienen nombres más claros.
+- Diseño, Historial, Arranque automático y Versiones de un flujo están en pestañas.
 - Inicio muestra primero los flujos detenidos, con botón para reintentar; el aviso desaparece cuando
   el flujo vuelve a correr. Después van las cifras y lo más reciente.
 - Historial, lista de flujos y detalle de una ejecución, con palabras comunes y tablas que caben en

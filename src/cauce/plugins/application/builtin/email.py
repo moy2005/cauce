@@ -79,7 +79,7 @@ class EmailConfig(PluginConfig):
 class SendEmail(ActionPlugin[EmailConfig]):
     key = "send_email"
     label = "Enviar correo"
-    description = "Por API de correo o por SMTP."
+    description = "Manda un correo a una o varias personas."
     Config = EmailConfig
     credential_providers = ("email_api", "smtp")
     example: ClassVar[dict[str, Any]] = {

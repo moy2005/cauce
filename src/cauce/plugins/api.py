@@ -21,7 +21,16 @@ from cauce.plugins.domain.contract import (
     TransientError,
     WaitFor,
 )
-from cauce.plugins.domain.forms import PREFIX, FormField, form_fields, initial_values, parse_form
+from cauce.plugins.domain.forms import (
+    PREFIX,
+    FormField,
+    form_fields,
+    initial_values,
+    parse_form,
+    posted_rows,
+    rows_for,
+)
+from cauce.plugins.domain.rows import RowsError, from_rows, to_rows
 from cauce.plugins.infrastructure.context import live_context
 from cauce.shared.domain.mail import Email
 
@@ -74,6 +83,7 @@ __all__ = [
     "PluginConfig",
     "PluginError",
     "PluginInfo",
+    "RowsError",
     "SmtpSender",
     "StepContext",
     "StopBranch",
@@ -81,8 +91,12 @@ __all__ = [
     "TransientError",
     "WaitFor",
     "config_form",
+    "from_rows",
     "get_plugin",
     "initial_values",
     "live_context",
     "parse_form",
+    "posted_rows",
+    "rows_for",
+    "to_rows",
 ]

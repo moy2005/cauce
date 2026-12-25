@@ -24,6 +24,7 @@ from cauce.graphs.api import (
     find_cycle,
 )
 from cauce.plugins.api import TRIGGER, PluginInfo
+from cauce.shared.api import step_name
 from cauce.templating.api import TemplateProblemError, expression_references, value_references
 
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -103,10 +104,31 @@ def put_node(definition: Definition, node: NodeSpec, *, replacing: str | None = 
 
 
 def remove_node(definition: Definition, key: str) -> Definition:
-    return Definition(
+    """Quita un paso. Si estaba entre dos, los une: el flujo no se queda cortado."""
+    left = Definition(
         tuple(n for n in definition.nodes if n.key != key),
         tuple(e for e in definition.edges if key not in (e.source, e.target)),
     )
+    before = [e for e in definition.edges if e.target == key and e.source != key]
+    after = [e for e in definition.edges if e.source == key and e.target != key]
+    if len(before) == len(after) == 1 and after[0].kind == "success" and not after[0].condition:
+        bridge = replace(before[0], target=after[0].target)
+        if bridge.identity not in {e.identity for e in left.edges}:
+            return put_edge(left, bridge)
+    return left
+
+
+def insert_node(
+    definition: Definition, node: NodeSpec, identity: tuple[str, str, str]
+) -> Definition:
+    """Agrega un paso en medio de una conexión. Si ya no existe, queda después de su origen."""
+    added = put_node(definition, node)
+    source, target, kind = identity
+    found = next((e for e in definition.edges if e.identity == identity), None)
+    if found is None:
+        return put_edge(added, EdgeSpec(source, node.key))
+    first = EdgeSpec(source, node.key, kind, found.condition)
+    return put_edge(put_edge(remove_edge(added, identity), first), EdgeSpec(node.key, target))
 
 
 def put_edge(definition: Definition, edge: EdgeSpec) -> Definition:
@@ -128,8 +150,7 @@ def _node_problems(node: NodeSpec, plugins: Mapping[str, PluginInfo]) -> list[Pr
         problems.append(
             Problem(
                 "invalid_key",
-                f"«{node.key}» no sirve como clave: usa minúsculas, números y _, "
-                "empezando por letra (hasta 40).",
+                "Escribe un nombre con letras o números, de hasta 40 caracteres.",
                 culprit,
             )
         )
@@ -140,11 +161,11 @@ def _node_problems(node: NodeSpec, plugins: Mapping[str, PluginInfo]) -> list[Pr
         )
     elif plugin.needs_credential and node.credential_id is None:
         problems.append(
-            Problem("missing_credential", f"«{node.key}» necesita una credencial.", culprit)
+            Problem("missing_credential", f"«{node.key}» necesita una cuenta conectada.", culprit)
         )
     elif not plugin.accepts_credential and node.credential_id is not None:
         problems.append(
-            Problem("unexpected_credential", f"«{node.key}» no usa credenciales.", culprit)
+            Problem("unexpected_credential", f"«{node.key}» no usa cuentas conectadas.", culprit)
         )
     if node.on_error not in ON_ERROR:
         problems.append(
@@ -222,7 +243,11 @@ def draft_problems(definition: Definition, plugins: Mapping[str, PluginInfo]) ->
     if repeated:
         problems.append(
             Problem(
-                "duplicate_key", "Claves repetidas: " + ", ".join(repeated) + ".", tuple(repeated)
+                "duplicate_key",
+                "Ya hay un paso con ese nombre: "
+                + ", ".join(step_name(key) for key in repeated)
+                + ".",
+                tuple(repeated),
             )
         )
     for node in definition.nodes:
@@ -252,7 +277,7 @@ def publish_problems(definition: Definition, plugins: Mapping[str, PluginInfo]) 
     roots = [node.key for node in definition.nodes if node.plugin == TRIGGER]
     if len(roots) != 1:
         message = (
-            "Falta el paso de inicio (Disparador)."
+            "Falta el paso de inicio."
             if not roots
             else "Solo puede haber un inicio: " + ", ".join(roots) + "."
         )

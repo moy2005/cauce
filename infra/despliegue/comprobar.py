@@ -74,8 +74,9 @@ def demo(web: httpx.Client, *, https: bool) -> None:
     if not check("ejemplos cargados", link is not None) or link is None:
         return
     form = web.get(f"{link.group(1)}ejecutar/")
-    sample = re.search(r'<textarea[^>]*name="(\w+)"[^>]*>(.*?)</textarea>', form.text, re.S)
-    body = {sample.group(1): unescape(sample.group(2)).strip()} if sample else {}
+    names = re.findall(r'name="dato" value="([^"]*)"', form.text)
+    values = re.findall(r'<textarea[^>]*name="valor"[^>]*>(.*?)</textarea>', form.text, re.S)
+    body = {"dato": [unescape(n) for n in names], "valor": [unescape(v).strip() for v in values]}
     start = time.monotonic()
     started = web.post(f"{link.group(1)}ejecutar/", data={**csrf(form), **body})
     if not check("ejecuta un flujo", started.is_redirect):

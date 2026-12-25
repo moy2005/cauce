@@ -1,35 +1,35 @@
 {% extends "layouts/app.html" %}
+{% load static %}
 {% block title %}Ejecutar «{{ workflow.name }}» · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block head %}<script src="{% static 'js/editor.js' %}" defer></script>{% endblock %}
 {% block content %}
-<c-page-head title="Ejecutar «{{ workflow.name }}»" subtitle="{% if workflow.current_version %}Corre la versión publicada, v{{ workflow.current_version }}, con los datos que escribas.{% else %}Aún no tiene una versión publicada.{% endif %}">
+<c-page-head title="Ejecutar «{{ workflow.name }}»" subtitle="{% if workflow.current_version %}Escribe los datos con los que empieza y mira cómo trabaja paso a paso.{% else %}Primero tienes que publicarlo.{% endif %}">
   <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a></c-slot>
 </c-page-head>
-<c-panel title="Datos de entrada">
+<c-panel>
   <form method="post" class="form" novalidate>
     {% csrf_token %}
-    <c-field label="Entrada en JSON" name="input" id="campo-entrada" multiline="1" mono="1" rows="8" spellcheck="false" value="{{ input }}" error="{{ error }}" hint="Los pasos la leen como trigger. Un webhook entrega su contenido en body: usa la misma forma para probar igual." required="1" />
+    {% include "workflows/_rows.html" with label="Datos" names="dato" values="valor" rows=rows error=error required=1 help="Lo que manda otro programa llega con «body.» delante; escríbelo igual para probarlo." %}
     <div class="actions"><c-button type="submit" variant="primary" icon="play">Ejecutar ahora</c-button></div>
   </form>
 </c-panel>
-<c-panel title="Últimas ejecuciones" id="ejecuciones">
+<c-panel title="Últimas veces" id="ejecuciones">
   {% if runs %}
   <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th scope="col">Creada</th><th scope="col">Estado</th><th scope="col">Origen</th><th scope="col" class="num">Versión</th><th scope="col">Terminó</th></tr></thead>
+    <table class="table table--brief">
+      <thead><tr><th scope="col">Cuándo</th><th scope="col">Resultado</th><th scope="col">Cómo empezó</th></tr></thead>
       <tbody>
       {% for item in runs %}
         <tr>
-          <td class="nowrap"><a href="{% url 'engine:run' access.workspace.slug item.run.id %}">{{ item.run.created_at|date:"j M Y, H:i:s"|lower }}</a></td>
-          <td><c-status :state="item.run.status" />{% if item.run.error_message %}<br><span class="small muted">{{ item.run.error_message|truncatechars:160 }}</span>{% endif %}</td>
+          <td class="nowrap"><a class="row-link" href="{% url 'engine:run' access.workspace.slug item.run.id %}">{{ item.run.created_at|date:"j M, H:i:s"|lower }}</a></td>
+          <td><c-status :state="item.run.status" />{% if item.run.error_message %}<span class="small muted extra line">{{ item.run.error_message|truncatechars:160 }}</span>{% endif %}</td>
           <td class="break">{{ item.origin }}</td>
-          <td class="num">v{{ item.run.version_number }}</td>
-          <td class="num">{{ item.run.finished_at|date:"H:i:s"|default:"—" }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  <p><a href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}">Ver todas las ejecuciones de este flujo</a></p>
+  <p><a href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}">Ver todo su historial</a></p>
   {% else %}<p class="muted">Este flujo aún no se ha ejecutado.</p>{% endif %}
 </c-panel>
 {% endblock %}

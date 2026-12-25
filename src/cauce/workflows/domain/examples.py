@@ -27,7 +27,7 @@ _TOUR = Example(
     key="recorrido",
     name="Recorrido en vivo",
     description="Un pedido grande espera 5 segundos de revisión; uno chico se aprueba al momento. "
-    "Sirve para ver el grafo cambiar de color: un camino corre y el otro se salta.",
+    "Sirve para ver cómo se elige un camino y el otro se salta.",
     definition=Definition(
         nodes=(
             _start({"body": {"cliente": "Ana", "total": 120}}),
@@ -62,8 +62,8 @@ _TOUR = Example(
 _SIGNUP = Example(
     key="alta-clientes",
     name="Alta de clientes",
-    description="Recibe un cliente, descarta los que no traen correo y guarda una fila. Agrégale "
-    "un webhook para recibirlos desde un formulario.",
+    description="Recibe un cliente, descarta los que no traen correo y guarda una fila. Conéctalo "
+    "con un formulario para recibirlos solo.",
     tables=("clientes",),
     definition=Definition(
         nodes=(
@@ -97,7 +97,7 @@ _SIGNUP = Example(
 _MONITOR = Example(
     key="vigilar-sitio",
     name="Vigilar un sitio web",
-    description="Pide una página y, si falla tras dos reintentos, anota el incidente en una tabla. "
+    description="Abre una página y, si falla tres veces, anota el incidente en una tabla. "
     "Agrégale un horario para revisarla sola.",
     tables=("incidentes",),
     definition=Definition(
@@ -138,8 +138,8 @@ _MONITOR = Example(
 _COMPARE = Example(
     key="comparar-repositorios",
     name="Comparar dos repositorios",
-    description="Consulta dos repositorios de GitHub al mismo tiempo y junta el resultado. Enseña "
-    "el paralelismo: el último paso espera a los dos.",
+    description="Consulta dos repositorios de GitHub al mismo tiempo y junta el resultado. El "
+    "último paso espera a los dos.",
     definition=Definition(
         nodes=(
             _start({"body": {"uno": "django/django", "dos": "pallets/flask"}}),

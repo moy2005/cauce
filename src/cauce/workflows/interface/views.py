@@ -1,4 +1,4 @@
-"""Pantallas de flujos: lista, editor por formularios con el grafo en SVG, versiones.
+"""Pantallas de flujos: lista, editor (el diagrama en SVG y un panel al lado), versiones.
 
 Cada formulario hace un solo cambio al borrador. Si el cambio rompe el grafo (por ejemplo,
 cierra un ciclo), se responde 400 con el editor y los pasos culpables marcados.
@@ -7,16 +7,17 @@ cierra un ciclo), se responde 400 con el editor y los pasos culpables marcados.
 import json
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlencode
 from uuid import UUID
 
 from django.contrib import messages
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from cauce.datastore.api import ensure_table
-from cauce.graphs.api import Problem
+from cauce.graphs.api import Problem, ancestors
 from cauce.identity.api import accounts_by_id
 from cauce.plugins.api import (
     PLUGINS,
@@ -27,8 +28,10 @@ from cauce.plugins.api import (
     get_plugin,
     initial_values,
     parse_form,
+    posted_rows,
+    rows_for,
 )
-from cauce.shared.api import DomainError, NotFoundError, step_name
+from cauce.shared.api import DomainError, NotFoundError, key_of, step_name
 from cauce.shared.interface.request_meta import client_ip
 from cauce.vault.api import credential_summaries
 from cauce.workflows.application import workflows
@@ -38,6 +41,7 @@ from cauce.workflows.domain.definition import (
     Definition,
     EdgeSpec,
     NodeSpec,
+    insert_node,
     put_edge,
     put_node,
 )
@@ -51,6 +55,7 @@ from cauce.workflows.domain.errors import (
 from cauce.workflows.domain.examples import EXAMPLES
 from cauce.workflows.domain.workflows import WorkflowInfo
 from cauce.workflows.interface import deps, graph_view
+from cauce.workflows.interface.hints import hints_for
 from cauce.workspaces.api import Access, Action, workspace_view
 
 ON_ERROR_CHOICES = [
@@ -119,7 +124,9 @@ def new_workflow(request: HttpRequest, access: Access) -> HttpResponse:
         ) as problem:
             error = problem.detail
         else:
-            messages.success(request, f"Creamos «{info.name}». Agrega sus pasos.")
+            messages.success(
+                request, f"Creamos «{info.name}». Toca el + para agregar su primer paso."
+            )
             return redirect(_url("editor", access, workflow_id=info.id))
     return render(
         request,
@@ -159,8 +166,12 @@ def _editor(
     *,
     rejected: list[Problem] | None = None,
     edge_form: Mapping[str, str] | None = None,
+    panel: str = "steps",
+    selected: str = "",
+    extra: Mapping[str, Any] | None = None,
     status: int = 200,
 ) -> HttpResponse:
+    """El diagrama con un panel al lado: la lista de pasos, elegir un paso o su formulario."""
     info = _workflow(access, workflow_id)
     definition = workflows.working_definition(access, workflow_id, store=deps.store)
     can_edit = access.can(Action.WORKFLOWS_EDIT)
@@ -174,34 +185,52 @@ def _editor(
     def href(key: str) -> str:
         return _url("node", access, workflow_id=workflow_id, key=key)
 
-    names = _credential_names(access, definition)
-    steps = [
-        {
-            "node": node,
-            "plugin": PLUGINS[node.plugin].label if node.plugin in PLUGINS else node.plugin,
-            "credential": names.get(node.credential_id) if node.credential_id else None,
-            "is_root": node.plugin == TRIGGER,
-        }
-        for node in definition.nodes
-    ]
+    def add(after: str, before: str, kind: str) -> str:
+        query = {"despues": after, "antes": before, "si": kind}
+        return (
+            _url("new-node", access, workflow_id=workflow_id)
+            + "?"
+            + urlencode({name: value for name, value in query.items() if value})
+        )
+
     context = {
         "access": access,
         "workflow": info,
-        "definition": definition,
-        "steps": steps,
-        "graph": graph_view.build(definition, problems=shown, href=href if can_edit else None),
-        "graph_title": f"Grafo de «{info.name}»",
+        "tab": "design",
+        "steps": _steps(access, definition),
+        "graph": graph_view.build(
+            definition,
+            problems=shown,
+            href=href if can_edit else None,
+            add=add if can_edit else None,
+            selected=selected,
+            vertical=True,
+        ),
+        "graph_title": f"Diagrama de «{info.name}»",
         "pending": pending,
         "rejected": rejected or [],
+        "panel": panel,
         "can_edit": can_edit,
         "can_pause": access.can(Action.WORKFLOWS_PAUSE),
         "can_run": access.can(Action.RUNS_EXECUTE),
         "can_see_runs": access.can(Action.RUNS_VIEW),
-        "key_choices": [(key, key) for key in definition.keys],
-        "kind_choices": KIND_CHOICES,
         "edge_form": edge_form or {},
+        **(extra or {}),
     }
     return render(request, "workflows/editor.html", context, status=status)
+
+
+def _steps(access: Access, definition: Definition) -> list[dict[str, Any]]:
+    names = _credential_names(access, definition)
+    return [
+        {
+            "node": node,
+            "plugin": PLUGINS[node.plugin].label if node.plugin in PLUGINS else node.plugin,
+            "icon": graph_view.ICONS.get(node.plugin, "flow"),
+            "credential": names.get(node.credential_id) if node.credential_id else None,
+        }
+        for node in definition.nodes
+    ]
 
 
 @workspace_view(Action.WORKFLOWS_VIEW)
@@ -212,8 +241,23 @@ def editor(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRespo
 # Pasos
 
 
+def _posted_key(request: HttpRequest, current: str = "") -> str:
+    """La clave del nombre escrito. Si el nombre no cambió, la clave tampoco."""
+    name = request.POST.get("key", "").strip()
+    return current if current and name == step_name(current) else key_of(name)
+
+
+def _free_key(definition: Definition, plugin: PluginInfo) -> str:
+    """Nombre que se propone para un paso nuevo: «Enviar correo», «Enviar correo 2»…"""
+    base = key_of(plugin.label)
+    key, number = base, 2
+    while key in definition.keys:
+        key, number = f"{base}_{number}", number + 1
+    return key
+
+
 def _node_fields(
-    request: HttpRequest, plugin: PluginInfo
+    request: HttpRequest, plugin: PluginInfo, current: str = ""
 ) -> tuple[NodeSpec | None, dict[str, str]]:
     data, errors = request.POST, {}
     fields = config_form(plugin)
@@ -238,11 +282,11 @@ def _node_fields(
         try:
             credential = UUID(raw_credential)
         except ValueError:
-            errors["credential"] = "Elige una credencial de la lista."
+            errors["credential"] = "Elige una cuenta de la lista."
     if errors:
         return None, errors
     node = NodeSpec(
-        key=data.get("key", "").strip(),
+        key=_posted_key(request, current),
         plugin=plugin.key,
         config=config,
         credential_id=credential,
@@ -265,6 +309,76 @@ def _split(problems: list[Problem], key: str) -> tuple[dict[str, str], list[Prob
     return fields, general
 
 
+def _config_fields(
+    source: QueryDict | None,
+    plugin: PluginInfo,
+    config: Mapping[str, Any],
+    errors: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Los campos con lo que se escribió (`source`) o con lo guardado."""
+    fields = config_form(plugin)
+    shown = initial_values(fields, config)
+    found = []
+    for spec in fields:
+        rows = posted_rows(spec, source) if source is not None else None
+        if spec.kind == "rows":
+            rows = rows if rows is not None else rows_for(spec, config.get(spec.name, spec.default))
+            rows = [row for row in rows if any(row)]
+            rows += [("", "")] * (1 if rows else 2)
+        found.append(
+            {
+                "spec": spec,
+                "rows": rows,
+                "value": shown[spec.name] if source is None else source.get(spec.input_name, ""),
+                "error": errors.get(spec.input_name, ""),
+                "options": list(spec.choices),
+                "required": "1" if spec.required else "",
+                "inputmode": "numeric" if spec.kind == "integer" else "decimal",
+                "help": spec.help or ("Uno por línea." if spec.kind == "lines" else ""),
+            }
+        )
+    return found
+
+
+def _when_choices(source: NodeSpec | None) -> list[tuple[str, str]]:
+    """Cuándo sigue una conexión. Tras una pregunta de sí o no, se elige la respuesta."""
+    if source is not None and source.plugin == "condition":
+        return [
+            ("yes", "Si la respuesta es sí"),
+            ("no", "Si la respuesta es no"),
+            ("success", "Con cualquier respuesta"),
+            ("error", "Si falla"),
+        ]
+    return KIND_CHOICES
+
+
+def _edge(source: str, target: str, when: str, condition: str = "") -> EdgeSpec:
+    answer = f"nodes.{source}.output.result"
+    if when in {"yes", "no"}:
+        return EdgeSpec(source, target, condition=answer if when == "yes" else f"not {answer}")
+    return EdgeSpec(source, target, when or "success", condition)
+
+
+def _links(definition: Definition, key: str) -> list[dict[str, Any]]:
+    """Lo que sigue después de un paso."""
+    found = []
+    for edge in definition.edges:
+        if edge.source != key:
+            continue
+        label = "Si falla" if edge.kind == "error" else "Si termina bien"
+        answer = f"nodes.{key}.output.result"
+        known = {answer: "Si la respuesta es sí", f"not {answer}": "Si la respuesta es no"}
+        plain = edge.condition in known and edge.kind == "success"
+        found.append(
+            {
+                "edge": edge,
+                "when": known[edge.condition] if plain else label,
+                "condition": "" if plain else edge.condition,
+            }
+        )
+    return found
+
+
 def _node_form(
     request: HttpRequest,
     access: Access,
@@ -275,66 +389,83 @@ def _node_form(
     current: NodeSpec | None,
     errors: dict[str, str],
     general: list[Problem],
+    rejected: list[Problem] | None = None,
+    edge_form: Mapping[str, str] | None = None,
+    status: int = 0,
 ) -> HttpResponse:
-    posted = request.method == "POST"
+    # `edge_form`: el POST era de una conexión, no del formulario del paso.
+    posted = request.method == "POST" and edge_form is None
     source: Mapping[str, Any] = request.POST if posted else {}
-    base = current or NodeSpec(key="", plugin=plugin.key)
+    base = current or NodeSpec(key=_free_key(definition, plugin), plugin=plugin.key)
 
     def value(name: str, default: Any) -> str:
         return str(source.get(name, default)) if posted else str(default)
 
-    fields = config_form(plugin)
-    shown = initial_values(fields, base.config)
-    config_fields = [
-        {
-            "spec": spec,
-            "value": source.get(spec.input_name, "") if posted else shown[spec.name],
-            "error": errors.get(spec.input_name, ""),
-            "options": list(spec.choices),
-            "label": spec.label
-            + (" (JSON)" if spec.kind == "json" and "JSON" not in spec.label else ""),
-            "required": "1" if spec.required else "",
-            "inputmode": "numeric" if spec.kind == "integer" else "decimal",
-            "help": spec.help
-            or (
-                "Objeto o lista en JSON; los textos pueden usar plantillas."
-                if spec.kind == "json"
-                else ""
-            ),
-        }
-        for spec in fields
-    ]
-
-    empty = "Elige una credencial" if plugin.needs_credential else "Sin credencial"
+    empty = "Elige una cuenta" if plugin.needs_credential else "Sin cuenta"
     choices = [("", empty)] + [
         (str(cid), name)
         for cid, name, _ in credential_summaries(
             access.workspace.id, providers=set(plugin.credential_providers)
         )
     ]
-    others = [key for key in definition.keys if current is None or key != current.key]
-    context = {
-        "access": access,
-        "workflow": info,
+    keys = definition.keys
+    others = [key for key in keys if current is None or key != current.key]
+    place = request.POST if posted else request.GET
+    after = place.get("after" if posted else "despues", "")
+    fixed_after = after in keys and (not posted or place.get("fixed") == "1")
+    if current is None and not posted and not fixed_after:
+        after = others[-1] if others else ""
+    before = ancestors(keys, definition.graph_edges())
+    if current is not None:
+        reachable = before[current.key]
+    else:
+        reachable = before[after] | {after} if after in keys else frozenset[str]()
+    extra = {
         "plugin": plugin,
+        "plugin_icon": graph_view.ICONS.get(plugin.key, "flow"),
         "current": current,
+        "is_root": plugin.key == TRIGGER,
         "errors": errors,
         "general": general,
-        "key": value("key", base.key),
-        "config_fields": config_fields,
+        "name": value("key", step_name(base.key)),
+        "config_fields": _config_fields(
+            request.POST if posted else None, plugin, base.config, errors
+        ),
         "credential": value("credential", base.credential_id or ""),
         "credential_choices": choices,
         "on_error": value("on_error", base.on_error),
         "on_error_choices": ON_ERROR_CHOICES,
         "retry_max": value("retry_max", base.retry_max),
         "timeout_s": value("timeout_s", base.timeout_s),
-        "after": value("after", others[-1] if others and current is None else ""),
-        "after_choices": [("", "Sin conectar por ahora")] + [(k, k) for k in others],
+        "after": after,
+        "fixed_after": fixed_after,
+        "before": place.get("before" if posted else "antes", ""),
+        "before_kind": place.get("before_kind" if posted else "si", "success"),
+        "when": place.get("when", ""),
+        "when_choices": _when_choices(definition.node(after) if fixed_after else None),
+        "after_choices": [("", "Sin conectar por ahora")] + [(k, step_name(k)) for k in others],
         "max_retries": MAX_RETRIES,
         "max_timeout": MAX_TIMEOUT_S,
+        "hints": hints_for(definition, reachable),
+        "links": _links(definition, current.key) if current else [],
+        "link_choices": [
+            (n.key, step_name(n.key))
+            for n in definition.nodes
+            if n.key in others and n.plugin != TRIGGER
+        ],
+        "link_when_choices": _when_choices(current),
     }
-    status = 400 if general and not errors else (422 if errors else 200)
-    return render(request, "workflows/node_form.html", context, status=status)
+    return _editor(
+        request,
+        access,
+        info.id,
+        rejected=rejected,
+        edge_form=edge_form,
+        panel="step",
+        selected=current.key if current else "",
+        extra=extra,
+        status=status or (400 if general and not errors else (422 if errors else 200)),
+    )
 
 
 @workspace_view(Action.WORKFLOWS_EDIT, methods=("GET", "POST"))
@@ -344,23 +475,34 @@ def new_node(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
     if plugin is None or plugin.key == TRIGGER:
         if request.method == "POST":
             raise Http404
-        choices = [p for p in PLUGINS.values() if p.key != TRIGGER]
-        return render(
-            request,
-            "workflows/plugins.html",
-            {"access": access, "workflow": info, "plugins": choices},
-        )
+        place = {k: v for k, v in request.GET.items() if k in {"despues", "antes", "si"}}
+        choices = [
+            {
+                "plugin": p,
+                "icon": graph_view.ICONS.get(p.key, "flow"),
+                "href": "?" + urlencode({"tipo": p.key, **place}),
+            }
+            for p in PLUGINS.values()
+            if p.key != TRIGGER
+        ]
+        return _editor(request, access, workflow_id, panel="pick", extra={"plugins": choices})
     definition = workflows.working_definition(access, workflow_id, store=deps.store)
     errors: dict[str, str] = {}
     general: list[Problem] = []
     if request.method == "POST":
         node, errors = _node_fields(request, plugin)
         if node is not None:
-            after = request.POST.get("after", "")
+            data = request.POST
+            after, before = data.get("after", ""), data.get("before", "")
 
             def change(base: Definition) -> Definition:
+                if after and before:
+                    kind = data.get("before_kind", "success")
+                    return insert_node(base, node, (after, before, kind))
                 updated = put_node(base, node)
-                return put_edge(updated, EdgeSpec(after, node.key)) if after else updated
+                if not after:
+                    return updated
+                return put_edge(updated, _edge(after, node.key, data.get("when", "")))
 
             try:
                 workflows.edit_definition(
@@ -374,7 +516,7 @@ def new_node(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
             except InvalidGraphError as invalid:
                 errors, general = _split(invalid.problems, node.key)
             else:
-                messages.success(request, f"Agregamos el paso «{step_name(node.key)}» al borrador.")
+                messages.success(request, f"Agregamos «{step_name(node.key)}».")
                 return redirect(_url("editor", access, workflow_id=workflow_id))
     return _node_form(
         request, access, info, definition, plugin, current=None, errors=errors, general=general
@@ -394,7 +536,7 @@ def edit_node(request: HttpRequest, access: Access, workflow_id: UUID, key: str)
     errors: dict[str, str] = {}
     general: list[Problem] = []
     if request.method == "POST":
-        node, errors = _node_fields(request, plugin)
+        node, errors = _node_fields(request, plugin, key)
         if node is not None:
             try:
                 workflows.save_node(
@@ -411,9 +553,7 @@ def edit_node(request: HttpRequest, access: Access, workflow_id: UUID, key: str)
             except InvalidGraphError as invalid:
                 errors, general = _split(invalid.problems, node.key)
             else:
-                messages.success(
-                    request, f"Guardamos el paso «{step_name(node.key)}» en el borrador."
-                )
+                messages.success(request, f"Guardamos «{step_name(node.key)}».")
                 return redirect(_url("editor", access, workflow_id=workflow_id))
     return _node_form(
         request, access, info, definition, plugin, current=current, errors=errors, general=general
@@ -436,22 +576,26 @@ def delete_node(request: HttpRequest, access: Access, workflow_id: UUID, key: st
         raise Http404 from missing
     except InvalidGraphError as invalid:
         return _editor(request, access, workflow_id, rejected=invalid.problems, status=400)
-    messages.success(request, f"Quitamos «{key}» y sus conexiones del borrador.")
+    messages.success(request, f"Quitamos «{step_name(key)}».")
     return redirect(_url("editor", access, workflow_id=workflow_id))
 
 
 # Conexiones
 
 
+def _after_edge(access: Access, workflow_id: UUID, key: str) -> HttpResponse:
+    return redirect(_url("node", access, workflow_id=workflow_id, key=key) + "#despues")
+
+
 @workspace_view(Action.WORKFLOWS_EDIT, methods=("POST",))
 def new_edge(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
-    _workflow(access, workflow_id)
+    info = _workflow(access, workflow_id)
     data = request.POST
-    edge = EdgeSpec(
-        source=data.get("source", ""),
-        target=data.get("target", ""),
-        kind=data.get("kind", "success"),
-        condition=data.get("condition", "").strip(),
+    edge = _edge(
+        data.get("source", ""),
+        data.get("target", ""),
+        data.get("kind", "success"),
+        data.get("condition", "").strip(),
     )
     try:
         workflows.save_edge(
@@ -463,11 +607,28 @@ def new_edge(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
             credentials=deps.credentials,
         )
     except InvalidGraphError as invalid:
-        return _editor(
-            request, access, workflow_id, rejected=invalid.problems, edge_form=data, status=400
+        definition = workflows.working_definition(access, workflow_id, store=deps.store)
+        source = definition.node(edge.source)
+        plugin = get_plugin(source.plugin) if source else None
+        if source is None or plugin is None:
+            return _editor(request, access, workflow_id, rejected=invalid.problems, status=400)
+        return _node_form(
+            request,
+            access,
+            info,
+            definition,
+            plugin,
+            current=source,
+            errors={},
+            general=[],
+            rejected=invalid.problems,
+            edge_form=data,
+            status=400,
         )
-    messages.success(request, f"Conectamos «{edge.source}» con «{edge.target}».")
-    return redirect(_url("editor", access, workflow_id=workflow_id) + "#conexiones")
+    messages.success(
+        request, f"Después de «{step_name(edge.source)}» sigue «{step_name(edge.target)}»."
+    )
+    return _after_edge(access, workflow_id, edge.source)
 
 
 @workspace_view(Action.WORKFLOWS_EDIT, methods=("POST",))
@@ -486,8 +647,8 @@ def delete_edge(request: HttpRequest, access: Access, workflow_id: UUID) -> Http
         )
     except NotFoundError as missing:
         raise Http404 from missing
-    messages.success(request, f"Quitamos la conexión {identity[0]} → {identity[1]}.")
-    return redirect(_url("editor", access, workflow_id=workflow_id) + "#conexiones")
+    messages.success(request, f"«{step_name(identity[1])}» ya no sigue de este paso.")
+    return _after_edge(access, workflow_id, identity[0])
 
 
 # Publicación y versiones
@@ -512,7 +673,7 @@ def publish(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResp
     else:
         messages.success(
             request,
-            f"Publicamos la versión {version.number}. Las ejecuciones en curso siguen con la suya.",
+            f"Publicamos los cambios (versión {version.number}). Ya puedes ejecutarlo.",
         )
     return redirect(_url("editor", access, workflow_id=workflow_id))
 
@@ -525,7 +686,7 @@ def discard_draft(request: HttpRequest, access: Access, workflow_id: UUID) -> Ht
     except NothingToPublishError as nothing:
         messages.info(request, nothing.detail)
     else:
-        messages.success(request, "Descartamos el borrador: quedó la versión publicada.")
+        messages.success(request, "Descartamos los cambios sin publicar.")
     return redirect(_url("editor", access, workflow_id=workflow_id))
 
 
@@ -544,7 +705,9 @@ def versions(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
         for item in items
     ]
     return render(
-        request, "workflows/versions.html", {"access": access, "workflow": info, "rows": rows}
+        request,
+        "workflows/versions.html",
+        {"access": access, "workflow": info, "rows": rows, "tab": "versions"},
     )
 
 
@@ -557,24 +720,19 @@ def version_detail(
         version, definition = workflows.get_version(access, workflow_id, number, store=deps.store)
     except NotFoundError as missing:
         raise Http404 from missing
-    names = _credential_names(access, definition)
     steps = [
-        {
-            "node": node,
-            "plugin": PLUGINS[node.plugin].label if node.plugin in PLUGINS else node.plugin,
-            "credential": names.get(node.credential_id) if node.credential_id else None,
-            "config": json.dumps(dict(node.config), indent=2, ensure_ascii=False),
-        }
-        for node in definition.nodes
+        {**step, "config": json.dumps(dict(step["node"].config), indent=2, ensure_ascii=False)}
+        for step in _steps(access, definition)
     ]
     context = {
         "access": access,
         "workflow": info,
+        "tab": "versions",
         "version": version,
         "definition": definition,
         "steps": steps,
-        "graph": graph_view.build(definition),
-        "graph_title": f"Grafo de «{info.name}», versión {version.number}",
+        "graph": graph_view.build(definition, vertical=True),
+        "graph_title": f"Diagrama de «{info.name}», versión {version.number}",
     }
     return render(request, "workflows/version.html", context)
 
@@ -598,7 +756,7 @@ def rename(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRespo
         messages.error(request, problem.detail)
     else:
         messages.success(request, f"El flujo ahora se llama «{info.name}».")
-    return redirect(_url("editor", access, workflow_id=workflow_id) + "#ajustes")
+    return redirect(_url("editor", access, workflow_id=workflow_id))
 
 
 @workspace_view(Action.WORKFLOWS_EDIT, methods=("POST",))
@@ -621,7 +779,7 @@ def pause(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRespon
     )
     messages.success(
         request,
-        "Pausamos el flujo: sus disparadores no lo ejecutan hasta que lo reanudes."
+        "Pausamos el flujo: no empieza solo hasta que lo reanudes."
         if paused
         else "Reanudamos el flujo.",
     )

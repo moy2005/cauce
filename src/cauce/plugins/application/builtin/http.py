@@ -13,17 +13,19 @@ from cauce.plugins.domain.contract import (
 
 
 class HttpRequestConfig(PluginConfig):
-    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"] = Field("GET", title="Método")
+    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"] = Field("GET", title="Acción")
     url: str = Field(
         min_length=1,
         max_length=2000,
-        title="URL",
+        title="Dirección web",
         description="Solo http o https, hacia internet: las direcciones internas se bloquean.",
     )
     headers: dict[str, str] = Field(default_factory=dict, title="Encabezados")
-    query: dict[str, str] = Field(default_factory=dict, title="Parámetros de la URL")
-    body: JsonValue = Field(None, title="Cuerpo (JSON)", description="Vacío para no enviar.")
-    fail_on_error: bool = Field(True, title="Fallar si la respuesta es un error (4xx o 5xx)")
+    query: dict[str, str] = Field(default_factory=dict, title="Parámetros")
+    body: JsonValue = Field(
+        None, title="Datos que se envían (JSON)", description="Vacío para no enviar."
+    )
+    fail_on_error: bool = Field(True, title="Detenerse si el servicio responde con un error")
 
 
 def apply_credential(
@@ -44,8 +46,8 @@ def apply_credential(
 @register_plugin
 class HttpRequest(ActionPlugin[HttpRequestConfig]):
     key = "http_request"
-    label = "Petición HTTP"
-    description = "Llama a cualquier API pública."
+    label = "Servicio web"
+    description = "Pide o envía datos a otro programa por su dirección web."
     Config = HttpRequestConfig
     credential_providers = ("http_bearer", "http_header", "http_basic")
     optional_credential = True

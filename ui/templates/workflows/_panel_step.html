@@ -1,0 +1,98 @@
+{% load ui %}
+<header class="panel-head">
+  <div class="step-head"><c-icon :name="plugin_icon" /><div><h2>{% if current %}{{ current.key|step_name }}{% else %}{{ plugin.label }}{% endif %}</h2><p class="small muted">{{ plugin.description }}</p></div></div>
+  <c-button size="sm" variant="ghost" class="btn--icon" icon="close" href="{% url 'workflows:editor' access.workspace.slug workflow.id %}" label="Cerrar" />
+</header>
+{% if general %}<c-notice tone="err" title="No pudimos guardar el paso">{% include "workflows/_problems.html" with problems=general %}</c-notice>{% endif %}
+<form method="post" action="{% if current %}{% url 'workflows:node' access.workspace.slug workflow.id current.key %}{% else %}{% url 'workflows:new-node' access.workspace.slug workflow.id %}{% endif %}" class="form" id="paso" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="plugin" value="{{ plugin.key }}">
+  <c-field label="Nombre del paso" name="key" id="campo-clave" autocomplete="off" value="{{ name }}" error="{{ errors.key|default:'' }}" required="1" maxlength="60" />
+  {% if plugin.accepts_credential %}
+  <c-select label="Cuenta" name="credential" id="campo-credencial" :options="credential_choices" value="{{ credential }}" error="{{ errors.credential|default:'' }}" hint="Si no aparece, conéctala primero en «Cuentas conectadas»." required="{% if plugin.needs_credential %}1{% endif %}" />
+  {% endif %}
+  {% if errors.config %}<p class="field-error"><c-icon name="error" />{{ errors.config }}</p>{% endif %}
+  {% for field in config_fields %}
+    {% with spec=field.spec %}
+    {% if spec.kind == "choice" %}
+    <c-select label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" :options="field.options" value="{{ field.value }}" error="{{ field.error }}" hint="{{ spec.help }}" required="1" />
+    {% elif spec.kind == "boolean" %}
+    <c-check label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" checked="{{ field.value }}" />
+    {% elif spec.kind == "integer" or spec.kind == "number" %}
+    <c-field label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" inputmode="{{ field.inputmode }}" value="{{ field.value }}" error="{{ field.error }}" hint="{{ spec.help }}" required="{{ field.required }}" />
+    {% elif spec.kind == "rows" %}
+    {% include "workflows/_rows.html" with label=spec.label names=spec.names_input values=spec.values_input rows=field.rows help=field.help error=field.error required=field.required %}
+    {% elif spec.kind == "textarea" or spec.kind == "lines" or spec.kind == "json" %}
+    <c-field label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" multiline="1" mono="{% if spec.kind == 'json' %}1{% endif %}" rows="4" value="{{ field.value }}" error="{{ field.error }}" hint="{{ field.help }}" required="{{ field.required }}" />
+    {% else %}
+    <c-field label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" spellcheck="false" autocomplete="off" value="{{ field.value }}" error="{{ field.error }}" hint="{{ spec.help }}" required="{{ field.required }}" />
+    {% endif %}
+    {% endwith %}
+  {% endfor %}
+  {% if hints and config_fields %}
+  <details class="more hints">
+    <summary>Usar datos de otros pasos<c-icon name="chevron" /></summary>
+    <div class="stack">
+      <p class="small muted">Toca un campo y luego el dato que quieres poner ahí. Al ejecutar, Cauce lo cambia por su valor.</p>
+      {% for group in hints %}
+      <div><h3>{{ group.step }}</h3><ul class="chips">{% for item in group.items %}<li><button type="button" class="chip" data-insert="{{ item.code }}">{{ item.label }}<code>{% templatetag openvariable %} {{ item.code }} {% templatetag closevariable %}</code></button></li>{% endfor %}</ul></div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+  {% if not current %}
+    {% if fixed_after %}
+    <input type="hidden" name="after" value="{{ after }}"><input type="hidden" name="fixed" value="1">
+    {% if before %}<input type="hidden" name="before" value="{{ before }}"><input type="hidden" name="before_kind" value="{{ before_kind }}">{% else %}
+    <c-select label="¿Cuándo se hace?" name="when" id="campo-cuando" :options="when_choices" value="{{ when }}" hint="Va después de «{{ after|step_name }}»." required="1" />{% endif %}
+    {% else %}<c-select label="Después de" name="after" id="campo-despues" :options="after_choices" value="{{ after }}" />{% endif %}
+  {% endif %}
+  {% if is_root %}
+  <input type="hidden" name="on_error" value="{{ on_error }}"><input type="hidden" name="retry_max" value="{{ retry_max }}"><input type="hidden" name="timeout_s" value="{{ timeout_s }}">
+  {% else %}
+  <details class="more"{% if errors.on_error or errors.retry_max or errors.timeout_s %} open{% endif %}>
+    <summary>Si algo sale mal<c-icon name="chevron" /></summary>
+    <div class="stack">
+      <div class="form-pair">
+        <c-field label="Volver a intentar" name="retry_max" id="campo-reintentos" inputmode="numeric" value="{{ retry_max }}" error="{{ errors.retry_max|default:'' }}" hint="Veces, de 0 a {{ max_retries }}." required="1" />
+        <c-field label="Esperar respuesta" name="timeout_s" id="campo-tiempo" inputmode="numeric" value="{{ timeout_s }}" error="{{ errors.timeout_s|default:'' }}" hint="Segundos, de 1 a {{ max_timeout }}." required="1" />
+      </div>
+      <c-select label="Si aun así falla" name="on_error" id="campo-si-falla" :options="on_error_choices" value="{{ on_error }}" error="{{ errors.on_error|default:'' }}" required="1" />
+    </div>
+  </details>
+  {% endif %}
+  <div class="actions panel-save">
+    <c-button type="submit" variant="primary">{% if current %}Guardar{% else %}Agregar paso{% endif %}</c-button>
+    <c-button variant="ghost" href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">Cancelar</c-button>
+  </div>
+</form>
+{% if current %}
+<section class="stack" id="despues" aria-labelledby="despues-titulo">
+  <h3 id="despues-titulo">Qué sigue después</h3>
+  {% if links %}
+  <ul class="step-list">
+    {% for link in links %}
+    <li><div><a href="{% url 'workflows:node' access.workspace.slug workflow.id link.edge.target %}">{{ link.edge.target|step_name }}</a><br><span class="small muted">{{ link.when }}{% if link.condition %} y se cumple <code>{{ link.condition }}</code>{% endif %}</span></div>
+      <form method="post" action="{% url 'workflows:delete-edge' access.workspace.slug workflow.id %}">{% csrf_token %}<input type="hidden" name="source" value="{{ link.edge.source }}"><input type="hidden" name="target" value="{{ link.edge.target }}"><input type="hidden" name="kind" value="{{ link.edge.kind }}"><c-button type="submit" size="sm" variant="ghost" class="btn--icon" icon="close" label="Desconectar {{ link.edge.target|step_name }}" /></form></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="small muted">Nada: aquí termina este camino.</p>{% endif %}
+  <div class="actions"><c-button size="sm" icon="plus" href="{% url 'workflows:new-node' access.workspace.slug workflow.id %}?despues={{ current.key }}">Agregar paso después</c-button></div>
+  {% if link_choices %}
+  <details class="more"{% if edge_form %} open{% endif %}>
+    <summary>Conectar con un paso que ya existe<c-icon name="chevron" /></summary>
+    <form method="post" action="{% url 'workflows:new-edge' access.workspace.slug workflow.id %}" class="form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="source" value="{{ current.key }}">
+      <c-select label="Paso" name="target" id="conexion-hacia" :options="link_choices" value="{{ edge_form.target|default:'' }}" required="1" />
+      <c-select label="¿Cuándo?" name="kind" id="conexion-tipo" :options="link_when_choices" value="{{ edge_form.kind|default:'' }}" required="1" />
+      <c-field label="Solo si se cumple" name="condition" id="conexion-condicion" spellcheck="false" autocomplete="off" value="{{ edge_form.condition|default:'' }}" placeholder="trigger.body.total > 100" data-plain="1" />
+      <div class="actions"><c-button type="submit">Conectar</c-button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% if not is_root %}
+<form method="post" action="{% url 'workflows:delete-node' access.workspace.slug workflow.id current.key %}">{% csrf_token %}<c-button type="submit" variant="ghost" size="sm" icon="trash">Quitar este paso</c-button></form>
+{% endif %}
+{% endif %}

@@ -12,7 +12,7 @@
       <button type="button" class="btn btn--ghost btn--icon" popovertarget="menu" aria-label="Abrir menú"><c-icon name="menu" /></button>
     </header>
     <div class="topbar-menu" id="menu" popover>{% include "layouts/_navigation.html" %}</div>
-    <main class="main" id="contenido">{% include "layouts/_account_notices.html" %}{% include "layouts/_messages.html" %}{% if in_settings %}<nav class="segmented settings-tabs" aria-label="Ajustes del espacio">{% for item in settings_tabs %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>{% endif %}{% block content %}{% endblock %}</main>
+    <main class="main {% block main_class %}{% endblock %}" id="contenido">{% include "layouts/_account_notices.html" %}{% include "layouts/_messages.html" %}{% if in_settings %}<nav class="segmented settings-tabs" aria-label="Ajustes del espacio">{% for item in settings_tabs %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>{% endif %}{% block content %}{% endblock %}</main>
   </div>
 </div>
 {% endblock %}

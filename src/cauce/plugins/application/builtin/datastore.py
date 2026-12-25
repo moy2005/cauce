@@ -6,21 +6,21 @@ from pydantic import Field, JsonValue
 
 from cauce.plugins.domain.contract import ActionPlugin, PluginConfig, StepContext, register_plugin
 
-TABLE_HELP = "Nombre de una tabla del espacio (menú Tablas)."
+TABLE_HELP = "El nombre como aparece en el menú Tablas."
 
 
 class InsertConfig(PluginConfig):
     table: str = Field(min_length=1, max_length=60, title="Tabla", description=TABLE_HELP)
     values: dict[str, JsonValue] = Field(
-        title="Valores", description="Objeto JSON con la fila; cada texto puede usar plantillas."
+        title="Datos de la fila", description="A la izquierda la columna, a la derecha el valor."
     )
 
 
 @register_plugin
 class DatastoreInsert(ActionPlugin[InsertConfig]):
     key = "datastore_insert"
-    label = "Guardar fila"
-    description = "Agrega una fila a una tabla del espacio."
+    label = "Guardar en tabla"
+    description = "Agrega una fila a una de tus tablas."
     Config = InsertConfig
     example: ClassVar[dict[str, Any]] = {
         "table": "clientes",
@@ -36,7 +36,7 @@ class QueryConfig(PluginConfig):
     where: dict[str, JsonValue] = Field(
         default_factory=dict,
         title="Filtro",
-        description="Objeto JSON: las filas cuyos campos valen exactamente esto. Vacío: todas.",
+        description="Solo las filas que tengan exactamente estos valores. Vacío: todas.",
     )
     limit: int = Field(20, ge=1, le=100, title="Máximo de filas")
 
@@ -44,8 +44,8 @@ class QueryConfig(PluginConfig):
 @register_plugin
 class DatastoreQuery(ActionPlugin[QueryConfig]):
     key = "datastore_query"
-    label = "Buscar filas"
-    description = "Consulta una tabla del espacio."
+    label = "Buscar en tabla"
+    description = "Trae filas de una de tus tablas."
     Config = QueryConfig
     example: ClassVar[dict[str, Any]] = {
         "table": "clientes",

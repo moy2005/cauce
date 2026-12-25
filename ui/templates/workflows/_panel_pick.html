@@ -1,0 +1,6 @@
+<header class="panel-head"><h2>¿Qué debe hacer?</h2><c-button size="sm" variant="ghost" class="btn--icon" icon="close" href="{% url 'workflows:editor' access.workspace.slug workflow.id %}" label="Cerrar" /></header>
+<ul class="pick-list">
+  {% for item in plugins %}
+  <li><a href="{{ item.href }}"><c-icon :name="item.icon" /><span><strong>{{ item.plugin.label }}</strong><small>{{ item.plugin.description }}</small></span></a></li>
+  {% endfor %}
+</ul>

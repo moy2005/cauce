@@ -19,8 +19,9 @@ class TriggerConfig(PluginConfig):
     sample: dict[str, JsonValue] = Field(
         default_factory=dict,
         title="Datos de ejemplo",
-        description="Objeto JSON que aparece ya escrito al ejecutar a mano. Un webhook entrega "
-        "su contenido en body.",
+        description="Lo que aparece ya escrito cuando ejecutas el flujo a mano. Lo que manda otro "
+        "programa llega con «body.» delante.",
+        json_schema_extra={"nested": True},
     )
 
 
@@ -67,7 +68,9 @@ class PluginInfo:
         ]
 
 
-TRIGGER_INFO = PluginInfo(TRIGGER, "Disparador", "Inicio del flujo: recibe los datos de entrada.")
+TRIGGER_INFO = PluginInfo(
+    TRIGGER, "Punto de partida", "Recibe los datos con los que empieza el flujo."
+)
 
 
 def info_of(plugin: type[ActionPlugin[Any]]) -> PluginInfo:

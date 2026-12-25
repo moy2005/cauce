@@ -125,6 +125,8 @@ def test_manual_run_and_its_errors(setup: Setup) -> None:
     page = setup.client.get(url).content.decode()
     assert "A mano" in page
     assert "En cola" in page
+    twice = setup.client.post(url, {"dato": ["a", "a"], "valor": ["1", "2"]})
+    assert "dos veces" in twice.content.decode()
     setup.set_status("paused")
     assert setup.client.post(url, {"input": ""}).status_code == 302  # en pausa, a mano sí
     setup.set_status("archived")

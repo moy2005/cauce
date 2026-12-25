@@ -14,7 +14,7 @@ from cauce.plugins.domain.contract import (
     register_plugin,
 )
 
-TEXT_HELP = "Puede usar plantillas, por ejemplo {{ nodes.armar.output.resumen }}."
+TEXT_HELP = "Puedes usar datos de otros pasos."
 AREA: dict[str, Any] = {"widget": "textarea"}
 # Al ejecutar ya no quedan plantillas: se exige la forma exacta, sin «..» ni barras de más.
 REPOSITORY = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
@@ -34,7 +34,7 @@ class SlackConfig(PluginConfig):
 class SlackMessage(ActionPlugin[SlackConfig]):
     key = "slack_message"
     label = "Mensaje de Slack"
-    description = "Publica en un canal."
+    description = "Escribe en un canal."
     Config = SlackConfig
     credential_providers = ("slack",)
     example: ClassVar[dict[str, Any]] = {"text": "Nuevo cliente: Ana"}
@@ -60,7 +60,7 @@ class DiscordConfig(PluginConfig):
 class DiscordMessage(ActionPlugin[DiscordConfig]):
     key = "discord_message"
     label = "Mensaje de Discord"
-    description = "Publica en un canal."
+    description = "Escribe en un canal."
     Config = DiscordConfig
     credential_providers = ("discord",)
     example: ClassVar[dict[str, Any]] = {"content": "Nuevo cliente: Ana"}
@@ -99,7 +99,7 @@ class TelegramConfig(PluginConfig):
 class TelegramMessage(ActionPlugin[TelegramConfig]):
     key = "telegram_message"
     label = "Mensaje de Telegram"
-    description = "Envía con un bot."
+    description = "Escribe en un chat con tu bot."
     Config = TelegramConfig
     credential_providers = ("telegram",)
     example: ClassVar[dict[str, Any]] = {"chat_id": "@ventas", "text": "Nuevo cliente: Ana"}
@@ -129,7 +129,7 @@ class GithubIssueConfig(PluginConfig):
 @register_plugin
 class GithubIssue(ActionPlugin[GithubIssueConfig]):
     key = "github_issue"
-    label = "Issue de GitHub"
+    label = "Aviso en GitHub"
     description = "Abre un issue en un repositorio."
     Config = GithubIssueConfig
     credential_providers = ("github",)

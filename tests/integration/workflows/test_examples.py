@@ -44,9 +44,12 @@ class Browser:
 
     def run(self, workflow_id: UUID, data: str | None = None) -> Run:
         url = f"{self.base}flujos/{workflow_id}/ejecutar/"
-        if data is None:
-            data = self.client.get(url).context["input"]
-        response = self.client.post(url, {"input": data})
+        if data is None:  # con las filas que ya vienen escritas
+            rows = self.client.get(url).context["rows"]
+            form: dict[str, Any] = {"dato": [r[0] for r in rows], "valor": [r[1] for r in rows]}
+        else:
+            form = {"input": data}
+        response = self.client.post(url, form)
         assert response.status_code == 302
         self.harness.drain()
         return Run.objects.get(id=re.findall(r"[0-9a-f-]{36}", response["Location"])[-1])

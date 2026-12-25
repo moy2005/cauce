@@ -1,0 +1,32 @@
+{% comment %}Encabezado de un flujo con sus pestañas. Contexto: access, workflow, tab. Las acciones, solo en Diseño.{% endcomment %}
+<header class="flow-head">
+  <div class="flow-title">
+    <nav class="crumbs" aria-label="Ruta"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a></nav>
+    <h1>{{ workflow.name }}</h1>
+    <c-status :state="workflow.status" />
+  </div>
+  <nav class="segmented" aria-label="Secciones del flujo">
+    <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}"{% if tab == "design" %} aria-current="page"{% endif %}>Diseño</a>
+    <a href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}"{% if tab == "runs" %} aria-current="page"{% endif %}>Historial</a>
+    <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}"{% if tab == "triggers" %} aria-current="page"{% endif %}>Arranque automático</a>
+    <a href="{% url 'workflows:versions' access.workspace.slug workflow.id %}"{% if tab == "versions" %} aria-current="page"{% endif %}>Versiones</a>
+  </nav>
+  {% if tab == "design" %}
+  <div class="actions">
+    {% if can_run and workflow.current_version and workflow.status != "archived" %}<c-button icon="play" href="{% url 'triggers:run' access.workspace.slug workflow.id %}">Ejecutar</c-button>{% endif %}
+    {% if can_edit and workflow.has_draft %}<form method="post" action="{% url 'workflows:publish' access.workspace.slug workflow.id %}">{% csrf_token %}<c-button type="submit" variant="primary">{% if workflow.current_version %}Publicar cambios{% else %}Publicar{% endif %}</c-button></form>{% endif %}
+    {% if can_edit or can_pause %}
+    <c-button variant="ghost" class="btn--icon menu-button" icon="more" label="Más acciones" popovertarget="mas-acciones" />
+    <div class="menu" id="mas-acciones" popover>
+      {% if can_pause and workflow.status == "active" or can_pause and workflow.status == "paused" %}<form method="post" action="{% url 'workflows:pause' access.workspace.slug workflow.id %}">{% csrf_token %}{% if workflow.status == "paused" %}<input type="hidden" name="paused" value="0"><button type="submit"><c-icon name="play" />Reanudar</button>{% else %}<input type="hidden" name="paused" value="1"><button type="submit"><c-icon name="pause" />Pausar</button>{% endif %}</form>{% endif %}
+      {% if can_edit %}
+      <button type="button" commandfor="renombrar" command="show-modal"><c-icon name="edit" />Cambiar nombre</button>
+      {% if workflow.has_draft and workflow.current_version %}<button type="button" commandfor="descartar" command="show-modal"><c-icon name="retry" />Descartar cambios</button>{% endif %}
+      <form method="post" action="{% url 'workflows:archive' access.workspace.slug workflow.id %}">{% csrf_token %}{% if workflow.status == "archived" %}<input type="hidden" name="archived" value="0"><button type="submit"><c-icon name="retry" />Restaurar</button>{% else %}<input type="hidden" name="archived" value="1"><button type="submit"><c-icon name="archive" />Archivar</button>{% endif %}</form>
+      <button type="button" commandfor="borrar-flujo" command="show-modal"><c-icon name="trash" />Borrar flujo</button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</header>

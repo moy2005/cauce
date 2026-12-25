@@ -63,6 +63,9 @@ def navigation(request: HttpRequest) -> dict[str, Any]:
     access: Any = getattr(request, "workspace_access", None)
     match = getattr(request, "resolver_match", None)
     current = match.view_name if match else ""
+    # Las pestañas de un flujo son del flujo, aunque las sirva otro módulo.
+    if match and ("workflow_id" in match.kwargs or request.GET.get("flujo")):
+        current = "workflows:editor"
     tabs = _visible(SETTINGS, access, current) if access else []
     return {
         "navigation": _visible(NAVIGATION, access, current) if access else [],

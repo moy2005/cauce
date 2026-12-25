@@ -2,11 +2,11 @@
 {% load ui %}
 {% block title %}Historial · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Historial" subtitle="Todo lo que hicieron tus flujos en los últimos {{ access.workspace.retention_days }} días." />
+{% if workflow %}{% include "workflows/_flow_head.html" with tab="runs" %}{% else %}<c-page-head title="Historial" subtitle="Todo lo que hicieron tus flujos en los últimos {{ access.workspace.retention_days }} días." />{% endif %}
 <c-panel>
   <form method="get" class="form form--filters" novalidate>
     <c-select label="Resultado" name="estado" :options="status_choices" value="{{ values.estado }}" error="{{ errors.estado }}" plain="1" />
-    <c-select label="Flujo" name="flujo" :options="workflow_choices" value="{{ values.flujo }}" error="{{ errors.flujo }}" plain="1" />
+    {% if workflow %}<input type="hidden" name="flujo" value="{{ workflow.id }}">{% else %}<c-select label="Flujo" name="flujo" :options="workflow_choices" value="{{ values.flujo }}" error="{{ errors.flujo }}" plain="1" />{% endif %}
     <c-field label="Desde" name="desde" type="date" value="{{ values.desde }}" error="{{ errors.desde }}" plain="1" />
     <c-field label="Hasta" name="hasta" type="date" value="{{ values.hasta }}" error="{{ errors.hasta }}" plain="1" />
     <div class="actions"><c-button type="submit">Filtrar</c-button>{% if filtered %}<c-button variant="ghost" href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button>{% endif %}</div>

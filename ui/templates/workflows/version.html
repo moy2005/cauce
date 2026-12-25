@@ -1,14 +1,13 @@
 {% extends "layouts/app.html" %}
-{% block title %}v{{ version.number }} · {{ workflow.name }} · Cauce{% endblock %}
+{% load ui %}
+{% block title %}Versión {{ version.number }} · {{ workflow.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="«{{ workflow.name }}», versión {{ version.number }}" subtitle="Publicada el {{ version.published_at|date:'j M Y, H:i' }}. Solo lectura: para cambiarla, edita el borrador y publica otra.">
-  <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a> / <a href="{% url 'workflows:versions' access.workspace.slug workflow.id %}">Versiones</a></c-slot>
-</c-page-head>
-<c-panel title="Diagrama">{% include "workflows/_graph.html" %}</c-panel>
-<c-panel title="Pasos">
+{% include "workflows/_flow_head.html" %}
+<div><h2>Versión {{ version.number }}</h2><p class="muted">Publicada el {{ version.published_at|date:'j M Y, H:i'|lower }}. Solo se puede ver; los cambios se hacen en Diseño.</p></div>
+<div class="graph graph--natural" tabindex="0" role="region" aria-label="Diagrama de la versión {{ version.number }}">{% include "workflows/_graph_svg.html" %}</div>
+<section class="stack" aria-labelledby="pasos"><h2 id="pasos">Pasos</h2>
   {% for step in steps %}
-  <h3><code>{{ step.node.key }}</code> <span class="small muted">{{ step.plugin }}{% if step.credential %} · {{ step.credential }}{% endif %}</span></h3>
-  <pre class="code-block">{{ step.config }}</pre>
+  <details class="more"><summary>{{ step.node.key|step_name }} <span class="small muted">{{ step.plugin }}{% if step.credential %} · {{ step.credential }}{% endif %}</span><c-icon name="chevron" /></summary><div class="stack"><pre class="code-block" tabindex="0" aria-label="Configuración">{{ step.config }}</pre></div></details>
   {% endfor %}
-</c-panel>
+</section>
 {% endblock %}
