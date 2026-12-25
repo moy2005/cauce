@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-25
+
 ### Cambiado
 
 - Los horarios se eligen por días y hora («Cada lunes a las 9:00»). La expresión cron sigue disponible como horario avanzado.
