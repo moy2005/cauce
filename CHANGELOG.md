@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Cambiado
 
+- Inicio muestra primero los flujos detenidos, con botón para reintentar; el aviso desaparece cuando
+  el flujo vuelve a correr. Después van las cifras y lo más reciente.
+- Historial, lista de flujos y detalle de una ejecución, con palabras comunes y tablas que caben en
+  el celular.
 - Portada nueva, contada para quien llega por primera vez: para qué sirve, cómo se usa, qué pasa si algo falla y un ejemplo que se mueve.
 - Colores, letra e ícono nuevos. Los avisos y el menú ya no llevan líneas de color, y las secciones ya no van dentro de cajas.
 - Menú más corto y con palabras comunes: «Inicio», «Historial», «Arranque automático» y «Cuentas conectadas». Personas, registro de cambios y tokens pasan a «Ajustes del espacio».

@@ -81,7 +81,7 @@ kbd {
   outline-offset: 2px;
 }
 
-table, .num { font-variant-numeric: tabular-nums; }
+/* Sin tabular-nums: en Schibsted Grotesk también ensancha «:» y «,», y las horas salen partidas. */
 
 /* Rótulo pequeño: en frase normal, nunca en mayúsculas */
 .label { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); }

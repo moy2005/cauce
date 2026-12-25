@@ -274,5 +274,5 @@ def retry(request: HttpRequest, access: Access, run_id: UUID) -> HttpResponse:
     except RunNotRetryableError as invalid:
         messages.error(request, invalid.detail)
         return redirect(_url("run", access, run_id=run_id))
-    messages.success(request, "Arrancamos una ejecución nueva que reutiliza los pasos completados.")
+    messages.success(request, "Lo estamos intentando otra vez. Lo que ya salió bien no se repite.")
     return redirect(_url("run", access, run_id=child))

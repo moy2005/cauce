@@ -1,16 +1,16 @@
 {% extends "layouts/app.html" %}
 {% block title %}Ejecución de «{{ workflow_name }}» · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Ejecución de «{{ workflow_name }}»" subtitle="{{ run.created_at|date:'j M Y, H:i:s'|lower }}">
+<c-page-head title="{{ workflow_name }}" subtitle="{{ run.created_at|date:'j M Y, H:i:s'|lower }}">
   <c-slot name="crumbs"><a href="{% url 'engine:runs' access.workspace.slug %}">Historial</a></c-slot>
   <c-slot name="actions"><div id="ejecucion-acciones" class="actions">{% include "engine/_actions.html" %}</div></c-slot>
 </c-page-head>
 {% include "engine/_poll.html" %}
 <p id="ejecucion-aviso" class="visually-hidden" role="status">{% include "engine/_announce.html" %}</p>
 <div id="ejecucion-resumen" class="stack">{% include "engine/_summary.html" %}</div>
-<c-panel title="Diagrama">
-  <div id="ejecucion-grafo" class="graph graph--natural" tabindex="0" role="region" aria-label="Grafo de la ejecución">{% include "workflows/_graph_svg.html" %}</div>
-  <p class="small muted">Toca un paso para ver su entrada, salida e intentos. Línea discontinua: rama que corre si el paso anterior falla. Línea tenue: no se tomó.</p>
+<c-panel title="Recorrido">
+  <div id="ejecucion-grafo" class="graph graph--natural" tabindex="0" role="region" aria-label="Diagrama de la ejecución">{% include "workflows/_graph_svg.html" %}</div>
+  <p class="small muted">Toca un paso para ver qué hizo. Línea discontinua: camino para cuando el paso anterior falla. Línea tenue: camino que no se usó.</p>
 </c-panel>
 <div class="split split--run">
   <c-panel title="Pasos"><div id="ejecucion-pasos">{% include "engine/_steps.html" %}</div></c-panel>
