@@ -64,6 +64,13 @@ def test_control_borders_reach_3_to_1(ground: str) -> None:
         ("on-rail-2", "rail"),
         ("on-rail", "rail-hover"),
         ("on-rail-2", "rail-hover"),
+        ("on-rail", "rail-current"),
+        ("on-hero", "hero"),
+        ("on-hero-2", "hero"),
+        ("on-hero", "hero-control"),
+        ("on-hero", "hero-control-hover"),
+        ("hero", "on-hero-2"),
+        ("ink-2", "hover"),
         ("accent", "accent-soft"),
     ],
 )

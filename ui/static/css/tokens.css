@@ -1,5 +1,5 @@
 /*
- * Tokens del sistema de diseño «Plano técnico» (DESIGN.md).
+ * Tokens del sistema de diseño (DESIGN.md).
  * Único archivo con valores de color. Contraste WCAG 2.2 AA comprobado por
  * tests/unit/test_design_tokens.py. Modo oscuro: fase posterior.
  * Regla: el estado de un paso nunca se comunica solo con color; lleva ícono y texto.
@@ -8,46 +8,53 @@
 :root {
   color-scheme: light;
 
-  /* Barra lateral: tinta */
-  --color-rail: #10223A;
-  --color-on-rail: #F7F5F0;
-  --color-on-rail-2: #B4BFCD;
-  --color-rail-hover: #1B3352;
-  --color-rail-line: #2A4566;
-
-  /* Papel y tinta */
-  --color-canvas: #F7F5F0;
+  /* Fondo y texto: neutros, para que solo destaquen la acción y los estados */
+  --color-canvas: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-panel: #EFECE5;
-  --color-line: #D9D6CE;
-  --color-grid: #E9E6DF;
-  --color-control: #7E7C75;
-  --color-ink: #10223A;
-  --color-ink-2: #4A5668;
-  --color-on-ink: #F7F5F0;
-  --color-hover: #E8E5DD;
-  --color-backdrop: rgb(16 34 58 / 0.45);
+  --color-panel: #F6F5F7;
+  --color-line: #E4E2E6;
+  --color-control: #86828C;
+  --color-ink: #1B1A1D;
+  --color-ink-2: #5D5A62;
+  --color-on-ink: #FFFFFF;
+  --color-hover: #ECEAEE;
+  --color-backdrop: rgb(27 26 29 / 0.45);
 
-  /* Agua: acción principal y enlaces de la interfaz */
-  --color-accent: #1B6E7E;
-  --color-accent-hover: #155967;
+  /* Menú lateral */
+  --color-rail: #F6F5F7;
+  --color-on-rail: #1B1A1D;
+  --color-on-rail-2: #46434B;
+  --color-rail-hover: #ECEAEE;
+  --color-rail-current: #E3E0E6;
+
+  /* Ciruela: acción principal, enlaces, foco y portada */
+  --color-accent: #8A1F57;
+  --color-accent-hover: #701645;
   --color-on-accent: #FFFFFF;
-  --color-accent-soft: #E0F0F2;
+  --color-accent-soft: #FAF1F5;
+  --color-hero: #4B1232;
+  --color-hero-control: #6A3A55;
+  --color-hero-control-hover: #7C4F68;
+  --color-on-hero: #FFFFFF;
+  --color-on-hero-2: #E9BFD3;
 
-  /* Estados de un paso. «-soft» es el fondo del nodo y de la insignia. */
-  --color-ok: #24683F;
-  --color-ok-soft: #E2F0E6;
-  --color-run: #845300;
-  --color-run-soft: #FAEBCF;
-  --color-fail: #A8201A;
-  --color-fail-soft: #FBE4E1;
-  --color-idle: #555D69;
-  --color-idle-soft: #ECEDEE;
-  --color-info: #1B6E7E;
-  --color-info-soft: #E0F0F2;
+  /* Estados de un paso. «-soft» es el fondo; «-line», el borde del paso en el diagrama. */
+  --color-ok: #1C6B40;
+  --color-ok-soft: #E3F3E9;
+  --color-ok-line: #B9DFC7;
+  --color-run: #805000;
+  --color-run-soft: #FCEFD5;
+  --color-run-line: #EBCF97;
+  --color-fail: #B3261E;
+  --color-fail-soft: #FCE8E6;
+  --color-fail-line: #F1BDB8;
+  --color-idle: #5D5A62;
+  --color-idle-soft: #F0EFF2;
+  --color-info: #46434B;
+  --color-info-soft: #F0EFF2;
 
   /* Letra */
-  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-ui: "Schibsted Grotesk", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -68,11 +75,12 @@
   --space-8: 4rem;
 
   /* Forma */
-  --radius: 6px;
-  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-sm: 5px;
   --border: 1px;
   --border-node: 1.5px;
-  --rail-width: 15rem;
+  --rail-width: 15.5rem;
   --content-max: 72rem;
   --control-height: 2.5rem;
 

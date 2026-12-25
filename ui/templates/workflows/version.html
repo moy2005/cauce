@@ -4,7 +4,7 @@
 <c-page-head title="«{{ workflow.name }}», versión {{ version.number }}" subtitle="Publicada el {{ version.published_at|date:'j M Y, H:i' }}. Solo lectura: para cambiarla, edita el borrador y publica otra.">
   <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a> / <a href="{% url 'workflows:versions' access.workspace.slug workflow.id %}">Versiones</a></c-slot>
 </c-page-head>
-<c-panel title="Grafo">{% include "workflows/_graph.html" %}</c-panel>
+<c-panel title="Diagrama">{% include "workflows/_graph.html" %}</c-panel>
 <c-panel title="Pasos">
   {% for step in steps %}
   <h3><code>{{ step.node.key }}</code> <span class="small muted">{{ step.plugin }}{% if step.credential %} · {{ step.credential }}{% endif %}</span></h3>

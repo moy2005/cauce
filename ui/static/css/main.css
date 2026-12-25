@@ -1,8 +1,9 @@
 /* Punto de entrada. El orden de las capas decide quién gana, no la especificidad. */
-@layer tokens, base, layout, components, screens;
+@layer tokens, base, layout, components, screens, landing;
 
 @import url("tokens.css") layer(tokens);
 @import url("base.css") layer(base);
 @import url("layout.css") layer(layout);
 @import url("components.css") layer(components);
 @import url("screens.css") layer(screens);
+@import url("landing.css") layer(landing);

@@ -185,9 +185,9 @@ class TestMembers:
         html = client.get(f"/e/{workspace.slug}/").content.decode()
         assert f"/e/{workspace.slug}/miembros/" in html
         assert "Tokens de API" not in html
-        assert "Bitácora" not in html
+        assert "Registro de cambios" not in html
         client.force_login(owner)
-        assert "Bitácora" in client.get(f"/e/{workspace.slug}/").content.decode()
+        assert "Registro de cambios" in client.get(f"/e/{workspace.slug}/").content.decode()
 
 
 class TestWorkspaceSettings:

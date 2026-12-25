@@ -47,7 +47,6 @@ def security(web: httpx.Client, *, https: bool) -> None:
     policy = page.headers.get("content-security-policy", "")
     check("CSP estricta", "default-src 'none'" in policy and "unsafe" not in policy)
     check("sin marcos ajenos", page.headers.get("x-frame-options") == "DENY")
-    check("catálogo de desarrollo cerrado", web.get("/dev/componentes/").status_code == 404)
     check("admin cerrado", web.get("/admin/").status_code == 404)
     check("API pide credenciales", web.get("/api/v1/schema/").status_code in {401, 403})
     if https:

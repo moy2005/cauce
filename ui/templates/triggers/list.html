@@ -1,20 +1,20 @@
 {% extends "layouts/app.html" %}
 {% load tz %}
-{% block title %}Disparadores · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block title %}Arranque automático · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Disparadores" subtitle="Lo que arranca un flujo sin que nadie lo ejecute a mano: un webhook firmado o un horario.">
+<c-page-head title="Arranque automático" subtitle="Elige cuándo empieza un flujo sin que nadie lo ejecute: a cierta hora o cuando otro programa avisa.">
   {% if workflow %}<c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a></c-slot>{% endif %}
   {% if workflow and can_edit %}<c-slot name="actions">
-    <c-button icon="calendar" href="{% url 'triggers:new-cron' access.workspace.slug workflow.id %}">Nuevo horario</c-button>
-    <c-button variant="primary" icon="bolt" href="{% url 'triggers:new-webhook' access.workspace.slug workflow.id %}">Nuevo webhook</c-button>
+    <c-button icon="calendar" href="{% url 'triggers:new-cron' access.workspace.slug workflow.id %}">A cierta hora</c-button>
+    <c-button variant="primary" icon="bolt" href="{% url 'triggers:new-webhook' access.workspace.slug workflow.id %}">Cuando otro programa avise</c-button>
   </c-slot>{% endif %}
 </c-page-head>
 
 {% if workflow and workflow.status != "active" %}
-<c-notice tone="warn" title="Este flujo no está activo">Sus disparadores no arrancan nada mientras {% if workflow.status == "paused" %}esté en pausa{% elif workflow.status == "archived" %}esté archivado{% else %}no lo publiques{% endif %}.</c-notice>
+<c-notice tone="warn" title="Este flujo no está activo">No va a empezar solo mientras {% if workflow.status == "paused" %}esté en pausa{% elif workflow.status == "archived" %}esté archivado{% else %}no lo publiques{% endif %}.</c-notice>
 {% endif %}
 
-<c-panel title="{% if workflow %}Disparadores de «{{ workflow.name }}»{% else %}Disparadores del espacio{% endif %}">
+<c-panel title="{% if workflow %}Cuándo empieza «{{ workflow.name }}»{% else %}Todos los flujos{% endif %}">
   {% if items %}
   <div class="table-wrap">
     <table class="table">
@@ -33,7 +33,7 @@
     </table>
   </div>
   {% else %}
-  <c-empty icon="bolt" title="Aún no hay disparadores"><p>{% if workflow %}Con un webhook, otro sistema avisa y el flujo corre al momento. Con un horario, corre solo, por ejemplo cada lunes a las 9:00.{% else %}Se crean desde cada flujo: abre uno y toca «Disparadores».{% endif %}</p>
+  <c-empty icon="bolt" title="Ningún flujo empieza solo todavía"><p>{% if workflow %}Ponle un horario, por ejemplo cada lunes a las 9:00, o conéctalo con otro programa para que empiece cuando ese programa avise.{% else %}Abre un flujo y toca «Arranque automático» para elegir su horario o conectarlo con otro programa.{% endif %}</p>
     {% if not workflow %}<c-slot name="actions"><c-button icon="flow" href="{% url 'workflows:list' access.workspace.slug %}">Ver flujos</c-button></c-slot>{% endif %}
   </c-empty>
   {% endif %}

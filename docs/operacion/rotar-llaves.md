@@ -26,6 +26,6 @@ Hazlo si una llave pudo filtrarse, si alguien con acceso a ella deja el equipo, 
 
 5. **Quita la llave anterior** de `ENCRYPTION_KEYS` y guarda.
 
-Cada propietario también puede recifrar su espacio desde *Credenciales → Llave de cifrado*, útil si el paso 3 se interrumpió.
+Cada propietario también puede recifrar su espacio desde *Cuentas conectadas → Llave de cifrado*, útil si el paso 3 se interrumpió.
 
 > Si se pierden **todas** las llaves, las credenciales no se pueden recuperar: hay que reemplazar su valor. Los secretos TOTP tampoco: cada persona debe desactivar y volver a activar la verificación en dos pasos con un código de respaldo.

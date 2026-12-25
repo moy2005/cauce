@@ -1,15 +1,112 @@
-{% extends "layouts/plain.html" %}
-{% block content %}
-<section class="hero">
-  <c-logo size="lg" />
-  <p class="lead">Automatiza procesos entre servicios con flujos que no se rompen.</p>
-  <p>Conecta webhooks, APIs, chat y correo en flujos que corren en orden y en paralelo cuando se puede. Si un servicio falla, Cauce reintenta, muestra en qué paso falló y te deja reintentar desde ahí.</p>
-  <div class="actions">
-    {% if demo_enabled %}<c-button variant="primary" href="{% url 'demo:start' %}" icon="play">Probar sin cuenta</c-button>
-    <c-button href="{% url 'identity:signup' %}" icon="plus">Crear cuenta</c-button>
-    {% else %}<c-button variant="primary" href="{% url 'identity:signup' %}" icon="plus">Crear cuenta</c-button>{% endif %}
-    <c-button href="{% url 'identity:login' %}" icon="user">Entrar</c-button>
-    {% if show_catalog %}<c-button variant="ghost" href="{% url 'dev-catalog' %}" icon="dashboard">Catálogo de componentes</c-button>{% endif %}
-  </div>
-</section>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Cauce: deja que las tareas repetitivas se hagan solas{% endblock %}
+{% block head %}<script src="{% static 'js/portada.js' %}" defer></script>{% endblock %}
+{% block body %}
+<div class="landing">
+  <header class="hero">
+    <div class="wrap">
+      <nav class="hero-nav" aria-label="Principal">
+        <c-logo />
+        <c-button variant="ghost" class="how-link" href="#como-se-usa">Cómo se usa</c-button>
+        <c-button variant="ghost" href="{% url 'identity:login' %}">Entrar</c-button>
+        <c-button href="{% url 'identity:signup' %}">Crear cuenta</c-button>
+      </nav>
+      <div class="hero-text">
+        <h1>Deja que las tareas repetitivas se hagan solas</h1>
+        <div>
+          <p>Cuando entra un pedido, Cauce lo guarda, envía el recibo y avisa a tu equipo. Si algo falla, lo vuelve a intentar.</p>
+          {% if demo_enabled %}<c-button size="lg" href="{% url 'demo:start' %}">Probar sin cuenta</c-button>{% else %}<c-button size="lg" href="{% url 'identity:signup' %}">Crear cuenta</c-button>{% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div class="wrap">
+      <section class="show" aria-labelledby="ejemplo">
+        <div class="show-head">
+          <h2 id="ejemplo">Pedido nuevo</h2>
+          <span class="status status--ok" id="ejemplo-resultado"><c-icon name="check" />Listo, con un reintento</span>
+          <c-button size="sm" icon="play" id="ejemplo-repetir" hidden>Ver otra vez</c-button>
+        </div>
+        <div class="show-flow" id="ejemplo-pasos">
+          <svg class="show-lines" viewBox="0 0 1000 268" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M190 134H270"/><path d="M460 134C505 134 495 44 540 44"/><path d="M460 134C505 134 495 224 540 224"/><path d="M730 44C775 44 765 134 810 134"/><path d="M730 224C775 224 765 134 810 134"/></svg>
+          <ol>
+            <li class="show-step" data-state="ok"><c-icon name="bolt" /><strong>Entra un pedido</strong><span class="show-state"><c-icon name="check" />Listo</span></li>
+            <li class="show-step" data-state="ok"><c-icon name="table" /><strong>Guardar el pedido</strong><span class="show-state"><c-icon name="check" />Listo</span></li>
+            <li class="show-step" data-state="ok"><c-icon name="mail" /><strong>Enviar el recibo</strong><span class="show-state"><c-icon name="check" />Listo</span></li>
+            <li class="show-step" data-state="ok"><c-icon name="chat" /><strong>Avisar al equipo</strong><span class="show-state"><c-icon name="check" />Listo</span></li>
+            <li class="show-step" data-state="ok"><c-icon name="flow" /><strong>Marcar atendido</strong><span class="show-state"><c-icon name="check" />Listo</span></li>
+          </ol>
+        </div>
+        <template id="ejemplo-iconos"><span data-state="ok"><c-icon name="check" /></span><span data-state="run"><c-icon name="loader" /></span><span data-state="wait"><c-icon name="retry" /></span><span data-state="fail"><c-icon name="error" /></span><span data-state="idle"><c-icon name="clock" /></span></template>
+      </section>
+
+      <section class="block">
+        <h2>Para qué sirve</h2>
+        <p>Para el trabajo que haces igual una y otra vez, pasando datos de un programa a otro.</p>
+        <div class="cases">
+          <div><h3>En una tienda</h3><p>Cuando entra un pedido en tu página</p><p>Guarda el pedido, manda el recibo por correo y avisa al equipo por Slack.</p></div>
+          <div><h3>En una escuela</h3><p>Cuando alguien se inscribe</p><p>Guarda sus datos y le envía el correo de bienvenida.</p></div>
+          <div><h3>En una oficina</h3><p>Cada lunes a las 8:00</p><p>Consulta las ventas de la semana y manda el resumen por Telegram.</p></div>
+          <div><h3>En atención a clientes</h3><p>Cuando llega una queja</p><p>Si es urgente, avisa de inmediato a la persona encargada. Si no, la guarda para después.</p></div>
+        </div>
+      </section>
+
+      <section class="block" id="como-se-usa">
+        <h2>Cómo se usa</h2>
+        <ol class="how">
+          <li><h3>Elige cuándo empieza</h3><p>A cierta hora, cuando otro programa avisa o cuando tú lo pidas.</p></li>
+          <li><h3>Agrega los pasos</h3><p>Guardar, enviar, avisar, decidir o esperar. Puedes empezar con un ejemplo ya hecho.</p></li>
+          <li><h3>Actívalo</h3><p>Desde ese momento trabaja solo, y puedes ver qué hizo en cada paso.</p></li>
+        </ol>
+      </section>
+
+      <section class="block pair">
+        <div>
+          <h2>Si algo falla, no empiezas de nuevo</h2>
+          <p>Cauce vuelve a intentar el paso que falló. Si aun así no puede, te muestra dónde se detuvo y por qué. Lo arreglas y sigues desde ahí: lo que ya se hizo no se repite.</p>
+        </div>
+        <ol class="tries" aria-label="Ejemplo: enviar un recibo">
+          <li><strong>Intento 1</strong><span class="status status--fail"><c-icon name="error" />No salió</span><p>El servicio de correo no respondió.</p></li>
+          <li><strong>Intento 2</strong><span class="status status--fail"><c-icon name="error" />No salió</span><p>El servicio de correo sigue ocupado.</p></li>
+          <li><strong>Intento 3</strong><span class="status status--ok"><c-icon name="check" />Listo</span><p>Recibo enviado.</p></li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h2>Funciona con lo que ya usas</h2>
+        <ul class="works-with">
+          <li><c-icon name="mail" />Correo</li>
+          <li><c-icon name="chat" />Slack</li>
+          <li><c-icon name="chat" />Discord</li>
+          <li><c-icon name="chat" />Telegram</li>
+          <li><c-icon name="table" />Tablas dentro de Cauce</li>
+          <li><c-icon name="calendar" />Horarios</li>
+          <li><c-icon name="flow" />Decisiones y filtros</li>
+          <li><c-icon name="globe" />Otros programas con API</li>
+        </ul>
+      </section>
+
+      <section class="block">
+        <h2>Preguntas frecuentes</h2>
+        <div class="answers">
+          <details><summary>¿Necesito saber programar?<c-icon name="chevron" /></summary><p>No para armar un flujo con los ejemplos y formularios. Para conectar otro programa por primera vez necesitas una clave que ese programa te da; si nunca lo has hecho, puede ayudarte alguien con experiencia técnica.</p></details>
+          <details><summary>¿Mis claves están seguras?<c-icon name="chevron" /></summary><p>Se guardan cifradas y nadie puede volver a leerlas, ni siquiera tú. Solo se pueden reemplazar o borrar.</p></details>
+          <details><summary>¿Puedo trabajar con mi equipo?<c-icon name="chevron" /></summary><p>Sí. Invitas a otras personas a tu espacio y eliges qué puede hacer cada una.</p></details>
+          {% if demo_enabled %}<details><summary>¿Qué pasa si pruebo sin cuenta?<c-icon name="chevron" /></summary><p>Te abrimos un espacio solo para ti con tres flujos de ejemplo. Se borra a las 24 horas, así que no guardes datos reales.</p></details>{% endif %}
+        </div>
+      </section>
+    </div>
+
+    <section class="last">
+      <div class="wrap">
+        <h2>Míralo trabajar con ejemplos ya hechos</h2>
+        <div class="actions">{% if demo_enabled %}<c-button variant="primary" size="lg" href="{% url 'demo:start' %}">Probar sin cuenta</c-button><c-button size="lg" href="{% url 'identity:signup' %}">Crear cuenta</c-button>{% else %}<c-button variant="primary" size="lg" href="{% url 'identity:signup' %}">Crear cuenta</c-button>{% endif %}</div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"><div class="wrap"><span>Cauce</span><a href="https://github.com/moy2005/cauce" rel="noopener">Código en GitHub</a><a href="{% url 'identity:login' %}">Entrar</a></div></footer>
+</div>
 {% endblock %}

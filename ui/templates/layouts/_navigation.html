@@ -1,12 +1,11 @@
-<div class="rail-workspace"><p class="label">Espacio de trabajo</p>{% if workspace_access %}<p><a href="{% url 'workspaces:overview' workspace_access.workspace.slug %}">{{ workspace_access.workspace.name }}</a></p><p class="small"><a href="{% url 'workspaces:list' %}">Cambiar de espacio</a></p>{% else %}<p>{{ workspace_name|default:"Sin espacio" }}</p>{% endif %}</div>
+{% if workspace_access %}<a class="rail-workspace" href="{% url 'workspaces:list' %}" aria-label="{{ workspace_access.workspace.name }}, cambiar de espacio"><span>{{ workspace_access.workspace.name }}</span><c-icon name="updown" /></a>{% endif %}
 <nav class="rail-nav" aria-label="Secciones">
-  {% for group in navigation %}
-    {% if group.title %}<p class="rail-group-title">{{ group.title }}</p>{% endif %}
-    {% for item in group.items %}{% if item.href %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}><c-icon :name="item.icon" />{{ item.label }}</a>{% else %}<span class="rail-pending" title="Llega en la fase {{ item.phase }}"><c-icon :name="item.icon" />{{ item.label }}<span class="visually-hidden"> (llega en la fase {{ item.phase }})</span></span>{% endif %}{% endfor %}
+  {% for item in navigation %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}><c-icon :name="item.icon" />{{ item.label }}</a>
   {% endfor %}
 </nav>
 {% if user.is_authenticated %}
 <div class="rail-foot rail-nav">
+  {% if settings_tabs %}<a href="{{ settings_tabs.0.href }}"{% if in_settings %} aria-current="page"{% endif %}><c-icon name="settings" />Ajustes del espacio</a>{% endif %}
   <a href="{% url 'identity:account' %}"><c-icon name="user" /><span class="truncate">{{ user.full_name }}</span></a>
   <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}<button type="submit" class="rail-button"><c-icon name="logout" />Salir</button></form>
 </div>

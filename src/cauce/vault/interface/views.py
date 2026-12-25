@@ -177,7 +177,7 @@ def delete_credential(request: HttpRequest, access: Access, credential_id: UUID)
     except CredentialInUseError as in_use:
         messages.error(request, in_use.detail)
         return _go(access)
-    messages.success(request, "Borramos la credencial.")
+    messages.success(request, "Borramos la cuenta conectada.")
     return _go(access)
 
 

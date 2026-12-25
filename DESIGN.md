@@ -2,29 +2,30 @@
 
 Cómo se ve y se comporta la interfaz de Cauce. El producto está en `PRODUCT.md`; la decisión de usar plantillas de Django, HTMX y CSS propio, en [ADR 0009](docs/adr/0009-interfaz-django-htmx-svg.md).
 
-Para ver todos los componentes y estados: con `DEBUG` activo, abrir `/dev/componentes/` (en Docker, http://localhost:8010/dev/componentes/).
+## Dirección
 
-## Dirección: plano técnico
+Una herramienta de trabajo para cualquier persona, no solo para quien programa.
 
-La interfaz se lee como un diagrama de ingeniería sobre papel: tinta azul, filetes finos, cuadrícula sutil donde hay grafos y datos en letra monoespaciada.
-
-- Papel claro y hojas con filete; sin sombras ni degradados.
-- Barra lateral de tinta: separa la navegación del trabajo.
+- **Fondo blanco y neutro.** Solo destacan la acción principal y los estados.
+- **Ciruela es la acción.** Marca el botón principal, los enlaces, el foco y la portada.
 - **El estado manda.** Verde completado, ámbar en curso, rojo falló, gris pendiente o saltado. Cada estado lleva siempre ícono y texto; el color nunca va solo.
-- **El agua es la acción.** El color agua solo marca el botón principal, los enlaces y el foco.
-- Datos técnicos (claves de nodo, plugins, JSON, identificadores) en IBM Plex Mono; todo lo demás en IBM Plex Sans.
+- **Sin líneas de color** en menú, avisos ni recuadros. La opción activa se marca con un fondo gris.
+- **Sin cajas dentro de cajas.** Las secciones se separan con espacio y título.
+- **Palabras comunes.** «Arranque automático» y no «disparadores»; «cuentas conectadas» y no «credenciales». El término técnico aparece solo donde hace falta para configurar algo.
 - Textos en frase normal, nunca en mayúsculas.
+- Datos técnicos (JSON, direcciones, claves) en IBM Plex Mono; todo lo demás en Schibsted Grotesk.
 
 ## Archivos
 
 | Archivo | Contenido |
 |---|---|
-| `ui/static/css/main.css` | Orden de capas: `tokens, base, layout, components, screens` |
+| `ui/static/css/main.css` | Orden de capas: `tokens, base, layout, components, screens, landing` |
 | `ui/static/css/tokens.css` | **Único lugar con valores de color**, tamaños, espacios y tiempos |
 | `ui/static/css/base.css` | Letra, reinicio, foco, enlace «Saltar al contenido», movimiento reducido |
-| `ui/static/css/layout.css` | Barra lateral, barra superior en pantallas estrechas, páginas sin barra |
+| `ui/static/css/layout.css` | Menú lateral, barra superior en pantallas estrechas, páginas sin menú |
 | `ui/static/css/components.css` | Componentes reutilizables y grafo |
 | `ui/static/css/screens.css` | Reglas propias de cada pantalla |
+| `ui/static/css/landing.css` y `ui/static/js/portada.js` | Portada y su ejemplo animado; sin JavaScript se ve terminado |
 | `ui/templates/cotton/` | Componentes de plantilla (`<c-button>`, `<c-status>`…) |
 | `src/cauce/shared/templatetags/ui.py` | Tabla única de estados: tono, ícono y texto |
 
@@ -35,13 +36,12 @@ Sin compilación: CSS nativo con `@layer` y anidamiento. HTMX 2.0.11 y las fuent
 ## Marca: Cauce
 
 - **Nombre:** un cauce es por donde corre el agua sin desbordarse. Elegido el 20/12/2026.
-- **Icono:** una C abierta formada por un flujo con tres nodos: inicio (arriba), unión (izquierda) y destino resaltado en agua (abajo). Sobre un cuadro de tinta con esquinas redondeadas. Se lee a 16 px.
+- **Icono:** una C abierta con un punto en cada extremo: donde empieza y donde termina un flujo. En la pestaña y en el celular va en blanco sobre ciruela; en las pantallas, del color del texto y siempre junto al nombre.
   - `ui/static/brand/cauce-icon.svg`: pestaña del navegador. Original en `logo/cauce-logo.svg`.
   - `cauce-icon-180.png`: iPhone y iPad.
   - `cauce-icon-192.png`, `cauce-icon-512.png` y `cauce-icon-maskable-512.png`: Android e instalación (`cauce.webmanifest`). La versión «maskable» deja el dibujo en el 80 % central.
-  - Los PNG se generan desde el SVG con `rsvg-convert`; si el icono cambia, se vuelven a generar.
-- **Logotipo:** icono + «Cauce» como texto en IBM Plex Sans 650 (componente `<c-logo>`). Nítido y legible por lectores de pantalla.
-- **Lema:** «Automatiza procesos entre servicios con flujos que no se rompen.»
+  - Los PNG salen del SVG; si el icono cambia, se vuelven a generar.
+- **Lema:** «Deja que las tareas repetitivas se hagan solas.»
 
 ## Color
 
@@ -49,23 +49,22 @@ Modo claro en la versión 1.0; el oscuro queda para una fase posterior.
 
 | Token | Uso | Valor |
 |---|---|---|
-| `--color-ink` | Texto principal, barra lateral | `#10223A` |
-| `--color-ink-2` | Texto secundario | `#4A5668` |
-| `--color-canvas` | Fondo de página (papel) | `#F7F5F0` |
-| `--color-surface` | Paneles, tablas, campos | `#FFFFFF` |
-| `--color-panel` | Encabezados de tabla, bloques de código | `#EFECE5` |
-| `--color-line` | Filetes | `#D9D6CE` |
-| `--color-grid` | Cuadrícula del grafo y de la portada | `#E9E6DF` |
-| `--color-control` | Bordes de campos y aristas del grafo | `#7E7C75` |
-| `--color-accent` | Botón principal, enlaces, foco | `#1B6E7E` |
-| `--color-ok` / `-soft` | Completado, activo | `#24683F` / `#E2F0E6` |
-| `--color-run` / `-soft` | En curso, reintentando | `#845300` / `#FAEBCF` |
-| `--color-fail` / `-soft` | Falló, tiempo agotado, acción peligrosa | `#A8201A` / `#FBE4E1` |
-| `--color-idle` / `-soft` | Pendiente, en cola, saltado, cancelado | `#555D69` / `#ECEDEE` |
+| `--color-ink` / `-2` | Texto principal y secundario | `#1B1A1D` / `#5D5A62` |
+| `--color-canvas`, `--color-surface` | Fondo de página, campos y diálogos | `#FFFFFF` |
+| `--color-panel` | Menú, diagrama, estados vacíos, bloques de código | `#F6F5F7` |
+| `--color-line` | Separadores | `#E4E2E6` |
+| `--color-control` | Bordes de campos y conexiones del diagrama | `#86828C` |
+| `--color-rail-current` | Opción activa del menú | `#E3E0E6` |
+| `--color-accent` / `-soft` | Botón principal, enlaces, foco | `#8A1F57` / `#FAF1F5` |
+| `--color-hero` | Fondo de la portada | `#4B1232` |
+| `--color-ok` / `-soft` | Completado, activo | `#1C6B40` / `#E3F3E9` |
+| `--color-run` / `-soft` | En curso, reintentando | `#805000` / `#FCEFD5` |
+| `--color-fail` / `-soft` | Falló, tiempo agotado, acción peligrosa | `#B3261E` / `#FCE8E6` |
+| `--color-idle` / `-soft` | Pendiente, en cola, saltado, cancelado | `#5D5A62` / `#F0EFF2` |
 
 `tests/unit/test_design_tokens.py` comprueba en cada cambio:
 
-- Texto ≥ 4.5:1 sobre papel, hoja y panel; también cada estado sobre su propio fondo suave.
+- Texto ≥ 4.5:1 sobre fondo, superficie y panel; también cada estado sobre su propio fondo suave.
 - Bordes de campos y anillo de foco ≥ 3:1.
 - Ningún color fuera de `tokens.css` (salvo `theme-color`, que no admite variables).
 - Ninguna variable CSS sin definir.
@@ -75,12 +74,12 @@ Modo claro en la versión 1.0; el oscuro queda para una fase posterior.
 
 | Uso | Letra | Tamaño |
 |---|---|---|
-| Interfaz | IBM Plex Sans variable (100–700) | 16 px base |
+| Interfaz | Schibsted Grotesk variable (400–900) | 16 px base |
 | Datos técnicos | IBM Plex Mono 400 y 500 | 0.92 em |
-| Título de página | Plex Sans 600 | 28 px |
-| Rótulos | Plex Sans 600 | 14 px, color secundario |
+| Título de página | Schibsted Grotesk 650 | 28 px |
+| Rótulos | Schibsted Grotesk 600 | 14 px, color secundario |
 
-Licencia OFL en `ui/static/fonts/OFL-IBM-Plex.txt`. Solo el subconjunto latino (incluye acentos y ñ).
+Licencias OFL en `ui/static/fonts/`. Solo el subconjunto latino (incluye acentos y ñ).
 
 ## Componentes
 
@@ -93,14 +92,14 @@ Licencia OFL en `ui/static/fonts/OFL-IBM-Plex.txt`. Solo el subconjunto latino (
 | `<c-status state>` | Estado de paso, ejecución o flujo | Ícono + texto + color; la tabla de estados vive en `ui.py` |
 | `<c-tag icon>` | Plugin, clave de nodo, disparador | Monoespaciada |
 | `<c-notice tone title>` | Avisos `info`, `ok`, `warn`, `err` | `role="alert"` en errores, `role="status"` en el resto |
-| `<c-panel title>` | Hoja con encabezado y acciones (`<c-slot name="actions">`) | Encabezado `h2` o `h3` |
+| `<c-panel title>` | Sección con encabezado y acciones (`<c-slot name="actions">`) | Encabezado `h2` o `h3` |
 | `<c-page-head title subtitle>` | Encabezado de página con ruta y acciones | Un solo `h1` por página |
 | `<c-empty icon title>` | Estado vacío con acciones | Explica qué hacer, no solo «no hay datos» |
 | `<c-dialog id title>` | Confirmaciones | `<dialog>` nativo; se abre con `commandfor`/`command`, sin JavaScript propio; se cierra con Esc o clic fuera |
 | `<c-icon name label>` | Íconos de trazo propio (24 px) | Decorativos ocultos a lectores; con `label` se anuncian |
-| `<c-logo size>` | Marca | — |
+| `<c-logo>` | Marca | — |
 
-Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta sobre el fondo de plano; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial o tipo de paso (tarjetas con ícono, nombre y descripción). `.step-list` para pasos y conexiones de un flujo, `.split--wide` para ponerlas lado a lado y `.problem-list` para los problemas del grafo. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
+Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial o tipo de paso (tarjetas con ícono, nombre y descripción). `.step-list` para pasos y conexiones de un flujo, `.split--wide` para ponerlas lado a lado y `.problem-list` para los problemas del grafo. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
 
 ## Grafo
 
@@ -115,12 +114,12 @@ El grafo es SVG generado en el servidor (`workflows/_graph.html`): capas por cam
 
 ## Pantallas estrechas
 
-Por debajo de 56 rem la barra lateral se convierte en barra superior con un menú en `popover` nativo (sin JavaScript). Las tablas tienen un ancho mínimo y se desplazan en horizontal en vez de aplastar columnas.
+Por debajo de 56 rem el menú lateral se convierte en barra superior con un menú en `popover` nativo (sin JavaScript). Las tablas tienen un ancho mínimo y se desplazan en horizontal en vez de aplastar columnas.
 
 ## Estados obligatorios en cada vista
 
-Vacío (con acción para empezar), cargando, error con acción siguiente, sin permiso y datos extremos. El catálogo incluye una tabla con nombres de una letra, correos largos sin espacios y cifras grandes.
+Vacío (con acción para empezar), cargando, error con acción siguiente, sin permiso y datos extremos.
 
 ## Accesibilidad
 
-WCAG 2.2 AA: contraste comprobado por pruebas, foco visible en agua, enlace «Saltar al contenido», un `h1` por página, navegación con `aria-current`, movimiento reducido respetado y estados que no dependen del color.
+WCAG 2.2 AA: contraste comprobado por pruebas, foco visible en ciruela, enlace «Saltar al contenido», un `h1` por página, navegación con `aria-current`, movimiento reducido respetado y estados que no dependen del color.

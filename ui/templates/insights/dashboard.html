@@ -1,8 +1,8 @@
 {% extends "layouts/app.html" %}
 {% load ui l10n %}
-{% block title %}Panel · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block title %}Inicio · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Panel" subtitle="Cómo van los flujos de «{{ access.workspace.name }}».">
+<c-page-head title="Inicio" subtitle="Cómo van los flujos de «{{ access.workspace.name }}».">
   <c-slot name="actions">
     <nav class="segmented" aria-label="Periodo">{% for days in periods %}<a href="?dias={{ days }}"{% if days == board.days %} aria-current="true"{% endif %}>{{ days }} días</a>{% endfor %}</nav>
   </c-slot>

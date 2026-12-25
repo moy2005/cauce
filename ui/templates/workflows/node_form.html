@@ -11,7 +11,7 @@
     <input type="hidden" name="plugin" value="{{ plugin.key }}">
     <c-field label="Clave" name="key" id="campo-clave" mono="1" spellcheck="false" autocomplete="off" value="{{ key }}" error="{{ errors.key|default:'' }}" hint="Nombre corto y único: minúsculas, números y _. Otros pasos lo citan como nodes.{{ key|default:'clave' }}.output." required="1" maxlength="40" />
     {% if plugin.accepts_credential %}
-    <c-select label="Credencial" name="credential" id="campo-credencial" :options="credential_choices" value="{{ credential }}" error="{{ errors.credential|default:'' }}" hint="Si no aparece, guárdala primero en Credenciales." required="{% if plugin.needs_credential %}1{% endif %}" />
+    <c-select label="Cuenta" name="credential" id="campo-credencial" :options="credential_choices" value="{{ credential }}" error="{{ errors.credential|default:'' }}" hint="Si no aparece, conéctala primero en «Cuentas conectadas»." required="{% if plugin.needs_credential %}1{% endif %}" />
     {% endif %}
     {% if not current %}<c-select label="Después de" name="after" id="campo-despues" :options="after_choices" value="{{ after }}" hint="Conecta el paso nuevo a continuación de otro. Puedes cambiarlo luego en Conexiones." />{% endif %}
     {% if config_fields %}

@@ -19,13 +19,13 @@
   gap: var(--space-2);
   color: inherit;
   font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   text-decoration: none;
-  & img { width: 1.75rem; height: 1.75rem; }
+  & svg { width: 1.375rem; height: 1.375rem; fill: currentColor; }
+  & path { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; }
   &:hover { color: inherit; }
 }
-.logo--lg { font-size: var(--text-3xl); gap: var(--space-3); & img { width: 3.5rem; height: 3.5rem; } }
 
 /* Botones */
 .btn {
@@ -61,11 +61,6 @@
   background: transparent;
   color: var(--color-ink);
   &:hover:not(:disabled) { background: var(--color-hover); color: var(--color-ink); }
-}
-/* Sobre la barra de tinta (pantallas estrechas) */
-.topbar .btn--ghost {
-  color: var(--color-on-rail);
-  &:hover:not(:disabled) { background: var(--color-rail-hover); color: var(--color-on-rail); }
 }
 .btn--danger {
   background: var(--color-surface);
@@ -149,33 +144,24 @@ select.input { appearance: base-select; }
   display: flex;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: var(--border) solid currentColor;
-  border-inline-start-width: 4px;
   border-radius: var(--radius);
   & .notice-body { color: var(--color-ink); }
-  & .notice-title { font-weight: 600; }
+  & .notice-title { font-weight: 650; }
 }
 .notice--info { background: var(--color-info-soft); color: var(--color-info); }
 .notice--ok { background: var(--color-ok-soft); color: var(--color-ok); }
 .notice--warn { background: var(--color-run-soft); color: var(--color-run); }
 .notice--err { background: var(--color-fail-soft); color: var(--color-fail); }
 
-/* Panel: hoja con filete, sin sombra */
-.panel {
-  border: var(--border) solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
+/* Panel: una sección con título. Sin caja: el espacio separa. */
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-block-start: var(--space-4); }
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: var(--border) solid var(--color-line);
-  & h2, & h3 { font-size: var(--text-md); }
 }
-.panel-body { padding: var(--space-4); }
 
 /* Encabezado de página */
 .page-head {
@@ -184,16 +170,14 @@ select.input { appearance: base-select; }
   align-items: end;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-block-end: var(--space-5);
-  border-block-end: var(--border) solid var(--color-line);
   overflow-wrap: anywhere; /* títulos, rutas y subtítulos llevan nombres que escribe la gente */
-  & p { color: var(--color-ink-2); margin-block-start: var(--space-1); }
+  & p { color: var(--color-ink-2); margin-block-start: var(--space-1); max-width: 65ch; }
 }
 .crumbs { font-size: var(--text-sm); color: var(--color-ink-2); margin-block-end: var(--space-2); }
 
 /* Tablas */
 /* `relative`: sin él, los textos ocultos de las celdas ensanchan la página entera. */
-.table-wrap { position: relative; overflow-x: auto; border: var(--border) solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
+.table-wrap { position: relative; overflow-x: auto; }
 .table {
   width: 100%;
   /* En pantallas estrechas la tabla se desplaza; las columnas no se aplastan letra por letra. */
@@ -201,9 +185,11 @@ select.input { appearance: base-select; }
   border-collapse: collapse;
   font-size: var(--text-sm);
   & th, & td { padding: var(--space-3) var(--space-4); text-align: start; vertical-align: middle; }
-  & thead th { background: var(--color-panel); color: var(--color-ink-2); font-weight: 600; white-space: nowrap; }
+  & th:first-child, & td:first-child { padding-inline-start: 0; }
+  & th:last-child, & td:last-child { padding-inline-end: 0; }
+  & thead th { color: var(--color-ink-2); font-weight: 500; white-space: nowrap; }
   & tbody tr { border-block-start: var(--border) solid var(--color-line); }
-  & tbody tr:hover { background: var(--color-canvas); }
+  & tbody tr:hover { background: var(--color-panel); }
   & .num { text-align: end; }
   & caption { padding: var(--space-3) var(--space-4); text-align: start; font-weight: 600; }
 }
@@ -220,7 +206,7 @@ select.input { appearance: base-select; }
   justify-items: center;
   gap: var(--space-3);
   padding: var(--space-7) var(--space-5);
-  border: var(--border) dashed var(--color-control);
+  background: var(--color-panel);
   border-radius: var(--radius);
   text-align: center;
   & > .icon { width: 2.5rem; height: 2.5rem; color: var(--color-ink-2); stroke-width: 1.25; }
@@ -238,8 +224,9 @@ select.input { appearance: base-select; }
   background: var(--color-surface);
   color: var(--color-ink);
   &::backdrop { background: var(--color-backdrop); }
-  & .panel-head { border-block-end: var(--border) solid var(--color-line); }
-  & .dialog-foot { display: flex; justify-content: end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-block-start: var(--border) solid var(--color-line); background: var(--color-canvas); }
+  & .panel-head { padding: var(--space-4) var(--space-4) 0; }
+  & .panel-body { padding: var(--space-4); }
+  & .dialog-foot { display: flex; justify-content: end; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--color-panel); }
 }
 
 /* Bloque de datos (entrada y salida de un paso) */
@@ -269,12 +256,8 @@ select.input { appearance: base-select; }
 
 /* Grafo en SVG (se genera en el servidor desde la fase 5) */
 .graph {
-  border: var(--border) solid var(--color-line);
   border-radius: var(--radius);
-  background:
-    linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 20px 20px,
-    var(--color-surface);
+  background: var(--color-panel);
   /* Con cien pasos en paralelo mide 6000 px: se desplaza dentro de su recuadro. */
   overflow: auto;
   max-height: 80vh;
@@ -293,7 +276,7 @@ select.input { appearance: base-select; }
   & .graph-node-state { font: 600 12px var(--font-ui); }
   & .icon { width: 16px; height: 16px; stroke-width: 2.25; }
 }
-.graph-node--ok { & rect { fill: var(--color-ok-soft); stroke: var(--color-ok); } }
+.graph-node--ok { & rect { fill: var(--color-ok-soft); stroke: var(--color-ok-line); } }
 .graph-node--run { & rect { fill: var(--color-run-soft); stroke: var(--color-run); animation: pulse var(--pulse) ease-in-out infinite; } }
 .graph-node--fail { & rect { fill: var(--color-fail-soft); stroke: var(--color-fail); stroke-width: 2.5; } }
 .graph-node--idle { & rect { fill: var(--color-idle-soft); stroke: var(--color-control); stroke-dasharray: 4 3; } }

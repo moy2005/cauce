@@ -19,7 +19,6 @@ urlpatterns = [
     path("api/v1/", include(workflows_api)),
     path("api/v1/", include(engine_api)),
     path("api/v1/", include(triggers_api)),
-    path("dev/componentes/", pages.catalog, name="dev-catalog"),
     path("", include("cauce.identity.interface.urls")),
     path("", include("cauce.workspaces.interface.urls")),
     path("", include("cauce.vault.interface.urls")),
