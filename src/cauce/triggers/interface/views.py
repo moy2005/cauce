@@ -6,13 +6,13 @@ from uuid import UUID
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from cauce.engine.api import InputTooLargeError, NotPublishedError, recent_runs, run_now
-from cauce.plugins.api import TRIGGER
+from cauce.plugins.api import TRIGGER, RowsError, from_rows, to_rows
 from cauce.shared.api import NotFoundError
 from cauce.shared.interface.request_meta import client_ip
 from cauce.triggers.application import triggers
@@ -45,7 +45,6 @@ EXAMPLES = [
     ("0 */6 * * *", "cada 6 horas"),
     ("0 7 1 * *", "el día 1 de cada mes a las 7:00"),
 ]
-DEFAULT_INPUT = '{\n  "body": {}\n}'
 
 
 def _url(name: str, access: Access, **kwargs: Any) -> str:
@@ -324,26 +323,36 @@ def delete(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
 # Ejecutar a mano
 
 
-def _sample(access: Access, workflow_id: UUID) -> str:
+def _sample(access: Access, workflow_id: UUID) -> dict[str, Any]:
     """Los datos de ejemplo del inicio, si la versión publicada los tiene."""
     version = current_version(access.workspace.id, workflow_id)
     nodes = version.definition.nodes if version else ()
     sample = next((node.config.get("sample") for node in nodes if node.plugin == TRIGGER), None)
-    return json.dumps(sample, ensure_ascii=False, indent=2) if sample else DEFAULT_INPUT
+    return sample or {}
+
+
+def _posted_input(data: QueryDict) -> Any:
+    """Los datos escritos en filas. También se acepta `input`, el JSON completo."""
+    raw = data.get("input", "")
+    if raw.strip():
+        return json.loads(raw)
+    pairs = zip(data.getlist("dato"), data.getlist("valor"), strict=False)
+    return from_rows(pairs, nested=True)
 
 
 @workspace_view(Action.RUNS_EXECUTE, methods=("GET", "POST"))
 def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse:
     workflow = _workflow(access, workflow_id)
-    raw = request.POST.get("input") if request.method == "POST" else None
-    if raw is None:
-        raw = _sample(access, workflow_id)
     error = ""
+    rows = to_rows(_sample(access, workflow_id), nested=True)
     if request.method == "POST":
+        rows = list(zip(request.POST.getlist("dato"), request.POST.getlist("valor"), strict=False))
         try:
             run_id = run_now(
-                access, workflow_id, json.loads(raw) if raw.strip() else {}, ip=client_ip(request)
+                access, workflow_id, _posted_input(request.POST), ip=client_ip(request)
             )
+        except RowsError as problem:
+            error = str(problem)
         except (ValueError, RecursionError):
             error = 'Escribe JSON válido, por ejemplo {"body": {"total": 10}}.'
         except (NotPublishedError, InputTooLargeError) as problem:
@@ -352,6 +361,7 @@ def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse
             return redirect(
                 reverse("engine:run", kwargs={"slug": access.workspace.slug, "run_id": run_id})
             )
+    rows = [row for row in rows if any(row)]
     names = {
         t.id: t.name
         for t in triggers.list_triggers(access, store=deps.store, workflow_id=workflow_id)
@@ -359,12 +369,12 @@ def run(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpResponse
     context = {
         "access": access,
         "workflow": workflow,
-        "input": raw,
+        "rows": rows + [("", "")] * (1 if rows else 2),
         "error": error,
         "runs": [
             {
                 "run": item,
-                "origin": names.get(item.trigger_id, "Disparador borrado")
+                "origin": names.get(item.trigger_id, "Arranque borrado")
                 if item.trigger_id
                 else ("Reintento" if item.parent_id else "A mano"),
             }

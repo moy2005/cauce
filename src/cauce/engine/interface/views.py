@@ -103,11 +103,15 @@ def run_list(request: HttpRequest, access: Access) -> HttpResponse:
     filters, errors = _filters(data)
     found = runs.list_runs(access, filters, before=before, limit=PAGE + 1, engine=deps.engine())
     items = found[:PAGE]
+    workflow = (
+        workflow_info(access.workspace.id, filters.workflow_id) if filters.workflow_id else None
+    )
     active = {name: value for name, value in data.items() if value}
     older = urlencode({**active, "antes": str(items[-1].id)}) if len(found) > PAGE else ""
     context = {
         "access": access,
         "rows": items,
+        "workflow": workflow,
         "values": data,
         "errors": errors,
         "filtered": bool(active),

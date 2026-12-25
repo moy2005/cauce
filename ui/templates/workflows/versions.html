@@ -1,28 +1,24 @@
 {% extends "layouts/app.html" %}
 {% block title %}Versiones · {{ workflow.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Versiones de «{{ workflow.name }}»" subtitle="Cada versión publicada queda congelada: las ejecuciones usan siempre la versión con la que empezaron.">
-  <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a></c-slot>
-</c-page-head>
-<c-panel title="Publicadas">
-  {% if rows %}
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th scope="col">Versión</th><th scope="col">Publicada</th><th scope="col">Por</th><th scope="col">Huella</th></tr></thead>
-      <tbody>
-      {% for row in rows %}
-        <tr>
-          <td><a href="{% url 'workflows:version' access.workspace.slug workflow.id row.version.number %}">v{{ row.version.number }}</a>{% if row.version.number == workflow.current_version %} <c-tag>Actual</c-tag>{% endif %}</td>
-          <td class="num">{{ row.version.published_at|date:"j M Y, H:i" }}</td>
-          <td>{{ row.author }}</td>
-          <td><code>{{ row.version.definition_hash|slice:":12" }}</code></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <c-empty icon="log" title="Aún no hay versiones"><p>Publica el borrador para crear la primera.</p></c-empty>
-  {% endif %}
-</c-panel>
+{% include "workflows/_flow_head.html" %}
+{% if rows %}
+<p class="muted">Cada vez que publicas se guarda una versión. Lo que ya está corriendo termina con la versión con la que empezó.</p>
+<div class="table-wrap">
+  <table class="table table--brief">
+    <thead><tr><th scope="col">Versión</th><th scope="col">Publicada</th><th scope="col">Por</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><a class="row-link" href="{% url 'workflows:version' access.workspace.slug workflow.id row.version.number %}">Versión {{ row.version.number }}</a>{% if row.version.number == workflow.current_version %} <c-tag>Actual</c-tag>{% endif %}</td>
+        <td>{{ row.version.published_at|date:"j M Y, H:i"|lower }}</td>
+        <td class="break">{{ row.author }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<c-empty icon="log" title="Aún no hay versiones"><p>Publica el flujo para guardar la primera.</p></c-empty>
+{% endif %}
 {% endblock %}

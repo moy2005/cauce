@@ -1,2 +1,2 @@
-{% comment %}Lista de problemas del grafo. Contexto: problems.{% endcomment %}
-<ul class="problem-list">{% for problem in problems %}<li>{{ problem.message }}</li>{% endfor %}</ul>
+{% load ui %}{% comment %}Lista de problemas del flujo. Contexto: problems.{% endcomment %}
+<ul class="problem-list">{% for problem in problems %}<li>{{ problem|readable }}</li>{% endfor %}</ul>

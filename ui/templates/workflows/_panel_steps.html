@@ -1,0 +1,9 @@
+{% load ui %}
+{% if pending and can_edit and not rejected %}<c-notice tone="warn" title="Para publicar falta resolver">{% include "workflows/_problems.html" with problems=pending %}</c-notice>{% endif %}
+<header class="panel-head"><h2>Pasos</h2>{% if can_edit %}<c-button size="sm" icon="plus" href="{% url 'workflows:new-node' access.workspace.slug workflow.id %}">Agregar paso</c-button>{% endif %}</header>
+<ol class="pick-list">
+  {% for step in steps %}
+  <li>{% if can_edit %}<a href="{% url 'workflows:node' access.workspace.slug workflow.id step.node.key %}">{% else %}<div>{% endif %}<c-icon :name="step.icon" /><span><strong>{{ step.node.key|step_name }}</strong><small>{{ step.plugin }}{% if step.credential %} · {{ step.credential }}{% endif %}</small></span>{% if can_edit %}</a>{% else %}</div>{% endif %}</li>
+  {% endfor %}
+</ol>
+{% if can_edit %}<p class="small muted">Toca un paso para cambiarlo, o un <strong>+</strong> del diagrama para agregar uno en ese lugar.</p>{% endif %}

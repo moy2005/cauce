@@ -11,9 +11,21 @@ from cauce.graphs.domain.dag import (
     reachable,
     topological_order,
 )
-from cauce.graphs.domain.layout import NODE_HEIGHT, NODE_WIDTH, Box, Layout, layout
+from cauce.graphs.domain.layout import (
+    GAP_X,
+    GAP_Y,
+    MARGIN,
+    NODE_HEIGHT,
+    NODE_WIDTH,
+    Box,
+    Layout,
+    layout,
+)
 
 __all__ = [
+    "GAP_X",
+    "GAP_Y",
+    "MARGIN",
     "NODE_HEIGHT",
     "NODE_WIDTH",
     "Box",

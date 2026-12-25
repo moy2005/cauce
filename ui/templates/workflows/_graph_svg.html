@@ -7,6 +7,10 @@
   <path class="graph-edge{% if edge.mode %} graph-edge--{{ edge.mode }}{% endif %}{% if edge.kind == 'error' %} graph-edge--error{% endif %}" d="{{ edge.path }}" marker-end="url(#flecha)"><title>{{ edge.title }}</title></path>
   {% if edge.label %}<text x="{{ edge.label_x }}" y="{{ edge.label_y }}" class="graph-edge-label">{{ edge.label }}</text>{% endif %}
   {% endfor %}
+  {% for item in graph.adds %}
+  {% if item.line %}<path class="graph-edge" d="{{ item.line }}"/>{% endif %}
+  <a class="graph-add" href="{{ item.href }}" aria-label="{{ item.label }}"><title>{{ item.label }}</title><circle cx="{{ item.x }}" cy="{{ item.y }}" r="12"/><path transform="translate({{ item.x }} {{ item.y }})" d="M-5 0H5M0 -5V5"/></a>
+  {% endfor %}
   {% for node in graph.nodes %}
   {% if node.href %}<a id="nodo-{{ node.key }}" href="{{ node.href }}" class="graph-link" aria-label="{{ graph.link_label }} {{ node.key|step_name }}: {{ node.plugin }}{% if node.state %}, {{ node.state }}{% endif %}"{% if node.selected %} aria-current="true"{% endif %}>{% endif %}
   <g class="graph-node{% if node.tone %} graph-node--{{ node.tone }}{% endif %}" transform="translate({{ node.x }} {{ node.y }})">

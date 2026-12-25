@@ -1,0 +1,12 @@
+{% comment %}Filas «dato = valor». Contexto: label, names, values (nombres de los campos), rows, help, error, required.{% endcomment %}
+<fieldset class="rows-field"{% if help or error %} aria-describedby="{{ names }}-desc"{% endif %}>
+  <legend>{{ label }}{% if not required %} <span class="muted">(opcional)</span>{% endif %}</legend>
+  <div data-rows>
+    {% for key, text in rows %}
+    <div class="row-pair"><input class="input" name="{{ names }}" value="{{ key }}" aria-label="Nombre del dato {{ forloop.counter }}" placeholder="Nombre" spellcheck="false" autocomplete="off"><textarea class="input" name="{{ values }}" rows="1" aria-label="Valor del dato {{ forloop.counter }}" placeholder="Valor" spellcheck="false">
+{{ text }}</textarea></div>
+    {% endfor %}
+  </div>
+  <button type="button" class="btn btn--ghost btn--sm" data-add-row hidden><c-icon name="plus" class="btn-icon" />Agregar otro</button>
+  {% if error %}<p class="field-error" id="{{ names }}-desc"><c-icon name="error" />{{ error }}</p>{% elif help %}<p class="field-hint" id="{{ names }}-desc">{{ help }}</p>{% endif %}
+</fieldset>

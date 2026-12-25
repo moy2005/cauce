@@ -68,12 +68,12 @@ class TestEditor:
         assert "Los reintentos va de 0 a 10." in html
         response = editor.add_step(workflow, "inicio")
         assert response.status_code == 422
-        assert "Claves repetidas" in response.content.decode()
+        assert "Ya hay un paso con ese nombre" in response.content.decode()
         response = editor.add_step(
             workflow, "slack", plugin="slack_message", **{"cfg-text": "Hola"}
         )
         assert response.status_code == 422
-        assert "necesita una credencial" in response.content.decode()
+        assert "necesita una cuenta conectada" in response.content.decode()
 
     def test_edit_rename_and_delete_a_step(self, editor: Editor) -> None:
         workflow = editor.create()
@@ -189,7 +189,7 @@ class TestPublishing:
         editor.add_step(workflow, "a", after="inicio")
         editor.client.post(editor.flow_url(workflow, "publicar/"))
         page = editor.client.get(editor.flow_url(workflow, "versiones/")).content.decode()
-        assert "v1" in page
+        assert "Versión 1" in page
         detail = editor.client.get(editor.flow_url(workflow, "versiones/1/"))
         assert detail.status_code == 200
         assert "<svg" in detail.content.decode()
@@ -317,7 +317,7 @@ class TestCredentials:
             **{"cfg-url": "https://ejemplo.com/"},
         )
         assert response.status_code == 422
-        assert "no acepta esa credencial" in response.content.decode()
+        assert "no acepta esa cuenta conectada" in response.content.decode()
         response = editor.add_step(
             workflow,
             "avisar",
@@ -325,7 +325,7 @@ class TestCredentials:
             credential="01890000-0000-7000-8000-000000000000",
             **{"cfg-text": "Hola"},
         )
-        assert "credencial que no existe" in response.content.decode()
+        assert "cuenta conectada que ya no existe" in response.content.decode()
 
 
 class TestApi:
@@ -436,7 +436,7 @@ class TestPluginConfig:
         html = page.content.decode()
         assert 'name="cfg-url"' in html
         assert 'name="cfg-method"' in html
-        assert "Sin credencial" in html
+        assert "Sin cuenta" in html
         response = editor.add_step(workflow, "esperar", plugin="wait", **{"cfg-seconds": "0"})
         assert response.status_code == 422
         assert "Mínimo 1." in response.content.decode()

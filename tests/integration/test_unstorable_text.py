@@ -41,7 +41,8 @@ def test_screens_reject_them_politely(setup: Setup) -> None:
     setup.client.raise_request_exception = False
     forms = {
         "flujos/nuevo/": {"name": bad},
-        f"flujos/{setup.workflow_id}/ejecutar/": {"data": json.dumps({"x": bad})},
+        f"flujos/{setup.workflow_id}/ejecutar/": {"dato": "x", "valor": bad},
+        f"flujos/{setup.workflow_id}/pasos/nuevo/": {"plugin": "transform", "key": bad},
         "tablas/nueva/": {"name": bad},
         "credenciales/nueva/": {"provider": "slack", "name": bad, "webhook_url": bad},
         "ajustes/": {"name": bad, "retention": "30"},

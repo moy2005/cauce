@@ -80,13 +80,15 @@ def _credential_problems(
             problems.append(
                 Problem(
                     "unknown_credential",
-                    f"«{node.key}» usa una credencial que no existe.",
+                    f"«{node.key}» usa una cuenta conectada que ya no existe.",
                     (node.key,),
                 )
             )
         elif plugin and provider not in plugin.credential_providers:
             problems.append(
-                Problem("wrong_credential", f"«{node.key}» no acepta esa credencial.", (node.key,))
+                Problem(
+                    "wrong_credential", f"«{node.key}» no acepta esa cuenta conectada.", (node.key,)
+                )
             )
     return problems
 

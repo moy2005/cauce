@@ -2,38 +2,40 @@
 {% load tz %}
 {% block title %}Arranque automático · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Arranque automático" subtitle="Elige cuándo empieza un flujo sin que nadie lo ejecute: a cierta hora o cuando otro programa avisa.">
-  {% if workflow %}<c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a> / <a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a></c-slot>{% endif %}
-  {% if workflow and can_edit %}<c-slot name="actions">
-    <c-button icon="calendar" href="{% url 'triggers:new-cron' access.workspace.slug workflow.id %}">A cierta hora</c-button>
-    <c-button variant="primary" icon="bolt" href="{% url 'triggers:new-webhook' access.workspace.slug workflow.id %}">Cuando otro programa avise</c-button>
-  </c-slot>{% endif %}
-</c-page-head>
+{% if workflow %}
+{% include "workflows/_flow_head.html" with tab="triggers" %}
+{% else %}
+<c-page-head title="Arranque automático" subtitle="Elige cuándo empieza un flujo sin que nadie lo ejecute: a cierta hora o cuando otro programa avisa." />
+{% endif %}
 
 {% if workflow and workflow.status != "active" %}
 <c-notice tone="warn" title="Este flujo no está activo">No va a empezar solo mientras {% if workflow.status == "paused" %}esté en pausa{% elif workflow.status == "archived" %}esté archivado{% else %}no lo publiques{% endif %}.</c-notice>
 {% endif %}
 
-<c-panel title="{% if workflow %}Cuándo empieza «{{ workflow.name }}»{% else %}Todos los flujos{% endif %}">
+<c-panel title="{% if workflow %}Cuándo empieza{% else %}Todos los flujos{% endif %}">
+  {% if workflow and can_edit %}<c-slot name="actions">
+    <c-button icon="calendar" href="{% url 'triggers:new-cron' access.workspace.slug workflow.id %}">A cierta hora</c-button>
+    <c-button icon="bolt" href="{% url 'triggers:new-webhook' access.workspace.slug workflow.id %}">Cuando otro programa avise</c-button>
+  </c-slot>{% endif %}
   {% if items %}
   <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th scope="col">Nombre</th>{% if not workflow %}<th scope="col">Flujo</th>{% endif %}<th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Actividad</th></tr></thead>
+    <table class="table table--brief">
+      <thead><tr><th scope="col">Nombre</th>{% if not workflow %}<th scope="col">Flujo</th>{% endif %}<th scope="col">Cuándo</th><th scope="col">Estado</th><th scope="col" class="extra">Actividad</th></tr></thead>
       <tbody>
       {% for item in items %}
         <tr>
-          <td class="break"><a href="{% url 'triggers:detail' access.workspace.slug item.id %}">{{ item.name }}</a></td>
+          <td class="break"><a class="row-link" href="{% url 'triggers:detail' access.workspace.slug item.id %}">{{ item.name }}</a></td>
           {% if not workflow %}<td class="break"><a href="{% url 'workflows:editor' access.workspace.slug item.workflow_id %}">{{ item.workflow_name }}</a>{% if item.workflow_status != "active" %}<br><span class="small muted">Flujo sin activar</span>{% endif %}</td>{% endif %}
-          <td>{% if item.webhook %}Webhook{% else %}Horario<br><code class="small nowrap">{{ item.cron.expression }}</code>{% endif %}</td>
+          <td>{% if item.webhook %}Cuando otro programa avisa{% else %}A cierta hora<br><code class="small nowrap">{{ item.cron.expression }}</code>{% endif %}</td>
           <td>{% if item.enabled %}<c-status state="enabled" />{% else %}<c-status state="disabled" />{% endif %}</td>
-          <td class="small">{% if item.webhook %}{% if item.webhook.last_event_at %}Último evento: {{ item.webhook.last_event_at|date:"j M, H:i" }}{% else %}Sin eventos aún{% endif %}{% elif item.cron.next_fire_at %}Próximo: {{ item.cron.next_fire_at|timezone:item.cron.timezone|date:"j M, H:i" }}<br><span class="muted">{{ item.cron.timezone }}</span>{% else %}<span class="muted">Sin próximo disparo</span>{% endif %}</td>
+          <td class="small extra">{% if item.webhook %}{% if item.webhook.last_event_at %}Último aviso: {{ item.webhook.last_event_at|date:"j M, H:i" }}{% else %}Sin avisos aún{% endif %}{% elif item.cron.next_fire_at %}Próxima vez: {{ item.cron.next_fire_at|timezone:item.cron.timezone|date:"j M, H:i" }}<br><span class="muted">{{ item.cron.timezone }}</span>{% else %}<span class="muted">Sin próxima vez</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <c-empty icon="bolt" title="Ningún flujo empieza solo todavía"><p>{% if workflow %}Ponle un horario, por ejemplo cada lunes a las 9:00, o conéctalo con otro programa para que empiece cuando ese programa avise.{% else %}Abre un flujo y toca «Arranque automático» para elegir su horario o conectarlo con otro programa.{% endif %}</p>
+  <c-empty icon="bolt" title="{% if workflow %}Este flujo no empieza solo todavía{% else %}Ningún flujo empieza solo todavía{% endif %}"><p>{% if workflow %}Ponle un horario, por ejemplo cada lunes a las 9:00, o conéctalo con otro programa para que empiece cuando ese programa avise.{% else %}Abre un flujo y toca «Arranque automático» para elegir su horario o conectarlo con otro programa.{% endif %}</p>
     {% if not workflow %}<c-slot name="actions"><c-button icon="flow" href="{% url 'workflows:list' access.workspace.slug %}">Ver flujos</c-button></c-slot>{% endif %}
   </c-empty>
   {% endif %}
