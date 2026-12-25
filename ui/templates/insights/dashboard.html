@@ -2,29 +2,46 @@
 {% load ui l10n %}
 {% block title %}Inicio · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Inicio" subtitle="Cómo van los flujos de «{{ access.workspace.name }}».">
-  <c-slot name="actions">
-    <nav class="segmented" aria-label="Periodo">{% for days in periods %}<a href="?dias={{ days }}"{% if days == board.days %} aria-current="true"{% endif %}>{{ days }} días</a>{% endfor %}</nav>
-  </c-slot>
+<c-page-head title="Inicio">
+  {% if can_edit %}<c-slot name="actions"><c-button variant="primary" icon="plus" href="{% url 'workflows:new' access.workspace.slug %}">Nuevo flujo</c-button></c-slot>{% endif %}
 </c-page-head>
 
 {% if not board.recent %}
-<c-empty icon="dashboard" title="{% if board.has_workflows %}Aún no hay ejecuciones{% else %}Empieza con un flujo{% endif %}">
-  {% if board.has_workflows %}<p>Publica un flujo y ejecútalo: aquí verás cuántas salen bien, cuáles fallan y cuánto tardan.</p>{% else %}<p>Hay ejemplos listos para probar, sin credenciales. Cárgalo, publícalo y míralo correr.</p>{% endif %}
-  <c-slot name="actions">{% if can_edit and not board.has_workflows %}<c-button variant="primary" icon="copy" href="{% url 'workflows:new' access.workspace.slug %}#ejemplos">Usar un ejemplo</c-button>{% else %}<c-button variant="primary" icon="flow" href="{% url 'workflows:list' access.workspace.slug %}">Ir a Flujos</c-button>{% endif %}</c-slot>
+<c-empty icon="flow" title="{% if board.has_workflows %}Tus flujos aún no han trabajado{% else %}Empieza con un flujo{% endif %}">
+  {% if board.has_workflows %}<p>Activa un flujo y ejecútalo. Aquí verás qué salió bien y qué necesita tu atención.</p>{% else %}<p>Un flujo es una lista de pasos que Cauce hace por ti. Hay ejemplos ya hechos para probar sin conectar nada.</p>{% endif %}
+  <c-slot name="actions">{% if can_edit and not board.has_workflows %}<c-button variant="primary" href="{% url 'workflows:new' access.workspace.slug %}#ejemplos">Usar un ejemplo</c-button>{% else %}<c-button variant="primary" href="{% url 'workflows:list' access.workspace.slug %}">Ver mis flujos</c-button>{% endif %}</c-slot>
 </c-empty>
 {% else %}
 
-<c-panel title="Últimos {{ board.days }} días">
-  <dl class="facts facts--row">
-    <div><dt>Tasa de éxito</dt><dd class="figure">{% if metrics.success_rate is None %}—{% else %}{{ metrics.success_rate|floatformat:1 }} %{% endif %}</dd></div>
-    <div><dt>Terminadas</dt><dd class="figure">{{ metrics.finished }}</dd></div>
-    <div><dt>Fallidas</dt><dd class="figure">{{ metrics.failed }}</dd></div>
-    <div><dt>Duración típica</dt><dd class="figure">{{ metrics.p50_ms|duration }}</dd></div>
-    <div><dt>Ahora en curso</dt><dd class="figure">{{ metrics.active_runs }}</dd></div>
+{% if board.pending %}
+<section class="stack" aria-labelledby="atencion">
+  <h2 id="atencion">Necesita tu atención</h2>
+  <ul class="attention">
+    {% for run in board.pending %}
+    <li>
+      <c-icon name="error" />
+      <div><strong>«{{ run.workflow_name }}» se detuvo</strong><p>{{ run.error_message|truncatechars:180 }}</p><p class="small">{{ run.created_at|date:"j M, H:i"|lower }}</p></div>
+      <div class="actions">
+        <c-button variant="{% if can_retry %}secondary{% else %}primary{% endif %}" href="{% url 'engine:run' access.workspace.slug run.id %}">Ver qué pasó<span class="visually-hidden"> en «{{ run.workflow_name }}»</span></c-button>
+        {% if can_retry %}<form method="post" action="{% url 'engine:retry' access.workspace.slug run.id %}">{% csrf_token %}<c-button type="submit" variant="primary" icon="retry">Reintentar<span class="visually-hidden"> «{{ run.workflow_name }}»</span></c-button></form>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<c-panel title="Cómo van tus flujos">
+  <c-slot name="actions"><nav class="segmented" aria-label="Periodo">{% for days in periods %}<a href="?dias={{ days }}"{% if days == board.days %} aria-current="true"{% endif %}>{{ days }} días</a>{% endfor %}</nav></c-slot>
+  <dl class="figures">
+    <div><dt>Salieron bien</dt><dd>{% if metrics.success_rate is None %}—{% else %}{{ metrics.success_rate|floatformat:"-1" }} %{% endif %}</dd></div>
+    <div><dt>Terminadas</dt><dd>{{ metrics.finished }}</dd></div>
+    <div><dt>Fallaron</dt><dd>{{ metrics.failed }}</dd></div>
+    <div><dt>Suelen tardar</dt><dd>{{ metrics.p50_ms|duration }}</dd></div>
+    <div><dt>Trabajando ahora</dt><dd>{{ metrics.active_runs }}</dd></div>
   </dl>
   <figure class="chart">
-    <svg viewBox="0 0 {{ board.chart.width }} {{ board.chart.height }}" role="img" aria-label="Ejecuciones terminadas por día. Los mismos datos están en la tabla de abajo.">
+    <svg viewBox="0 0 {{ board.chart.width }} {{ board.chart.height }}" role="img" aria-label="Ejecuciones terminadas por día. Los mismos datos están en «Más detalles».">
       {% for tick in board.chart.ticks %}<line class="chart-grid" x1="{{ board.chart.left|unlocalize }}" x2="{{ board.chart.width|unlocalize }}" y1="{{ tick.y|unlocalize }}" y2="{{ tick.y|unlocalize }}"/><text class="chart-text" x="{{ board.chart.left|add:'-8' }}" y="{{ tick.y|unlocalize }}" dy="4" text-anchor="end">{{ tick.value }}</text>{% endfor %}
       {% for bar in board.chart.bars %}
       <g><title>{{ bar.count.day|date:"j M"|lower }}: {{ bar.count.succeeded }} completadas, {{ bar.count.failed }} fallidas, {{ bar.count.cancelled }} canceladas</title>
@@ -35,39 +52,30 @@
     </svg>
     <figcaption class="legend"><span class="legend--ok">Completadas</span><span class="legend--fail">Fallidas</span><span class="legend--idle">Canceladas</span></figcaption>
   </figure>
-  <details>
-    <summary>Ver los datos por día</summary>
+</c-panel>
+
+<section class="stack" aria-labelledby="recientes">
+  <div class="panel-head"><h2 id="recientes">Lo más reciente</h2><c-button variant="ghost" href="{% url 'engine:runs' access.workspace.slug %}">Ver todo el historial</c-button></div>
+  {% include "engine/_runs_table.html" with rows=board.recent %}
+</section>
+
+<details class="more">
+  <summary>Más detalles<c-icon name="chevron" /></summary>
+  <div class="stack">
+    <h3>Por día</h3>
     <div class="table-wrap"><table class="table table--narrow">
       <thead><tr><th scope="col">Día</th><th scope="col" class="num">Completadas</th><th scope="col" class="num">Fallidas</th><th scope="col" class="num">Canceladas</th></tr></thead>
       <tbody>{% for bar in board.chart.bars reversed %}<tr><td>{{ bar.count.day|date:"j M Y"|lower }}</td><td class="num">{{ bar.count.succeeded }}</td><td class="num">{{ bar.count.failed }}</td><td class="num">{{ bar.count.cancelled }}</td></tr>{% endfor %}</tbody>
     </table></div>
-  </details>
-</c-panel>
-
-<c-panel title="Fallos recientes">
-  {% if board.failures %}
-  <ul class="step-list">
-    {% for run in board.failures %}<li><div><a href="{% url 'engine:run' access.workspace.slug run.id %}">{{ run.workflow_name }}</a> <span class="small muted">{{ run.created_at|date:"j M, H:i"|lower }}</span><br><span class="small">{{ run.error_message|truncatechars:180 }}</span></div></li>{% endfor %}
-  </ul>
-  <p><a href="{% url 'engine:runs' access.workspace.slug %}?estado=failed">Ver todas las fallidas</a></p>
-  {% else %}<p class="muted">Ninguna ejecución falló en este periodo.</p>{% endif %}
-</c-panel>
-
-<section class="stack" aria-labelledby="recientes">
-  <h2 id="recientes">Ejecuciones recientes</h2>
-  {% include "engine/_runs_table.html" with rows=board.recent %}
-  <p><a href="{% url 'engine:runs' access.workspace.slug %}">Ver todas</a></p>
-</section>
-
-{% if plugins %}
-<section class="stack" aria-labelledby="por-tipo">
-  <h2 id="por-tipo">Por tipo de paso</h2>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Intentos</th><th scope="col" class="num">Reintentos</th><th scope="col" class="num">Fallos</th><th scope="col" class="num">Duración típica (p50)</th><th scope="col" class="num">Casos lentos (p95)</th></tr></thead>
-    <tbody>{% for item in plugins %}<tr><td>{{ item.label }}</td><td class="num">{{ item.stats.attempts }}</td><td class="num">{{ item.stats.retries }}</td><td class="num">{{ item.stats.failures }}</td><td class="num">{{ item.stats.p50_ms|duration }}</td><td class="num">{{ item.stats.p95_ms|duration }}</td></tr>{% endfor %}</tbody>
-  </table></div>
-</section>
-{% endif %}
-<p class="small muted">Pasos en cola o por reintentar ahora: {{ metrics.queued_steps }}. Ejecuciones terminadas desde el principio: {{ metrics.all_time }}.{% if board.days > access.workspace.retention_days %} Este espacio guarda {{ access.workspace.retention_days }} días de detalle: los tiempos salen solo de esos días.{% endif %}</p>
+    {% if plugins %}
+    <h3>Por tipo de paso</h3>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Intentos</th><th scope="col" class="num">Reintentos</th><th scope="col" class="num">Fallos</th><th scope="col" class="num">Suele tardar</th><th scope="col" class="num">Los más lentos</th></tr></thead>
+      <tbody>{% for item in plugins %}<tr><td>{{ item.label }}</td><td class="num">{{ item.stats.attempts }}</td><td class="num">{{ item.stats.retries }}</td><td class="num">{{ item.stats.failures }}</td><td class="num">{{ item.stats.p50_ms|duration }}</td><td class="num">{{ item.stats.p95_ms|duration }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    <p class="small muted">Pasos por hacer ahora: {{ metrics.queued_steps }}. Ejecuciones terminadas desde el principio: {{ metrics.all_time }}.{% if board.days > access.workspace.retention_days %} Este espacio guarda {{ access.workspace.retention_days }} días de detalle: los tiempos salen solo de esos días.{% endif %}</p>
+  </div>
+</details>
 {% endif %}
 {% endblock %}

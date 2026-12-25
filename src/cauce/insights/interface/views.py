@@ -27,5 +27,6 @@ def panel(request: HttpRequest, access: Access) -> HttpResponse:
             for item in found.metrics.plugins
         ],
         "can_edit": access.can(Action.WORKFLOWS_EDIT),
+        "can_retry": access.can(Action.RUNS_RETRY),
     }
     return render(request, "insights/dashboard.html", context)

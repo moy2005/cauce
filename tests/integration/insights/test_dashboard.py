@@ -9,9 +9,10 @@ from django.test import Client
 from cauce.engine.infrastructure.models import Run, RunDaily
 from cauce.engine.interface import deps
 from cauce.insights.application.dashboard import dashboard
+from cauce.shared.api import step_name
 from cauce.workspaces.api import Access, WorkspaceInfo
 from cauce.workspaces.domain.policy import Role
-from tests.conftest import MakeUser, MakeWorkspace
+from tests.conftest import MakeUser, MakeWorkspace, add_member
 from tests.integration.engine.conftest import Harness, harness, node, reply
 
 __all__ = ["harness"]
@@ -50,7 +51,7 @@ def test_numbers_of_the_period(harness: Harness) -> None:
     assert metrics.all_time == 7
     assert len(board.chart.bars) == 7
     assert board.chart.bars[-1].count.total == 6
-    assert [run.error_code for run in board.failures] == ["step_failed"]
+    assert [run.error_code for run in board.pending] == ["step_failed"]
     by_plugin = {item.plugin: item for item in metrics.plugins}
     assert "trigger" not in by_plugin
     http = by_plugin["http_request"]
@@ -101,7 +102,7 @@ def test_other_workspaces_do_not_count(
     theirs = Access(WorkspaceInfo(other.id, other.name, other.slug), stranger.id, Role.OWNER)
     board = dashboard(theirs, 30, now=harness.clock())
     assert (board.metrics.finished, board.metrics.all_time, board.metrics.plugins) == (0, 0, [])
-    assert (board.recent, board.failures, board.has_workflows) == ([], [], False)
+    assert (board.recent, board.pending, board.has_workflows) == ([], [], False)
     assert board.metrics.success_rate is None
 
 
@@ -113,10 +114,46 @@ def test_screen(harness: Harness) -> None:
     assert "Empieza con un flujo" in empty
     assert "Usar un ejemplo" in empty
     harness.publish(node("a"))
-    assert "Aún no hay ejecuciones" in client.get(url).content.decode()
+    assert "Tus flujos aún no han trabajado" in client.get(url).content.decode()
     harness.run(node("mal", config=BROKEN))
     page = client.get(url + "?dias=30").content.decode()
-    assert "Fallos recientes" in page
-    assert "El paso «mal» falló" in page
+    assert "Necesita tu atención" in page
+    assert "El paso «Mal» falló" in page
     assert "chart-bar" in page
     assert client.get(url + "?dias=abc").status_code == 200
+
+
+def test_a_failure_stops_asking_for_attention_when_the_flow_runs_again(harness: Harness) -> None:
+    version = harness.publish(node("a", config={"output": {"x": "{{ trigger.dato }}"}}))
+    first = harness.start(version)
+    second = harness.start(version)
+    harness.drain()
+    board = dashboard(access(harness), 7, now=harness.clock())
+    assert board.metrics.failed == 2
+    assert [run.id for run in board.pending] == [second]  # uno por flujo: el último
+    assert first != second
+    harness.start(version, {"dato": 1})
+    harness.drain()
+    assert dashboard(access(harness), 7, now=harness.clock()).pending == []
+
+
+def test_step_name_is_readable() -> None:
+    assert step_name("guardar_pedido") == "Guardar pedido"
+    assert step_name("a") == "A"
+
+
+def test_retry_from_home(harness: Harness, make_user: MakeUser) -> None:
+    run = harness.run(node("mal", config=BROKEN))
+    home = f"/e/{harness.workspace.slug}/panel/"
+    retry = f"/e/{harness.workspace.slug}/ejecuciones/{run.id}/reintentar/"
+    viewer = make_user()
+    add_member(harness.workspace, viewer, Role.VIEWER)
+    client = Client()
+    client.force_login(viewer)
+    page = client.get(home).content.decode()
+    assert "Ver qué pasó" in page
+    assert retry not in page
+    client.force_login(harness.owner)
+    assert f'action="{retry}"' in client.get(home).content.decode()
+    client.post(retry)
+    assert "Necesita tu atención" not in client.get(home).content.decode()  # ya se reintenta
