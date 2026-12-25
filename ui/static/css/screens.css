@@ -1,46 +1,12 @@
 /* Reglas propias de cada pantalla. */
 
-/* Portada */
-.hero {
-  display: grid;
-  gap: var(--space-5);
-  max-width: 40rem;
-  padding: var(--space-7) var(--space-6);
-  border: var(--border) solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  & .lead { font-size: var(--text-lg); color: var(--color-ink-2); }
-}
-
-/* Catálogo de componentes (solo desarrollo) */
-.catalog { display: grid; gap: var(--space-7); }
-.catalog-section { display: grid; gap: var(--space-4); & > h2 { padding-block-end: var(--space-2); border-block-end: var(--border) solid var(--color-line); } }
-.catalog-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-4); }
-.swatch {
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  & span:first-child { height: 3rem; border: var(--border) solid var(--color-line); border-radius: var(--radius-sm); }
-}
-.swatch--ink span:first-child { background: var(--color-ink); }
-.swatch--canvas span:first-child { background: var(--color-canvas); }
-.swatch--surface span:first-child { background: var(--color-surface); }
-.swatch--panel span:first-child { background: var(--color-panel); }
-.swatch--accent span:first-child { background: var(--color-accent); }
-.swatch--ok span:first-child { background: var(--color-ok); }
-.swatch--run span:first-child { background: var(--color-run); }
-.swatch--fail span:first-child { background: var(--color-fail); }
-.swatch--idle span:first-child { background: var(--color-idle); }
-
-/* Tarjeta de acceso y cuenta (fondo de plano) */
+/* Tarjeta de acceso y cuenta */
 .card {
   display: grid;
   gap: var(--space-5);
   width: min(100%, 28rem);
   padding: var(--space-6);
-  border: var(--border) solid var(--color-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   & h1 { font-size: var(--text-2xl); }
   & .form { max-width: none; }
@@ -192,7 +158,7 @@
   gap: var(--space-4) var(--space-6);
   margin: 0;
   & dd { margin: var(--space-1) 0 0; }
-  & .figure { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  & .figure { font-size: var(--text-2xl); font-weight: 650; line-height: 1.2; }
 }
 #paso { scroll-margin-block-start: var(--space-4); min-width: 0; & h3 { margin-block: var(--space-4) var(--space-2); } & .notice { margin-block-end: var(--space-4); } }
 .attempts { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: 1.4em; font-size: var(--text-sm); overflow-wrap: anywhere; }
@@ -208,14 +174,26 @@
 .stack { display: grid; gap: var(--space-3); min-width: 0; }
 .segmented {
   display: inline-flex;
-  border: var(--border) solid var(--color-control);
+  max-width: 100%;
+  padding: 3px;
   border-radius: var(--radius);
-  overflow: hidden;
-  & a { padding: var(--space-2) var(--space-3); color: var(--color-ink); font-size: var(--text-sm); text-decoration: none; }
-  & a:hover { background: var(--color-hover); }
-  & a[aria-current] { background: var(--color-ink); color: var(--color-on-ink); }
-  & a:focus-visible { outline-offset: -3px; }
+  background: var(--color-hover);
+  overflow-x: auto;
+  & a {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.6;
+    text-decoration: none;
+    white-space: nowrap;
+    &:hover { color: var(--color-ink); }
+    &[aria-current] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px var(--color-backdrop); }
+    &:focus-visible { outline-offset: -2px; }
+  }
 }
+.settings-tabs { justify-self: start; }
 .chart { margin: var(--space-5) 0 var(--space-3); & svg { display: block; width: 100%; height: auto; max-height: 14rem; overflow: visible; } }
 .chart-grid { stroke: var(--color-line); stroke-width: 1; }
 .chart-text {
