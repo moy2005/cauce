@@ -43,7 +43,7 @@ def test_opens_a_private_workspace_with_examples(
     dispatcher.drain(deps.execute, wait=lambda _s: None)
     page = client.get(panel)
     assert page.status_code == 200
-    assert "se borra el" in page.content.decode()
+    assert "Se borra el" in page.content.decode()
     assert Workflow.objects.filter(status="active").count() == 3
     assert sorted(Run.objects.values_list("status", flat=True)) == ["failed", "succeeded"]
     other = Client()

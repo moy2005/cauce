@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
-{% block title %}Miembros · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block title %}Personas · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Miembros y roles" subtitle="Quién trabaja en este espacio y qué puede hacer." />
+<c-page-head title="Personas y roles" subtitle="Quién trabaja en este espacio y qué puede hacer." />
 {% if new_link %}
 <c-notice tone="ok" title="Enlace de invitación">
   <p>También te lo mostramos aquí por si el correo no llega. Sirve una vez y vence en 7 días; no lo volverás a ver.</p>
@@ -9,7 +9,7 @@
 </c-notice>
 {% endif %}
 
-<c-panel title="Personas ({{ members|length }})">
+<c-panel title="{{ members|length }} persona{{ members|length|pluralize }}">
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th scope="col">Persona</th><th scope="col">Rol</th><th scope="col">Desde</th>{% if can_manage %}<th scope="col"><span class="visually-hidden">Acciones</span></th>{% endif %}</tr></thead>

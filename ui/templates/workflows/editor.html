@@ -5,8 +5,8 @@
   <c-slot name="crumbs"><a href="{% url 'workflows:list' access.workspace.slug %}">Flujos</a></c-slot>
   <c-slot name="actions">
     <c-status :state="workflow.status" />
-    <c-button variant="ghost" icon="bolt" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Disparadores</c-button>
-    {% if can_see_runs and workflow.current_version %}<c-button variant="ghost" icon="runs" href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}">Ejecuciones</c-button>{% endif %}
+    <c-button variant="ghost" icon="bolt" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Arranque automático</c-button>
+    {% if can_see_runs and workflow.current_version %}<c-button variant="ghost" icon="runs" href="{% url 'engine:runs' access.workspace.slug %}?flujo={{ workflow.id }}">Historial</c-button>{% endif %}
     {% if can_run and workflow.current_version and workflow.status != "archived" %}<c-button variant="ghost" icon="play" href="{% url 'triggers:run' access.workspace.slug workflow.id %}">Ejecutar</c-button>{% endif %}
     {% if can_pause and workflow.status == "active" or can_pause and workflow.status == "paused" %}<form method="post" action="{% url 'workflows:pause' access.workspace.slug workflow.id %}">{% csrf_token %}{% if workflow.status == "paused" %}<input type="hidden" name="paused" value="0"><c-button type="submit" icon="play">Reanudar</c-button>{% else %}<input type="hidden" name="paused" value="1"><c-button type="submit" icon="pause">Pausar</c-button>{% endif %}</form>{% endif %}
     {% if workflow.current_version %}<c-button variant="ghost" icon="log" href="{% url 'workflows:versions' access.workspace.slug workflow.id %}">Versiones</c-button>{% endif %}
@@ -23,7 +23,7 @@
 <c-notice tone="warn" title="Para publicar falta resolver">{% include "workflows/_problems.html" with problems=pending %}</c-notice>
 {% endif %}
 
-<c-panel title="Grafo">
+<c-panel title="Diagrama">
   {% include "workflows/_graph.html" %}
   <p class="small muted">{% if can_edit %}Toca un paso para editarlo. {% endif %}Línea discontinua: rama que corre si el paso anterior falla.</p>
 </c-panel>

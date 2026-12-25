@@ -1,9 +1,9 @@
 {% extends "layouts/app.html" %}
 {% load tz %}
-{% block title %}{{ trigger.name }} · Disparadores · {{ access.workspace.name }} · Cauce{% endblock %}
+{% block title %}{{ trigger.name }} · Arranque automático · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
 <c-page-head title="{{ trigger.name }}" subtitle="{% if trigger.webhook %}Webhook{% else %}Horario{% endif %} del flujo «{{ trigger.workflow_name }}».">
-  <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug trigger.workflow_id %}">{{ trigger.workflow_name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ trigger.workflow_id }}">Disparadores</a></c-slot>
+  <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug trigger.workflow_id %}">{{ trigger.workflow_name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ trigger.workflow_id }}">Arranque automático</a></c-slot>
   <c-slot name="actions">
     <c-status :state="state" />
     {% if can_edit %}<form method="post" action="{% url 'triggers:enable' access.workspace.slug trigger.id %}">{% csrf_token %}{% if trigger.enabled %}<input type="hidden" name="enabled" value="0"><c-button type="submit" icon="pause">Desactivar</c-button>{% else %}<input type="hidden" name="enabled" value="1"><c-button type="submit" variant="primary" icon="play">Activar</c-button>{% endif %}</form>{% endif %}

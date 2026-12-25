@@ -6,12 +6,13 @@
     {% include "layouts/_navigation.html" %}
   </aside>
   <div>
+    {% if user.is_authenticated and user.expires_at %}<p class="strip" role="status"><span>Estás en la demostración. Se borra el {{ user.expires_at|date:"j \d\e F, H:i"|lower }}; no guardes datos reales.</span> <a href="{% url 'identity:signup' %}">Crear cuenta</a></p>{% endif %}
     <header class="topbar">
       <c-logo />
       <button type="button" class="btn btn--ghost btn--icon" popovertarget="menu" aria-label="Abrir menú"><c-icon name="menu" /></button>
     </header>
     <div class="topbar-menu" id="menu" popover>{% include "layouts/_navigation.html" %}</div>
-    <main class="main" id="contenido">{% include "layouts/_account_notices.html" %}{% include "layouts/_messages.html" %}{% block content %}{% endblock %}</main>
+    <main class="main" id="contenido">{% include "layouts/_account_notices.html" %}{% include "layouts/_messages.html" %}{% if in_settings %}<nav class="segmented settings-tabs" aria-label="Ajustes del espacio">{% for item in settings_tabs %}<a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>{% endif %}{% block content %}{% endblock %}</main>
   </div>
 </div>
 {% endblock %}
