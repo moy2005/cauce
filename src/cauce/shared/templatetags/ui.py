@@ -5,7 +5,10 @@ from datetime import timedelta
 
 from django import template
 
+from cauce.shared.domain.names import step_name
+
 register = template.Library()
+register.filter("step_name", step_name)
 
 
 @dataclass(frozen=True, slots=True)
