@@ -12,10 +12,13 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import CDPSession, Locator, Page, sync_playwright
 
+WAIT = 0.4  # lo más que se ve de cada espera de red; el resto se recorta
 OUT = Path(__file__).resolve().parents[2] / "docs" / "media"
 FFMPEG = shutil.which("ffmpeg") or ""
 SIZE = {"width": 1440, "height": 810}
@@ -57,6 +60,7 @@ class Recorder:
     def __init__(self, cdp: CDPSession, folder: Path) -> None:
         self.cdp, self.folder = cdp, folder
         self.frames: list[tuple[float, Path]] = []
+        self.waits: list[tuple[float, float]] = []
         cdp.on("Page.screencastFrame", self._frame)
         cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92})
 
@@ -68,14 +72,25 @@ class Recorder:
         self.frames.append((float(when or time.time()), path))
         self.cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
 
+    def shown(self, when: float) -> float:
+        """La hora en el video: sin lo que sobra de cada espera de red."""
+        cut = (min(when, end) - start - WAIT for start, end in self.waits)
+        return when - sum(extra for extra in cut if extra > 0)
+
     def playlist(self, start: float, end: float) -> Path:
         chosen: list[tuple[float, Path]] = []
         for frame in self.frames:
             # ffmpeg da a cada imagen al menos 40 ms: con más cuadros saldría en cámara lenta.
-            if start <= frame[0] <= end and (not chosen or frame[0] - chosen[-1][0] >= 0.05):
-                chosen.append(frame)
+            if start <= frame[0] <= end:
+                here = (self.shown(frame[0]), frame[1])
+                if not chosen or here[0] - chosen[-1][0] >= 0.05:
+                    chosen.append(here)
+                else:  # muy seguidos: se queda el último, que es lo que se ve después
+                    chosen[-1] = (chosen[-1][0], frame[1])
         lines = ["ffconcat version 1.0"]
-        for (when, path), following in zip(chosen, [*chosen[1:], (end, None)], strict=True):
+        for (when, path), following in zip(
+            chosen, [*chosen[1:], (self.shown(end), None)], strict=True
+        ):
             lines += [f"file '{path.name}'", f"duration {max(following[0] - when, 0.001):.3f}"]
         lines.append(f"file '{chosen[-1][1].name}'")
         target = self.folder / f"lista-{int(start * 1000)}.txt"
@@ -84,8 +99,8 @@ class Recorder:
 
 
 class Guide:
-    def __init__(self, page: Page) -> None:
-        self.page, self.x, self.y = page, 720.0, 640.0
+    def __init__(self, page: Page, recorder: Recorder) -> None:
+        self.page, self.recorder, self.x, self.y = page, recorder, 720.0, 640.0
 
     def say(self, text: str, seconds: float) -> None:
         self.page.evaluate("t => { sessionStorage.setItem('guia', t); window.guia(); }", text)
@@ -112,25 +127,29 @@ class Guide:
     def click(self, target: Locator) -> None:
         self.point(target)
         self.page.evaluate("() => { sessionStorage.removeItem('guia'); window.guia(); }")
-        target.click()
-        self.page.wait_for_load_state("load")
+        with self.waiting():
+            target.click()
+            self.page.wait_for_load_state("load")
 
-    def scroll(self, top: int) -> None:
-        self.page.evaluate("y => scrollTo({top: y, behavior: 'smooth'})", top)
-        self.page.wait_for_timeout(700)
+    @contextmanager
+    def waiting(self) -> Iterator[None]:
+        start = time.time()
+        yield
+        self.recorder.waits.append((start, time.time()))
 
 
-def tour(page: Page, base: str) -> tuple[float, float]:
+def tour(page: Page, recorder: Recorder, base: str) -> tuple[float, float]:
     """Unos 90 segundos. Devuelve el tramo del GIF."""
-    g, main = Guide(page), page.locator("main")
+    g, main = Guide(page, recorder), page.locator("main")
     menu = page.locator("aside")
     page.goto(base)
     g.say("Cauce hace solo el trabajo que repites entre tus programas", 3.5)
     g.click(page.get_by_role("link", name="Probar sin cuenta").first)
     g.say("Se prueba sin registrarse: cada visita recibe su propio espacio", 2.5)
     g.click(page.get_by_role("button", name="Abrir la demostración"))
-    page.wait_for_timeout(2500)
-    page.reload()
+    with g.waiting():  # los flujos de ejemplo terminan
+        page.wait_for_timeout(3500)
+        page.reload()
     g.say("Al entrar ves qué salió bien y qué necesita tu atención", 4)
     g.click(menu.get_by_role("link", name="Flujos"))
     g.click(main.get_by_role("link", name="Recorrido en vivo").first)
@@ -157,7 +176,8 @@ def tour(page: Page, base: str) -> tuple[float, float]:
     name.press_sequentially("pedidos_demo", delay=70)
     g.click(main.get_by_role("button", name="Crear tabla"))
     page.wait_for_timeout(1200)
-    page.goto(failed)
+    with g.waiting():
+        page.goto(failed)
     g.say("…y se retoma donde falló, sin repetir lo ya hecho", 2)
     g.click(main.get_by_role("button", name=re.compile("^Reintentar")))
     page.wait_for_timeout(5500)
@@ -192,7 +212,7 @@ def main() -> None:
         recorder = Recorder(context.new_cdp_session(page), folder)
         begin = time.time()
         try:
-            gif_start, gif_end = tour(page, sys.argv[1])
+            gif_start, gif_end = tour(page, recorder, sys.argv[1])
         except Exception:
             page.screenshot(path=str(OUT.parents[1] / "var" / "grabar-error.png"))
             raise
