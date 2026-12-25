@@ -89,7 +89,6 @@ docker compose exec web python manage.py run_workflow <id-del-flujo> --input '{"
 | Aplicación | http://localhost:8010 |
 | Correos de prueba (Mailpit) | http://localhost:8026 |
 | Salud | http://localhost:8010/health/ready |
-| Componentes de la interfaz | http://localhost:8010/dev/componentes/ |
 
 ## Desarrollo
 

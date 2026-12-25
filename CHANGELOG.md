@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Portada nueva, contada para quien llega por primera vez: para qué sirve, cómo se usa, qué pasa si algo falla y un ejemplo que se mueve.
+- Colores, letra e ícono nuevos. Los avisos y el menú ya no llevan líneas de color, y las secciones ya no van dentro de cajas.
+- Menú más corto y con palabras comunes: «Inicio», «Historial», «Arranque automático» y «Cuentas conectadas». Personas, registro de cambios y tokens pasan a «Ajustes del espacio».
+
+### Eliminado
+
+- Catálogo de componentes en `/dev/componentes/`.
+
 ## [1.0.1] - 2026-12-23
 
 ### Cambiado
