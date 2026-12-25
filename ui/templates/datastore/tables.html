@@ -1,20 +1,19 @@
 {% extends "layouts/app.html" %}
 {% block title %}Tablas · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Tablas" subtitle="Filas en JSON que tus flujos guardan y consultan con los pasos «Guardar fila» y «Buscar filas»." />
+<c-page-head title="Tablas" subtitle="Listas de datos que tus flujos llenan y consultan, como clientes o pedidos." />
 
 {% if can_edit %}
 <c-panel title="Nueva tabla">
-  <form method="post" action="{% url 'datastore:new' access.workspace.slug %}" class="form form--row" novalidate>
+  <form method="post" action="{% url 'datastore:new' access.workspace.slug %}" class="form" novalidate>
     {% csrf_token %}
-    <c-field label="Nombre" name="name" id="campo-nombre" mono="1" spellcheck="false" autocomplete="off" value="{{ name }}" error="{{ error }}" hint="Minúsculas, números y _; así la citan los pasos. Por ejemplo clientes." required="1" maxlength="60" />
-    <span></span>
-    <c-button type="submit" variant="primary" icon="plus">Crear tabla</c-button>
+    <c-field label="Nombre" name="name" id="campo-nombre" spellcheck="false" autocomplete="off" value="{{ name }}" error="{{ error }}" hint="Por ejemplo, clientes. Con este nombre la eliges en los pasos de un flujo." required="1" maxlength="60" />
+    <div class="actions"><c-button type="submit" variant="primary" icon="plus">Crear tabla</c-button></div>
   </form>
 </c-panel>
 {% endif %}
 
-<c-panel title="Tablas del espacio">
+<c-panel title="Tus tablas">
   {% if items %}
   <div class="table-wrap">
     <table class="table">
@@ -22,9 +21,9 @@
       <tbody>
       {% for item in items %}
         <tr>
-          <td class="break"><a href="{% url 'datastore:table' access.workspace.slug item.id %}"><code>{{ item.name }}</code></a></td>
+          <td class="break"><a href="{% url 'datastore:table' access.workspace.slug item.id %}">{{ item.name }}</a></td>
           <td class="num">{{ item.rows }}</td>
-          <td class="num">{{ item.created_at|date:"j M Y, H:i" }}</td>
+          <td class="num">{{ item.created_at|date:"j M Y, H:i"|lower }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -32,7 +31,7 @@
   </div>
   <p class="small muted">Hasta {{ max_tables }} tablas por espacio y {{ max_rows }} filas por tabla.</p>
   {% else %}
-  <c-empty icon="table" title="Aún no hay tablas"><p>Una tabla guarda filas en JSON, por ejemplo los clientes que llegan por un formulario. Créala aquí y úsala desde un flujo.</p></c-empty>
+  <c-empty icon="table" title="Aún no hay tablas"><p>Crea una para guardar, por ejemplo, los clientes que llegan por un formulario, y úsala desde un flujo.</p></c-empty>
   {% endif %}
 </c-panel>
 {% endblock %}

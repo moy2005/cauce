@@ -25,7 +25,7 @@
               <c-button type="submit" size="sm">Guardar</c-button>
             </form>
           {% else %}<c-tag>{{ member.role.label }}</c-tag>{% endif %}</td>
-          <td class="num">{{ member.joined_at|date:"j M Y" }}</td>
+          <td class="nowrap">{{ member.joined_at|date:"j M Y"|lower }}</td>
           {% if can_manage %}<td>
             <form method="post" action="{% url 'workspaces:remove_member' access.workspace.slug member.user_id %}">
               {% csrf_token %}
@@ -59,7 +59,7 @@
         <tr>
           <td class="break">{{ invitation.email }}</td>
           <td><c-tag>{{ invitation.role.label }}</c-tag></td>
-          <td class="num">{{ invitation.expires_at|date:"j M Y, H:i" }}</td>
+          <td class="nowrap">{{ invitation.expires_at|date:"j M Y, H:i"|lower }}</td>
           <td><form method="post" action="{% url 'workspaces:revoke_invitation' access.workspace.slug invitation.id %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" icon="cancel" aria-label="Revocar la invitación de {{ invitation.email }}">Revocar</c-button></form></td>
         </tr>
       {% endfor %}

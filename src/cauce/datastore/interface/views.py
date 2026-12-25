@@ -1,6 +1,7 @@
 """Pantallas de tablas internas."""
 
 import json
+from typing import Any
 from uuid import UUID
 
 from django.contrib import messages
@@ -13,6 +14,7 @@ from cauce.datastore.application import tables
 from cauce.datastore.domain.tables import (
     MAX_ROWS,
     MAX_TABLES,
+    NAME,
     InvalidRowError,
     InvalidTableNameError,
     TableFullError,
@@ -21,11 +23,12 @@ from cauce.datastore.domain.tables import (
     TableNameTakenError,
 )
 from cauce.datastore.interface import deps
-from cauce.shared.api import NotFoundError
+from cauce.shared.api import NotFoundError, RowsError, from_rows, key_of
 from cauce.shared.interface.request_meta import client_ip
 from cauce.workspaces.api import Access, Action, workspace_view
 
 MAX_COLUMNS = 5
+MAX_KEPT = 20_000  # letras que se conservan en la sesión tras un error
 
 
 def _go(access: Access, table_id: UUID | None = None) -> HttpResponse:
@@ -61,12 +64,17 @@ def table_list(request: HttpRequest, access: Access) -> HttpResponse:
     return _list(request, access)
 
 
+def _name(written: str) -> str:
+    """«Clientes nuevos» se guarda como `clientes_nuevos`. Una clave válida queda igual."""
+    return written if NAME.fullmatch(written.strip()) else key_of(written) or written
+
+
 @workspace_view(Action.TABLES_EDIT, methods=("POST",))
 def new_table(request: HttpRequest, access: Access) -> HttpResponse:
     name = request.POST.get("name", "")
     try:
         info = tables.create_table(
-            access, name, ip=client_ip(request), now=timezone.now(), store=deps.store
+            access, _name(name), ip=client_ip(request), now=timezone.now(), store=deps.store
         )
     except (InvalidTableNameError, TableNameTakenError, TableLimitError) as problem:
         return _list(request, access, name=name, error=problem.detail)
@@ -93,16 +101,28 @@ def table_detail(request: HttpRequest, access: Access, table_id: UUID) -> HttpRe
             {
                 "row": row,
                 "cells": [_cell(row.values.get(c)) for c in shown],
-                "json": json.dumps(row.values, indent=2, ensure_ascii=False),
+                "all": [(name, _cell(row.values[name])) for name in sorted(row.values)],
             }
             for row in rows
         ],
         "page": page,
         "has_next": page * tables.PAGE < info.rows,
         "can_edit": access.can(Action.TABLES_EDIT),
-        "new_row": request.session.pop("datastore_new_row", ""),
+        # Al agregar otra fila, los nombres de las columnas ya vienen escritos.
+        "new_row": request.session.pop("datastore_new_row", None)
+        or [*((name, "") for name in columns), *([("", "")] * (1 if columns else 2))],
     }
     return render(request, "datastore/table.html", context)
+
+
+def _posted_values(raw: str, pairs: list[tuple[str, str]]) -> Any:
+    """La fila escrita dato por dato. También se acepta `values`, la fila completa en JSON."""
+    if raw.strip():
+        return json.loads(raw)
+    found = from_rows((name, value) for name, value in pairs if value.strip())
+    if not found:
+        raise InvalidRowError
+    return found
 
 
 def _cell(value: object) -> str:
@@ -116,13 +136,19 @@ def _cell(value: object) -> str:
 @workspace_view(Action.TABLES_EDIT, methods=("POST",))
 def add_row(request: HttpRequest, access: Access, table_id: UUID) -> HttpResponse:
     _table(access, table_id)
-    raw = request.POST.get("values", "")
+    pairs = list(zip(request.POST.getlist("dato"), request.POST.getlist("valor"), strict=False))
     try:
-        values = json.loads(raw)
+        values = _posted_values(request.POST.get("values", ""), pairs)
         tables.add_row(access, table_id, values, now=timezone.now(), store=deps.store)
-    except (json.JSONDecodeError, InvalidRowError):
-        request.session["datastore_new_row"] = raw[:20_000]
-        messages.error(request, "Escribe la fila como un objeto JSON de hasta 16 KB: {…}.")
+    except (ValueError, RecursionError, InvalidRowError) as problem:
+        if sum(len(name) + len(value) for name, value in pairs) < MAX_KEPT:
+            request.session["datastore_new_row"] = pairs
+        messages.error(
+            request,
+            str(problem)
+            if isinstance(problem, RowsError)
+            else "Escribe al menos un dato. La fila puede pesar hasta 16 KB.",
+        )
     except TableFullError as problem:
         messages.error(request, problem.detail)
     else:

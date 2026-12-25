@@ -111,7 +111,7 @@ def test_replace_overwrites_the_whole_value(owner: Owner) -> None:
     assert values == {"webhook_url": new_url}
     event = AuditEvent.objects.get(action="credential.replaced")
     assert event.metadata["before"] == "Slack de ventas"
-    assert "reemplazó el valor de la credencial «Slack general» (antes «Slack de ventas»)" in (
+    assert "cambió la clave de la cuenta «Slack general» (antes «Slack de ventas»)" in (
         owner.client.get(f"/e/{owner.workspace.slug}/bitacora/").content.decode()
     )
 

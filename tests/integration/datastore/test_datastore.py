@@ -28,7 +28,7 @@ def test_create_list_add_and_delete(owner_client: tuple[Client, Workspace]) -> N
     client, workspace = owner_client
     base = f"/e/{workspace.slug}/tablas/"
     assert "Aún no hay tablas" in client.get(base).content.decode()
-    assert client.post(base + "nueva/", {"name": "Mal Nombre"}).status_code == 422
+    assert client.post(base + "nueva/", {"name": "¿?"}).status_code == 422
     response = client.post(base + "nueva/", {"name": "clientes"})
     assert response.status_code == 302
     table = DataTable.objects.get(workspace=workspace)
@@ -38,7 +38,8 @@ def test_create_list_add_and_delete(owner_client: tuple[Client, Workspace]) -> N
     client.post(detail + "filas/", {"values": "[1, 2]"})
     page = client.get(detail).content.decode()
     assert "ana@ejemplo.com" in page
-    assert "<code>plan</code>" in page
+    assert ">plan</th>" in page
+    assert 'name="dato" value="plan"' in page  # la siguiente fila ya trae las columnas
     assert DataRow.objects.filter(table=table).count() == 1
     row = DataRow.objects.get(table=table)
     assert client.post(f"{detail}filas/{row.id}/borrar/").status_code == 302
@@ -48,6 +49,24 @@ def test_create_list_add_and_delete(owner_client: tuple[Client, Workspace]) -> N
         AuditEvent.objects.filter(workspace_id=workspace.id).values_list("action", flat=True)
     )
     assert {"table.created", "table.deleted"} <= actions
+
+
+def test_a_row_is_written_field_by_field(owner_client: tuple[Client, Workspace]) -> None:
+    client, workspace = owner_client
+    base = f"/e/{workspace.slug}/tablas/"
+    client.post(base + "nueva/", {"name": "Clientes de Mérida"})
+    table = DataTable.objects.get(workspace=workspace)
+    assert table.name == "clientes_de_merida"
+    detail = f"{base}{table.id}/"
+    empty = client.post(detail + "filas/", {"dato": ["nombre"], "valor": [" "]}, follow=True)
+    assert "Escribe al menos un dato" in empty.content.decode()
+    nameless = client.post(detail + "filas/", {"dato": [""], "valor": ["Ana"]}, follow=True)
+    assert "Hay un valor sin nombre." in nameless.content.decode()
+    assert "Ana" in nameless.content.decode()  # no se pierde lo escrito
+    fields = {"dato": ["nombre", "total", "nota"], "valor": ["Ana", "120", ""]}
+    page = client.post(detail + "filas/", fields, follow=True).content.decode()
+    assert DataRow.objects.get(table=table).values == {"nombre": "Ana", "total": 120}
+    assert "<dt>nombre</dt>" in page
 
 
 def test_viewer_sees_but_cannot_edit(

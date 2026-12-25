@@ -21,8 +21,8 @@
           <td class="break">{{ token.name }}</td>
           <td><code>cau_{{ token.prefix }}_…</code></td>
           <td><div class="tag-list">{% for scope in token.scopes %}<c-tag>{{ scope }}</c-tag>{% endfor %}</div></td>
-          <td class="num">{{ token.expires_at|date:"j M Y" }}</td>
-          <td class="num">{{ token.last_used_at|date:"j M Y, H:i"|default:"Nunca" }}</td>
+          <td class="nowrap">{{ token.expires_at|date:"j M Y"|lower }}</td>
+          <td class="nowrap">{{ token.last_used_at|date:"j M Y, H:i"|lower|default:"Nunca" }}</td>
           <td><form method="post" action="{% url 'workspaces:revoke_token' access.workspace.slug token.id %}">{% csrf_token %}<c-button type="submit" size="sm" variant="ghost" icon="cancel" aria-label="Revocar el token {{ token.name }}">Revocar</c-button></form></td>
         </tr>
       {% endfor %}
@@ -41,7 +41,7 @@
     <fieldset class="fieldset">
       <legend>Permisos</legend>
       {% if form.scopes.errors %}<p class="field-error"><c-icon name="error" />Elige al menos un permiso.</p>{% endif %}
-      <div class="check-grid">{% for value, label in scopes %}<c-check label="{{ label }} ({{ value }})" name="scopes" id="alcance-{{ forloop.counter }}" value="{{ value }}" />{% endfor %}</div>
+      <div class="check-grid">{% for value, label in scopes %}<c-check label="{{ label }}" name="scopes" id="alcance-{{ forloop.counter }}" value="{{ value }}" />{% endfor %}</div>
     </fieldset>
     <c-select label="Vence en" name="days" :options="form.fields.days.choices" value="90" required="1" />
     <div class="actions"><c-button type="submit" variant="primary" icon="plus">Crear token</c-button></div>

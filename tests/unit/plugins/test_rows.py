@@ -10,13 +10,11 @@ from hypothesis import strategies as st
 
 from cauce.plugins.api import (
     PLUGINS,
-    RowsError,
     config_form,
-    from_rows,
     parse_form,
     rows_for,
-    to_rows,
 )
+from cauce.shared.api import RowsError, from_rows, to_rows
 
 names = st.text(min_size=1, max_size=8).filter(lambda t: t.strip() == t and "\\" not in t)
 values = st.recursive(

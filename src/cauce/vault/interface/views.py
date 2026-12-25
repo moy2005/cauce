@@ -24,6 +24,29 @@ from cauce.vault.domain.providers import PROVIDERS, Provider, get_provider
 from cauce.vault.interface import deps
 from cauce.workspaces.api import Access, Action, workspace_view
 
+# Primero lo que más se usa; al final, lo que pide conocer el servicio por dentro.
+PROVIDER_GROUPS = (
+    (
+        "Mensajes y correo",
+        (
+            ("slack", "chat"),
+            ("discord", "chat"),
+            ("telegram", "chat"),
+            ("email_api", "mail"),
+            ("smtp", "mail"),
+        ),
+    ),
+    (
+        "Otros programas",
+        (
+            ("github", "external"),
+            ("http_bearer", "globe"),
+            ("http_header", "globe"),
+            ("http_basic", "globe"),
+        ),
+    ),
+)
+
 
 def _go(access: Access) -> HttpResponse:
     return redirect(reverse("vault:credentials", kwargs={"slug": access.workspace.slug}))
@@ -94,7 +117,15 @@ def new_credential(request: HttpRequest, access: Access) -> HttpResponse:
         if request.method == "POST":
             raise Http404
         return render(
-            request, "vault/providers.html", {"access": access, "providers": PROVIDERS.values()}
+            request,
+            "vault/providers.html",
+            {
+                "access": access,
+                "groups": [
+                    (title, [(PROVIDERS[key], icon) for key, icon in keys])
+                    for title, keys in PROVIDER_GROUPS
+                ],
+            },
         )
     errors: dict[str, str] = {}
     data: Mapping[str, str] | None = request.POST if request.method == "POST" else None

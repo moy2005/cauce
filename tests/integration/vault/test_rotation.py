@@ -68,11 +68,9 @@ def test_owner_can_reseal_their_workspace(owner: Owner) -> None:
         owner.create()
     with override_settings(ENCRYPTION_KEYS=[NEW, OLD]):
         page = owner.client.get(owner.url()).content.decode()
-        assert "1 cuenta de este espacio sigue cifrada con una llave anterior" in page
+        assert "1 cuenta de este espacio sigue protegida con una llave anterior" in page
         assert owner.client.post(owner.url("recifrar/")).status_code == 302
-        assert "Todas las cuentas de este espacio usan la llave actual" in (
-            owner.client.get(owner.url()).content.decode()
-        )
+        assert "con una llave anterior" not in (owner.client.get(owner.url()).content.decode())
     with override_settings(ENCRYPTION_KEYS=[NEW]):
         assert _values(owner) == {"Slack de ventas": {"webhook_url": SLACK_URL}}
     assert AuditEvent.objects.get(action="credential.resealed").metadata["count"] == 1

@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Cambiado
 
+- Los horarios se eligen por días y hora («Cada lunes a las 9:00»). La expresión cron sigue disponible como horario avanzado.
+- Las tablas se llenan dato por dato, sin JSON, y su nombre puede escribirse con espacios y acentos.
+- «Conectar una cuenta» muestra primero Slack, Discord, Telegram y correo, y dice cómo obtener cada clave.
+- Textos más claros en ajustes, permisos, registro de cambios y avisos de otros programas.
 - Editor de flujos nuevo: el diagrama va de arriba abajo y llena la pantalla, el paso elegido se edita al lado y un «+» agrega pasos en cualquier lugar. Al quitar un paso intermedio, el anterior y el siguiente quedan unidos.
 - Los datos de un paso se escriben en filas de nombre y valor en lugar de JSON, y los datos de los pasos anteriores se insertan con un toque. La API no cambia.
 - Los pasos se nombran con palabras normales («Enviar recibo») y los tipos de paso tienen nombres más claros.

@@ -12,10 +12,19 @@ from django.urls import reverse
 from django.utils import timezone
 
 from cauce.engine.api import InputTooLargeError, NotPublishedError, recent_runs, run_now
-from cauce.plugins.api import TRIGGER, RowsError, from_rows, to_rows
-from cauce.shared.api import NotFoundError
+from cauce.plugins.api import TRIGGER
+from cauce.shared.api import NotFoundError, RowsError, from_rows, to_rows
 from cauce.shared.interface.request_meta import client_ip
 from cauce.triggers.application import triggers
+from cauce.triggers.domain.plans import (
+    EVERY_HOURS,
+    WEEK,
+    Every,
+    Plan,
+    PlanError,
+    from_cron,
+    to_cron,
+)
 from cauce.triggers.domain.schedules import timezones, upcoming
 from cauce.triggers.domain.triggers import (
     MAX_TRIGGERS,
@@ -32,19 +41,22 @@ from cauce.workspaces.api import Access, Action, workspace_view
 
 SECRET_KEY = "_new_webhook_secret"  # noqa: S105 - nombre de la llave de sesión
 MODE_CHOICES = [
-    (SignatureMode.STANDARD, "Standard Webhooks (recomendada)"),
-    (SignatureMode.GITHUB, "GitHub (X-Hub-Signature-256)"),
+    (SignatureMode.STANDARD, "Cualquier programa"),
+    (SignatureMode.GITHUB, "GitHub"),
 ]
 OVERLAP_CHOICES = [
     (Overlap.SKIP, "Saltar ese turno"),
     (Overlap.QUEUE, "Ejecutar de todos modos"),
 ]
-EXAMPLES = [
-    ("0 9 * * 1", "cada lunes a las 9:00"),
-    ("30 8 * * 1-5", "de lunes a viernes a las 8:30"),
-    ("0 */6 * * *", "cada 6 horas"),
-    ("0 7 1 * *", "el día 1 de cada mes a las 7:00"),
+EVERY_CHOICES = [
+    (Every.HOURS, "Cada cierto número de horas"),
+    (Every.DAY, "Todos los días"),
+    (Every.WEEK, "Ciertos días de la semana"),
+    (Every.MONTH, "Una vez al mes"),
+    (Every.CUSTOM, "Horario avanzado"),
 ]
+HOURS_CHOICES = [(str(h), "Cada hora" if h == 1 else f"Cada {h} horas") for h in EVERY_HOURS]
+MONTH_DAYS = [(str(day), str(day)) for day in range(1, 32)]
 
 
 def _url(name: str, access: Access, **kwargs: Any) -> str:
@@ -91,26 +103,45 @@ def trigger_list(request: HttpRequest, access: Access) -> HttpResponse:
 # Alta
 
 
-def _cron_context(data: dict[str, str]) -> dict[str, Any]:
+def _cron_context(data: dict[str, Any]) -> dict[str, Any]:
     return {
         "overlap_choices": OVERLAP_CHOICES,
-        "timezone_choices": [(zone, zone) for zone in timezones()],
-        "examples": EXAMPLES,
+        "timezone_choices": [(zone, zone.replace("_", " ")) for zone in timezones()],
+        "every_choices": EVERY_CHOICES,
+        "hours_choices": HOURS_CHOICES,
+        "month_days": MONTH_DAYS,
+        "week": [(str(number), name) for number, name in WEEK],
         "min_minutes": settings.SCHEDULE_MIN_MINUTES,
         "form": data,
     }
 
 
-def _cron_data(request: HttpRequest) -> dict[str, str]:
-    return {
-        name: request.POST.get(name, default)
-        for name, default in (
-            ("name", ""),
-            ("expression", ""),
-            ("timezone", settings.TIME_ZONE),
-            ("overlap", Overlap.SKIP),
+def _cron_data(request: HttpRequest) -> dict[str, Any]:
+    """Lo que se escribió. Sin `every`, manda `expression`: así llega un horario ya en cron."""
+    post = request.POST
+    plan = Plan()
+    if request.method == "POST":
+        plan = Plan(
+            every=post.get("every", Every.CUSTOM),
+            hours=post.get("hours", ""),
+            days=tuple(post.getlist("days")),
+            day=post.get("day", ""),
+            time=post.get("time", ""),
+            expression=post.get("expression", ""),
         )
+    return {
+        "name": post.get("name", ""),
+        "timezone": post.get("timezone", settings.TIME_ZONE),
+        "overlap": post.get("overlap", Overlap.SKIP),
+        "plan": plan,
     }
+
+
+def _expression(plan: Plan) -> str:
+    try:
+        return to_cron(plan)
+    except PlanError as problem:
+        raise InvalidTriggerError(problem.field, problem.detail) from problem
 
 
 @workspace_view(Action.TRIGGERS_EDIT, methods=("GET", "POST"))
@@ -140,7 +171,7 @@ def new_webhook(request: HttpRequest, access: Access, workflow_id: UUID) -> Http
         else:
             deps.sync_edge()
             request.session[SECRET_KEY] = {"id": str(info.id), "secret": secret}
-            messages.success(request, f"Creamos el webhook «{info.name}».")
+            messages.success(request, f"Creamos la conexión «{info.name}».")
             return redirect(_url("detail", access, trigger_id=info.id))
     context = {
         "access": access,
@@ -163,7 +194,7 @@ def new_cron(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
                 access,
                 workflow_id,
                 data["name"],
-                data["expression"],
+                _expression(data["plan"]),
                 data["timezone"],
                 data["overlap"],
                 ip=client_ip(request),
@@ -191,7 +222,7 @@ def _detail(
     access: Access,
     info: TriggerInfo,
     *,
-    form: dict[str, str] | None = None,
+    form: dict[str, Any] | None = None,
     errors: dict[str, str] | None = None,
 ) -> HttpResponse:
     new = request.session.get(SECRET_KEY)
@@ -220,11 +251,12 @@ def _detail(
             form
             or {
                 "name": info.name,
-                "expression": cron.expression,
+                "plan": from_cron(cron.expression),
                 "timezone": cron.timezone,
                 "overlap": cron.overlap,
             }
         )
+        context["zone_label"] = cron.timezone.replace("_", " ")
         context["overlap_label"] = dict(OVERLAP_CHOICES)[cron.overlap]
         context["upcoming"] = (
             upcoming(cron.expression, cron.timezone, timezone.now(), 5) if info.enabled else []
@@ -240,6 +272,7 @@ def detail(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
 @workspace_view(Action.TRIGGERS_EDIT, methods=("POST",))
 def update(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpResponse:
     info = _trigger(access, trigger_id)
+    data: dict[str, Any]
     if info.kind == Kind.WEBHOOK:
         data = {
             "name": request.POST.get("name", ""),
@@ -262,7 +295,7 @@ def update(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
                 access,
                 trigger_id,
                 data["name"],
-                data["expression"],
+                _expression(data["plan"]),
                 data["timezone"],
                 data["overlap"],
                 ip=client_ip(request),
@@ -291,7 +324,7 @@ def enable(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
     )
     deps.sync_edge()
     messages.success(
-        request, "Activamos el disparador." if enabled else "Desactivamos el disparador."
+        request, "Listo: vuelve a empezar solo." if enabled else "Listo: ya no empieza solo."
     )
     return redirect(_url("detail", access, trigger_id=trigger_id))
 
@@ -316,7 +349,7 @@ def delete(request: HttpRequest, access: Access, trigger_id: UUID) -> HttpRespon
     info = _trigger(access, trigger_id)
     triggers.delete_trigger(access, trigger_id, ip=client_ip(request), store=deps.store)
     deps.sync_edge()
-    messages.success(request, f"Borramos el disparador «{info.name}».")
+    messages.success(request, f"Borramos el arranque «{info.name}».")
     return redirect(_url("list", access))
 
 

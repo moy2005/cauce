@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from cauce.shared.domain.errors import ConflictError, DomainError
+from cauce.triggers.domain.plans import describe
 
 MAX_TRIGGERS = 20
 MAX_NAME_LENGTH = 100
@@ -58,6 +59,10 @@ class CronInfo:
     next_fire_at: datetime | None
     last_fired_at: datetime | None
     last_skipped_at: datetime | None
+
+    @property
+    def summary(self) -> str:
+        return describe(self.expression)
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +123,7 @@ class InvalidTriggerError(DomainError):
 
 class TriggerLimitError(ConflictError):
     code = "trigger_limit"
-    title = f"Un flujo puede tener hasta {MAX_TRIGGERS} disparadores."
+    title = f"Un flujo puede tener hasta {MAX_TRIGGERS} arranques automáticos."
 
 
 class WorkflowInactiveError(ConflictError):
