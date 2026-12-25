@@ -9,7 +9,7 @@
 <c-panel>
   <form method="post" class="form" novalidate>
     {% csrf_token %}
-    {% include "workflows/_rows.html" with label="Datos" names="dato" values="valor" rows=rows error=error required=1 help="Lo que manda otro programa llega con «body.» delante; escríbelo igual para probarlo." %}
+    {% include "layouts/_rows.html" with label="Datos" names="dato" values="valor" rows=rows error=error required=1 help="Lo que manda otro programa llega con «body.» delante; escríbelo igual para probarlo." %}
     <div class="actions"><c-button type="submit" variant="primary" icon="play">Ejecutar ahora</c-button></div>
   </form>
 </c-panel>

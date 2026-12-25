@@ -24,7 +24,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from cauce.plugins.domain.rows import Row, RowsError, from_rows, to_rows
+from cauce.shared.domain.rows import Row, RowsError, from_rows, to_rows
 
 PREFIX = "cfg-"
 KINDS = ("text", "textarea", "choice", "integer", "number", "boolean", "rows", "lines", "json")

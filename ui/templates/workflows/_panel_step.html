@@ -21,7 +21,7 @@
     {% elif spec.kind == "integer" or spec.kind == "number" %}
     <c-field label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" inputmode="{{ field.inputmode }}" value="{{ field.value }}" error="{{ field.error }}" hint="{{ spec.help }}" required="{{ field.required }}" />
     {% elif spec.kind == "rows" %}
-    {% include "workflows/_rows.html" with label=spec.label names=spec.names_input values=spec.values_input rows=field.rows help=field.help error=field.error required=field.required %}
+    {% include "layouts/_rows.html" with label=spec.label names=spec.names_input values=spec.values_input rows=field.rows help=field.help error=field.error required=field.required %}
     {% elif spec.kind == "textarea" or spec.kind == "lines" or spec.kind == "json" %}
     <c-field label="{{ spec.label }}" name="{{ spec.input_name }}" id="{{ spec.input_name }}" multiline="1" mono="{% if spec.kind == 'json' %}1{% endif %}" rows="4" value="{{ field.value }}" error="{{ field.error }}" hint="{{ field.help }}" required="{{ field.required }}" />
     {% else %}

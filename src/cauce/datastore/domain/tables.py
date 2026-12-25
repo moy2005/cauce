@@ -40,7 +40,7 @@ class RowInfo:
 
 class InvalidTableNameError(DomainError):
     code = "invalid_table_name"
-    title = "Usa minúsculas, números y _, empezando por letra (hasta 60)."
+    title = "Escribe un nombre con letras o números, de hasta 60 caracteres."
     status = 422
 
 
