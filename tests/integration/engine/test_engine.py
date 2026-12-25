@@ -159,7 +159,7 @@ class TestErrors:
         found = steps(run)
         assert run.status == "failed"
         assert run.error_code == "step_failed"
-        assert "«pedir»" in run.error_message
+        assert "«Pedir»" in run.error_message
         assert found["despues"].status == "cancelled"
 
     def test_429_waits_retry_after_and_then_succeeds(self, harness: Harness) -> None:

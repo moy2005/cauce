@@ -53,7 +53,7 @@ from cauce.plugins.api import (
     WaitFor,
     get_plugin,
 )
-from cauce.shared.api import NotFoundError, clean_json
+from cauce.shared.api import NotFoundError, clean_json, step_name
 from cauce.shared.domain.redaction import redact, secret_scope
 from cauce.templating.api import TemplateProblemError, evaluate, render_value
 from cauce.workflows.api import NodeSpec, RunnableVersion
@@ -428,7 +428,7 @@ class Engine:
             if not self.store.finish(claim, finish, now):
                 return  # el arrendamiento se perdió o cancelaron la ejecución
             if stop_run:
-                message = f"El paso «{node.key}» falló: {result.message}"
+                message = f"El paso «{step_name(node.key)}» falló: {result.message}"
                 if self.store.close(run.id, RunStatus.FAILED, now, "step_failed", message):
                     self.store.cancel_open(run.id, now)
                     self.on_commit(lambda: self._promote(run.workflow_id))

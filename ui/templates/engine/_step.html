@@ -1,24 +1,32 @@
 {% load ui %}
 {% if panel %}
-<c-panel title="Paso {{ panel.step.node_key }}">
+<c-panel title="{{ panel.step.node_key|step_name }}">
   <c-slot name="actions"><c-status :state="panel.step.status">{{ panel.state.text }}</c-status></c-slot>
-  {% if panel.step.error_message %}<c-notice tone="{% if panel.step.status == 'failed' %}err{% else %}warn{% endif %}" title="{% if panel.step.status == 'retrying' %}Falló; se intentará de nuevo a las {{ panel.step.next_attempt_at|date:'H:i:s' }}{% else %}Error: {{ panel.step.error_code }}{% endif %}">{{ panel.step.error_message }}</c-notice>{% endif %}
+  {% if panel.step.error_message %}<c-notice tone="{% if panel.step.status == 'failed' %}err{% else %}warn{% endif %}" title="{% if panel.step.status == 'retrying' %}Falló; se intentará de nuevo a las {{ panel.step.next_attempt_at|date:'H:i:s' }}{% else %}Este paso no salió{% endif %}">{{ panel.step.error_message }}<p class="small muted">Código del error: {{ panel.step.error_code }}</p></c-notice>{% endif %}
   {% if panel.step.status == "waiting" %}<p>Sigue a las {{ panel.step.next_attempt_at|date:"H:i:s" }}.</p>{% endif %}
   {% if panel.step.reused %}<p>Salió bien en la ejecución que se reintentó: no se repitió.</p>{% endif %}
-  <dl class="facts"><dt>Tipo</dt><dd>{{ panel.plugin }}</dd>{% if panel.step.started_at %}<dt>Empezó</dt><dd>{{ panel.step.started_at|date:"j M Y, H:i:s"|lower }}</dd>{% endif %}<dt>Duración</dt><dd>{{ panel.step.duration|duration }}</dd></dl>
-  <h3>Entrada</h3>
-  {% if not panel.input.rendered %}<p class="small muted">{% if panel.input.problem %}Una plantilla no se pudo resolver: {{ panel.input.problem }} Esta es la configuración tal como está escrita.{% else %}El paso no ha corrido. Esta es su configuración, con las plantillas sin resolver.{% endif %}</p>{% endif %}
-  <pre class="code-block" tabindex="0" aria-label="Entrada">{{ panel.input_text.text }}</pre>
-  {% if panel.input_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}
-  <h3>Salida</h3>
-  {% if panel.output_text %}<pre class="code-block" tabindex="0" aria-label="Salida">{{ panel.output_text.text }}</pre>{% if panel.output_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}{% else %}<p class="muted">Sin salida.</p>{% endif %}
+  <dl class="facts"><dt>Qué hace</dt><dd>{{ panel.plugin }}</dd>{% if panel.step.started_at %}<dt>Empezó</dt><dd>{{ panel.step.started_at|date:"j M Y, H:i:s"|lower }}</dd>{% endif %}<dt>Duración</dt><dd>{{ panel.step.duration|duration }}</dd></dl>
   {% if panel.attempts %}
   <h3>Intentos</h3>
   <ol class="attempts">
     {% for attempt in panel.attempts %}<li><strong>{{ attempt.outcome }}</strong>{% if attempt.info.http_status %} · HTTP {{ attempt.info.http_status }}{% endif %} · {{ attempt.info.started_at|date:"H:i:s" }}{% if attempt.info.duration_ms is not None %} · {{ attempt.info.duration_ms|duration }}{% endif %}{% if attempt.info.error %}<br><span class="small muted">{{ attempt.info.error }}</span>{% endif %}</li>{% endfor %}
   </ol>
   {% endif %}
+  <details class="more"{% if not panel.output_text %} open{% endif %}>
+    <summary>Lo que recibió<c-icon name="chevron" /></summary>
+    <div class="stack">
+      {% if not panel.input.rendered %}<p class="small muted">{% if panel.input.problem %}Falta un dato que este paso necesita: {{ panel.input.problem }} Se muestra lo que tiene configurado.{% else %}Este paso no ha empezado. Se muestra lo que tiene configurado, con los datos de otros pasos sin completar.{% endif %}</p>{% endif %}
+      <pre class="code-block" tabindex="0" aria-label="Lo que recibió">{{ panel.input_text.text }}</pre>
+      {% if panel.input_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}
+    </div>
+  </details>
+  <details class="more"{% if panel.output_text %} open{% endif %}>
+    <summary>Lo que entregó<c-icon name="chevron" /></summary>
+    <div class="stack">
+      {% if panel.output_text %}<pre class="code-block" tabindex="0" aria-label="Lo que entregó">{{ panel.output_text.text }}</pre>{% if panel.output_text.cut %}<p class="small muted">Se muestran los primeros 64 KB.</p>{% endif %}{% else %}<p class="muted">Nada todavía.</p>{% endif %}
+    </div>
+  </details>
 </c-panel>
 {% else %}
-<c-panel title="Detalle del paso"><p class="muted">Elige un paso del grafo o de la lista para ver su entrada, salida, intentos y error.</p></c-panel>
+<c-panel title="Detalle del paso"><p class="muted">Elige un paso para ver qué recibió, qué entregó y cuántas veces lo intentó.</p></c-panel>
 {% endif %}

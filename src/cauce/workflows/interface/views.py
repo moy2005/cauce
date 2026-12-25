@@ -28,7 +28,7 @@ from cauce.plugins.api import (
     initial_values,
     parse_form,
 )
-from cauce.shared.api import DomainError, NotFoundError
+from cauce.shared.api import DomainError, NotFoundError, step_name
 from cauce.shared.interface.request_meta import client_ip
 from cauce.vault.api import credential_summaries
 from cauce.workflows.application import workflows
@@ -374,7 +374,7 @@ def new_node(request: HttpRequest, access: Access, workflow_id: UUID) -> HttpRes
             except InvalidGraphError as invalid:
                 errors, general = _split(invalid.problems, node.key)
             else:
-                messages.success(request, f"Agregamos el paso «{node.key}» al borrador.")
+                messages.success(request, f"Agregamos el paso «{step_name(node.key)}» al borrador.")
                 return redirect(_url("editor", access, workflow_id=workflow_id))
     return _node_form(
         request, access, info, definition, plugin, current=None, errors=errors, general=general
@@ -411,7 +411,9 @@ def edit_node(request: HttpRequest, access: Access, workflow_id: UUID, key: str)
             except InvalidGraphError as invalid:
                 errors, general = _split(invalid.problems, node.key)
             else:
-                messages.success(request, f"Guardamos el paso «{node.key}» en el borrador.")
+                messages.success(
+                    request, f"Guardamos el paso «{step_name(node.key)}» en el borrador."
+                )
                 return redirect(_url("editor", access, workflow_id=workflow_id))
     return _node_form(
         request, access, info, definition, plugin, current=current, errors=errors, general=general

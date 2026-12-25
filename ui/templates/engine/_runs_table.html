@@ -1,17 +1,16 @@
 {% load ui %}{% comment %}Tabla de ejecuciones. Contexto: access, rows (RunSummary).{% endcomment %}
 <div class="table-wrap">
-  <table class="table">
+  <table class="table table--brief">
     <caption class="visually-hidden">Ejecuciones, de la más nueva a la más vieja</caption>
-    <thead><tr><th scope="col">Creada</th><th scope="col">Flujo</th><th scope="col">Estado</th><th scope="col">Origen</th><th scope="col" class="num">Versión</th><th scope="col" class="num">Duración</th></tr></thead>
+    <thead><tr><th scope="col">Flujo</th><th scope="col">Resultado</th><th scope="col">Cuándo</th><th scope="col" class="extra">Cómo empezó</th><th scope="col" class="num extra">Duración</th></tr></thead>
     <tbody>
     {% for run in rows %}
       <tr>
-        <td class="nowrap"><a href="{% url 'engine:run' access.workspace.slug run.id %}"><time datetime="{{ run.created_at|date:'c' }}">{{ run.created_at|date:"j M Y, H:i:s"|lower }}</time></a></td>
-        <td class="break">{{ run.workflow_name }}</td>
-        <td class="break"><c-status :state="run.status" />{% if run.status == "failed" or run.status == "timed_out" %}<br><span class="small muted">{{ run.error_message|truncatechars:140 }}</span>{% endif %}</td>
-        <td class="nowrap">{% if run.parent_id %}Reintento{% elif run.trigger_id %}Disparador{% else %}A mano{% endif %}</td>
-        <td class="num">v{{ run.version_number }}</td>
-        <td class="num">{{ run.duration|duration }}</td>
+        <td class="break"><a class="row-link" href="{% url 'engine:run' access.workspace.slug run.id %}">{{ run.workflow_name }}<span class="visually-hidden">, {{ run.created_at|date:"j M, H:i:s"|lower }}</span></a></td>
+        <td class="break"><c-status :state="run.status" />{% if run.status == "failed" or run.status == "timed_out" %}<span class="small muted extra line">{{ run.error_message|truncatechars:140 }}</span>{% endif %}</td>
+        <td class="nowrap"><time datetime="{{ run.created_at|date:'c' }}" title="{{ run.created_at|date:'j M Y, H:i:s'|lower }}">{{ run.created_at|date:"j M, H:i"|lower }}</time></td>
+        <td class="nowrap extra">{% if run.parent_id %}Reintento{% elif run.trigger_id %}Automático{% else %}A mano{% endif %}</td>
+        <td class="num extra">{{ run.duration|duration }}</td>
       </tr>
     {% endfor %}
     </tbody>

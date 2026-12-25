@@ -19,7 +19,7 @@ from cauce.workspaces.api import Access
 
 PERIODS = (7, 30)
 RECENT = 8
-FAILURES = 5
+FAILURES = 20  # fallos que se revisan para saber cuáles siguen sin resolverse
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,8 +28,22 @@ class Dashboard:
     metrics: RunMetrics
     chart: Chart
     recent: list[RunSummary]
-    failures: list[RunSummary]
+    pending: list[RunSummary]  # flujos cuya última ejecución falló
     has_workflows: bool
+
+
+def _pending(access: Access, failures: list[RunSummary]) -> list[RunSummary]:
+    """Un fallo deja de pedir atención cuando su flujo volvió a correr después."""
+    pending = []
+    seen = set()
+    for run in failures:
+        if run.workflow_id in seen:
+            continue
+        seen.add(run.workflow_id)
+        latest = list_runs(access, RunFilters(workflow_id=run.workflow_id), limit=1)
+        if latest and latest[0].id == run.id:
+            pending.append(run)
+    return pending
 
 
 def dashboard(access: Access, days: int, *, now: datetime) -> Dashboard:
@@ -53,6 +67,6 @@ def dashboard(access: Access, days: int, *, now: datetime) -> Dashboard:
         metrics=metrics,
         chart=bar_chart(counts),
         recent=list_runs(access, RunFilters(), limit=RECENT),
-        failures=list_runs(access, failed, limit=FAILURES),
+        pending=_pending(access, list_runs(access, failed, limit=FAILURES)),
         has_workflows=bool(list_workflows(access.workspace.id)),
     )

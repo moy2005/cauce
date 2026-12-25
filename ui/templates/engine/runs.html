@@ -2,14 +2,14 @@
 {% load ui %}
 {% block title %}Historial · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Historial" subtitle="Cada vez que corre un flujo queda aquí {{ access.workspace.retention_days }} días, con sus pasos, datos y errores." />
+<c-page-head title="Historial" subtitle="Todo lo que hicieron tus flujos en los últimos {{ access.workspace.retention_days }} días." />
 <c-panel>
   <form method="get" class="form form--filters" novalidate>
-    <c-select label="Estado" name="estado" :options="status_choices" value="{{ values.estado }}" error="{{ errors.estado }}" plain="1" />
+    <c-select label="Resultado" name="estado" :options="status_choices" value="{{ values.estado }}" error="{{ errors.estado }}" plain="1" />
     <c-select label="Flujo" name="flujo" :options="workflow_choices" value="{{ values.flujo }}" error="{{ errors.flujo }}" plain="1" />
     <c-field label="Desde" name="desde" type="date" value="{{ values.desde }}" error="{{ errors.desde }}" plain="1" />
     <c-field label="Hasta" name="hasta" type="date" value="{{ values.hasta }}" error="{{ errors.hasta }}" plain="1" />
-    <div class="actions"><c-button type="submit" variant="primary">Filtrar</c-button>{% if filtered %}<c-button variant="ghost" href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button>{% endif %}</div>
+    <div class="actions"><c-button type="submit">Filtrar</c-button>{% if filtered %}<c-button variant="ghost" href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button>{% endif %}</div>
   </form>
 </c-panel>
 {% if rows %}
@@ -19,8 +19,8 @@
   {% if older %}<c-button href="?{{ older }}">Más antiguas</c-button>{% endif %}
 </div>
 {% elif filtered %}
-<c-empty icon="runs" title="Ninguna ejecución coincide"><p>Prueba con otro estado o con un rango de fechas más amplio.</p><c-slot name="actions"><c-button href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button></c-slot></c-empty>
+<c-empty icon="runs" title="Ninguna ejecución coincide"><p>Prueba con otro resultado o con un rango de fechas más amplio.</p><c-slot name="actions"><c-button href="{% url 'engine:runs' access.workspace.slug %}">Quitar filtros</c-button></c-slot></c-empty>
 {% else %}
-<c-empty icon="runs" title="Aún no hay ejecuciones"><p>Publica un flujo y ejecútalo a mano, o déjale un webhook o un horario.</p><c-slot name="actions"><c-button variant="primary" href="{% url 'workflows:list' access.workspace.slug %}">Ir a Flujos</c-button></c-slot></c-empty>
+<c-empty icon="runs" title="Tus flujos aún no han trabajado"><p>Activa un flujo y ejecútalo, o ponle un horario para que empiece solo.</p><c-slot name="actions"><c-button variant="primary" href="{% url 'workflows:list' access.workspace.slug %}">Ver mis flujos</c-button></c-slot></c-empty>
 {% endif %}
 {% endblock %}

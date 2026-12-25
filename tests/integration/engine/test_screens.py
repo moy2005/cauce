@@ -38,7 +38,7 @@ def html(response: Any) -> str:
 
 
 def rows(page: str) -> list[str]:
-    return re.findall(r'<td class="nowrap"><a href="[^"]*/ejecuciones/([0-9a-f-]{36})/"', page)
+    return re.findall(r'<a class="row-link" href="[^"]*/ejecuciones/([0-9a-f-]{36})/"', page)
 
 
 def node_class(page: str, key: str) -> str:
@@ -49,7 +49,7 @@ def node_class(page: str, key: str) -> str:
 
 class TestList:
     def test_empty_states(self, harness: Harness, screen: Client) -> None:
-        assert "Aún no hay ejecuciones" in html(screen.get(url(harness)))
+        assert "Tus flujos aún no han trabajado" in html(screen.get(url(harness)))
         filtered = html(screen.get(url(harness, extra="?estado=failed")))
         assert "Ninguna ejecución coincide" in filtered
 
@@ -119,7 +119,7 @@ class TestDetail:
         assert re.search(r'graph-edge--taken" [^>]*><title>inicio → si', page)
         assert re.search(r'graph-edge--skipped" [^>]*><title>inicio → no', page)
         # El color nunca va solo: el estado también está escrito.
-        assert re.search(r'aria-label="Ver el paso no: [^"]*, Saltado"', page)
+        assert re.search(r'aria-label="Ver el paso No: [^"]*, Saltado"', page)
         assert "hx-get" not in page  # terminó: no sondea
 
     def test_failed_step_opens_by_itself(self, harness: Harness, screen: Client) -> None:
@@ -135,8 +135,8 @@ class TestDetail:
         )
         page = html(screen.get(url(harness, run.id)))
         assert "graph-node--fail" in node_class(page, "llamar")
-        assert "La ejecución falló" in page
-        assert "Paso llamar" in page
+        assert "El flujo se detuvo" in page
+        assert "<h2>Llamar</h2>" in page
         assert "https://api.ejemplo.com/7" in page  # la entrada, con su plantilla resuelta
         assert "Falló; se reintenta" in page
         assert "HTTP 503" in page
@@ -152,9 +152,9 @@ class TestDetail:
             return html(screen.get(url(harness, run_id, f"?paso={key}")))
 
         waiting = panel("a")
-        assert "con las plantillas sin resolver" in waiting
+        assert "Este paso no ha empezado" in waiting
         assert "{{ trigger.v }}" in waiting
-        assert "Sin salida." in waiting
+        assert "Nada todavía." in waiting
         harness.drain()
         done = panel("a")
         assert "&lt;b&gt;hola&lt;/b&gt;" in done

@@ -1,4 +1,4 @@
-{% comment %}El SVG de un grafo. Contexto: graph (GraphView), graph_title.{% endcomment %}
+{% load ui %}{% comment %}El SVG de un grafo. Contexto: graph (GraphView), graph_title.{% endcomment %}
 <svg viewBox="0 0 {{ graph.width }} {{ graph.height }}" width="{{ graph.width }}" height="{{ graph.height }}" role="{% if graph.nodes.0.href %}group{% else %}img{% endif %}" aria-labelledby="grafo-titulo grafo-desc">
   <title id="grafo-titulo">{{ graph_title }}</title>
   <desc id="grafo-desc">{{ graph.description }}</desc>
@@ -8,12 +8,12 @@
   {% if edge.label %}<text x="{{ edge.label_x }}" y="{{ edge.label_y }}" class="graph-edge-label">{{ edge.label }}</text>{% endif %}
   {% endfor %}
   {% for node in graph.nodes %}
-  {% if node.href %}<a id="nodo-{{ node.key }}" href="{{ node.href }}" class="graph-link" aria-label="{{ graph.link_label }} {{ node.key }}: {{ node.plugin }}{% if node.state %}, {{ node.state }}{% endif %}"{% if node.selected %} aria-current="true"{% endif %}>{% endif %}
+  {% if node.href %}<a id="nodo-{{ node.key }}" href="{{ node.href }}" class="graph-link" aria-label="{{ graph.link_label }} {{ node.key|step_name }}: {{ node.plugin }}{% if node.state %}, {{ node.state }}{% endif %}"{% if node.selected %} aria-current="true"{% endif %}>{% endif %}
   <g class="graph-node{% if node.tone %} graph-node--{{ node.tone }}{% endif %}" transform="translate({{ node.x }} {{ node.y }})">
-    <title>{{ node.key }} · {{ node.plugin }}{% if node.state %} · {{ node.state }}{% endif %}</title>
-    {% if node.selected %}<rect class="graph-node-ring" x="-4" y="-4" width="{{ graph.ring_width }}" height="{{ graph.ring_height }}" rx="9"/>{% endif %}
-    <rect width="{{ graph.node_width }}" height="{{ graph.node_height }}" rx="6"/>
-    <text x="12" y="23" class="graph-node-key">{{ node.short_key }}</text>
+    <title>{{ node.key|step_name }} · {{ node.plugin }}{% if node.state %} · {{ node.state }}{% endif %}</title>
+    {% if node.selected %}<rect class="graph-node-ring" x="-4" y="-4" width="{{ graph.ring_width }}" height="{{ graph.ring_height }}" rx="13"/>{% endif %}
+    <rect width="{{ graph.node_width }}" height="{{ graph.node_height }}" rx="10"/>
+    <text x="12" y="23" class="graph-node-key">{{ node.short_key|step_name }}</text>
     {% if node.state %}<text x="12" y="42" class="graph-node-state">{{ node.state }}</text>{% else %}<text x="12" y="42" class="graph-node-plugin">{{ node.plugin }}</text>{% endif %}
     {% if node.icon %}<c-icon :name="node.icon" x="154" y="10" width="16" height="16" />{% endif %}
   </g>

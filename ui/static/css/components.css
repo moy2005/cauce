@@ -193,11 +193,25 @@ select.input { appearance: base-select; }
   & .num { text-align: end; }
   & caption { padding: var(--space-3) var(--space-4); text-align: start; font-weight: 600; }
 }
+/* El nombre de la fila es el enlace: se lee como título y se subraya al pasar */
+.row-link { color: var(--color-ink); font-weight: 600; text-decoration: none; &:hover { color: var(--color-accent); text-decoration-line: underline; } }
+
 /* Texto largo sin espacios (correos, URL, claves) no rompe la tabla */
 .break { overflow-wrap: anywhere; }
 /* En tablas, un texto largo se parte, pero la columna no baja de un ancho legible. */
-.table td.break { min-width: 12rem; }
+.table td.break { min-width: 10rem; }
 .table td.num { white-space: nowrap; }
+.line { display: block; margin-block-start: var(--space-1); }
+/* En el celular queda lo esencial; lo demás está a un toque, en el detalle. */
+.table--brief {
+  @media (width < 48rem) {
+    min-width: 0;
+    & .extra { display: none; }
+    & td.break { min-width: 0; overflow-wrap: break-word; }
+    & td.nowrap { white-space: normal; }
+    & th, & td { padding-inline: var(--space-2); }
+  }
+}
 .truncate { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Estado vacío */
@@ -270,15 +284,15 @@ select.input { appearance: base-select; }
 .graph-edge--skipped { stroke: var(--color-line); }
 .graph-arrow { fill: var(--color-control); }
 .graph-node {
-  & rect { fill: var(--color-surface); stroke: var(--color-ink-2); stroke-width: var(--border-node); }
-  & .graph-node-key { fill: var(--color-ink); font: 600 13px var(--font-mono); }
+  & rect { fill: var(--color-surface); stroke: var(--color-control); stroke-width: var(--border-node); }
+  & .graph-node-key { fill: var(--color-ink); font: 650 14px var(--font-ui); }
   & .graph-node-plugin { fill: var(--color-ink-2); font: 12px var(--font-ui); }
   & .graph-node-state { font: 600 12px var(--font-ui); }
   & .icon { width: 16px; height: 16px; stroke-width: 2.25; }
 }
 .graph-node--ok { & rect { fill: var(--color-ok-soft); stroke: var(--color-ok-line); } }
 .graph-node--run { & rect { fill: var(--color-run-soft); stroke: var(--color-run); animation: pulse var(--pulse) ease-in-out infinite; } }
-.graph-node--fail { & rect { fill: var(--color-fail-soft); stroke: var(--color-fail); stroke-width: 2.5; } }
+.graph-node--fail { & rect { fill: var(--color-fail-soft); stroke: var(--color-fail); } }
 .graph-node--idle { & rect { fill: var(--color-idle-soft); stroke: var(--color-control); stroke-dasharray: 4 3; } }
 /* Texto e ícono del estado: el color sale de la misma variable que el borde */
 .graph-node--ok { --state: var(--color-ok); }
