@@ -9,7 +9,7 @@
     <tbody>
     {% for row in rows %}
       <tr>
-        <td class="num"><time datetime="{{ row.event.at|date:'c' }}">{{ row.event.at|date:"j M Y, H:i:s" }}</time></td>
+        <td class="num"><time datetime="{{ row.event.at|date:'c' }}">{{ row.event.at|date:"j M Y, H:i:s"|lower }}</time></td>
         <td class="break">{{ row.actor }}</td>
         <td class="break">{{ row.text }}</td>
         <td><code>{{ row.event.ip|default:"—" }}</code></td>

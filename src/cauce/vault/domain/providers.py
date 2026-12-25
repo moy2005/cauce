@@ -60,15 +60,15 @@ PROVIDERS: dict[str, Provider] = {
     for provider in (
         Provider(
             "http_bearer",
-            "HTTP con token Bearer",
-            "Para APIs que piden «Authorization: Bearer <token>».",
+            "Otro servicio, con token",
+            "El servicio te da un token y lo pide como «Bearer».",
             (FieldSpec("token", "Token", "secret", _SECRET_HINT),),
             hint_field="token",
         ),
         Provider(
             "http_header",
-            "HTTP con encabezado propio",
-            "Para APIs que piden la llave en un encabezado, como «X-Api-Key».",
+            "Otro servicio, con clave en un encabezado",
+            "El servicio te da una clave y te dice en qué encabezado va, como «X-Api-Key».",
             (
                 FieldSpec(
                     "header_name",
@@ -83,8 +83,8 @@ PROVIDERS: dict[str, Provider] = {
         ),
         Provider(
             "http_basic",
-            "HTTP con usuario y contraseña",
-            "Autenticación básica de HTTP.",
+            "Otro servicio, con usuario y contraseña",
+            "El servicio pide el usuario y la contraseña en cada llamada.",
             (
                 FieldSpec("username", "Usuario"),
                 FieldSpec("password", "Contraseña", "secret", _SECRET_HINT),
@@ -94,8 +94,8 @@ PROVIDERS: dict[str, Provider] = {
         ),
         Provider(
             "smtp",
-            "Correo por SMTP",
-            "Servidor de correo propio. En Render gratis no funciona: usa una API de correo.",
+            "Correo de tu propio servidor",
+            "Con los datos SMTP que te da tu proveedor. Algunos alojamientos lo bloquean.",
             (
                 FieldSpec(
                     "host",
@@ -119,8 +119,8 @@ PROVIDERS: dict[str, Provider] = {
         ),
         Provider(
             "email_api",
-            "API de correo",
-            "Envío de correo por HTTP; funciona en Render gratis.",
+            "Correo con Resend, Brevo o Postmark",
+            "Envía correos con la llave de tu cuenta en uno de esos servicios.",
             (
                 FieldSpec(
                     "service",
@@ -136,7 +136,7 @@ PROVIDERS: dict[str, Provider] = {
         Provider(
             "slack",
             "Slack",
-            "Webhook entrante de un canal de Slack.",
+            "Escribe en un canal. Crea ahí un «webhook entrante» y copia su dirección.",
             (
                 FieldSpec(
                     "webhook_url",
@@ -151,7 +151,7 @@ PROVIDERS: dict[str, Provider] = {
         Provider(
             "discord",
             "Discord",
-            "Webhook de un canal de Discord.",
+            "Escribe en un canal. En sus ajustes, crea un webhook y copia su dirección.",
             (
                 FieldSpec(
                     "webhook_url",
@@ -169,7 +169,7 @@ PROVIDERS: dict[str, Provider] = {
         Provider(
             "telegram",
             "Telegram",
-            "Token de un bot creado con @BotFather.",
+            "Escribe en un chat. Crea un bot con @BotFather y copia su token.",
             (
                 FieldSpec(
                     "bot_token",
@@ -185,7 +185,7 @@ PROVIDERS: dict[str, Provider] = {
         Provider(
             "github",
             "GitHub",
-            "Token de acceso personal con permiso sobre los repositorios que vas a usar.",
+            "Crea avisos (issues) en tus repositorios, con un token de acceso personal.",
             (FieldSpec("token", "Token", "secret", _SECRET_HINT),),
             hint_field="token",
         ),

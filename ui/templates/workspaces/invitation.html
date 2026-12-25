@@ -7,7 +7,7 @@
 <div class="actions"><c-button href="{% url 'home' %}">Ir al inicio</c-button></div>
 {% else %}
 <h1>Te invitaron a «{{ invitation.workspace.name }}»</h1>
-<p>Entrarás como <strong>{{ invitation.role.label }}</strong>. La invitación es para <strong class="break">{{ invitation.email }}</strong> y vence el {{ invitation.expires_at|date:"j M Y" }}.</p>
+<p>Entrarás como <strong>{{ invitation.role.label }}</strong>. La invitación es para <strong class="break">{{ invitation.email }}</strong> y vence el {{ invitation.expires_at|date:"j M Y"|lower }}.</p>
 {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
 {% if account %}
 <form method="post">{% csrf_token %}<div class="actions"><c-button type="submit" variant="primary" icon="check">Aceptar invitación</c-button></div></form>

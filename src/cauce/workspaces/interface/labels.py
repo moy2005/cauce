@@ -8,23 +8,23 @@ ACTION_LABELS: dict[Action, str] = {
     Action.WORKSPACE_VIEW: "Ver el espacio",
     Action.WORKSPACE_RENAME: "Cambiar los ajustes del espacio",
     Action.WORKSPACE_DELETE: "Borrar el espacio",
-    Action.MEMBERS_VIEW: "Ver miembros",
-    Action.MEMBERS_MANAGE: "Invitar, cambiar roles y quitar miembros",
+    Action.MEMBERS_VIEW: "Ver a las personas del espacio",
+    Action.MEMBERS_MANAGE: "Invitar, cambiar roles y quitar personas",
     Action.WORKFLOWS_VIEW: "Ver flujos",
     Action.WORKFLOWS_EDIT: "Crear y editar flujos",
     Action.WORKFLOWS_PAUSE: "Pausar y reanudar flujos",
-    Action.TRIGGERS_EDIT: "Configurar disparadores",
-    Action.RUNS_VIEW: "Ver ejecuciones",
+    Action.TRIGGERS_EDIT: "Elegir cuándo empieza un flujo",
+    Action.RUNS_VIEW: "Ver el historial",
     Action.RUNS_EXECUTE: "Ejecutar flujos",
-    Action.RUNS_RETRY: "Reintentar ejecuciones",
-    Action.RUNS_CANCEL: "Cancelar ejecuciones",
-    Action.CREDENTIALS_VIEW: "Ver credenciales (sin su valor)",
-    Action.CREDENTIALS_EDIT: "Crear y reemplazar credenciales",
-    Action.CREDENTIALS_ROTATE_KEYS: "Rotar las llaves de cifrado",
+    Action.RUNS_RETRY: "Reintentar lo que falló",
+    Action.RUNS_CANCEL: "Cancelar lo que está en curso",
+    Action.CREDENTIALS_VIEW: "Ver las cuentas conectadas (sin su clave)",
+    Action.CREDENTIALS_EDIT: "Conectar y cambiar cuentas",
+    Action.CREDENTIALS_ROTATE_KEYS: "Renovar el cifrado de las cuentas",
     Action.TABLES_VIEW: "Ver tablas",
     Action.TABLES_EDIT: "Editar tablas",
     Action.TOKENS_MANAGE: "Administrar tokens de API",
-    Action.AUDIT_VIEW: "Ver la bitácora",
+    Action.AUDIT_VIEW: "Ver el registro de cambios",
 }
 
 
@@ -64,15 +64,15 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
         case "api_token.revoked":
             return f"revocó el token «{metadata.get('name')}» (cau_{metadata.get('prefix')}_…)"
         case "credential.created":
-            return f"guardó la credencial «{metadata.get('name')}»"
+            return f"conectó la cuenta «{metadata.get('name')}»"
         case "credential.replaced":
             old_name, new_name = metadata.get("before"), metadata.get("name")
             renamed = f" (antes «{old_name}»)" if old_name and old_name != new_name else ""
-            return f"reemplazó el valor de la credencial «{new_name}»{renamed}"
+            return f"cambió la clave de la cuenta «{new_name}»{renamed}"
         case "credential.deleted":
-            return f"borró la credencial «{metadata.get('name')}»"
+            return f"borró la cuenta conectada «{metadata.get('name')}»"
         case "credential.resealed":
-            text = f"recifró {metadata.get('count')} credenciales con la llave actual"
+            text = f"renovó el cifrado de {metadata.get('count')} cuentas conectadas"
             if metadata.get("unreadable"):
                 text += f"; {metadata['unreadable']} no se pudieron abrir"
             return text
@@ -99,17 +99,17 @@ def describe(action: str, metadata: dict[str, Any]) -> str:
         case "workflow.resumed":
             return f"reanudó el flujo «{metadata.get('name')}»"
         case "trigger.created":
-            return f"creó el disparador «{metadata.get('name')}» de «{metadata.get('workflow')}»"
+            return f"creó el arranque «{metadata.get('name')}» de «{metadata.get('workflow')}»"
         case "trigger.updated":
-            return f"cambió el disparador «{metadata.get('name')}»"
+            return f"cambió el arranque «{metadata.get('name')}»"
         case "trigger.enabled":
-            return f"activó el disparador «{metadata.get('name')}»"
+            return f"activó el arranque «{metadata.get('name')}»"
         case "trigger.disabled":
-            return f"desactivó el disparador «{metadata.get('name')}»"
+            return f"desactivó el arranque «{metadata.get('name')}»"
         case "trigger.secret_rotated":
-            return f"cambió el secreto del webhook «{metadata.get('name')}»"
+            return f"cambió la clave de los avisos «{metadata.get('name')}»"
         case "trigger.deleted":
-            return f"borró el disparador «{metadata.get('name')}» de «{metadata.get('workflow')}»"
+            return f"borró el arranque «{metadata.get('name')}» de «{metadata.get('workflow')}»"
         case "workflow.archived":
             return f"archivó el flujo «{metadata.get('name')}»"
         case "workflow.restored":
