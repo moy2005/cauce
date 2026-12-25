@@ -99,16 +99,16 @@ Licencias OFL en `ui/static/fonts/`. Solo el subconjunto latino (incluye acentos
 | `<c-icon name label>` | Íconos de trazo propio (24 px) | Decorativos ocultos a lectores; con `label` se anuncian |
 | `<c-logo>` | Marca | — |
 
-Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial o tipo de paso (tarjetas con ícono, nombre y descripción). `.step-list` para pasos y conexiones de un flujo, `.split--wide` para ponerlas lado a lado y `.problem-list` para los problemas del grafo. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
+Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial y `.pick-list` para elegir un paso o un tipo de paso. `.flow-head` lleva el nombre del flujo, sus pestañas y sus acciones; `.editor` pone el diagrama junto al panel (`.editor-panel`), y por debajo de 72 rem muestra uno a la vez. `.row-pair` son filas de nombre y valor: nunca se pide JSON a una persona. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
 
 ## Grafo
 
-El grafo es SVG generado en el servidor (`workflows/_graph.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace a su formulario; los pasos con problemas se marcan como fallidos. En una ejecución, cada nodo dice su estado con color, ícono y texto; el paso elegido lleva un aro, y las conexiones que no se tomaron se ven tenues.
+El grafo es SVG generado en el servidor (`workflows/_graph_svg.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace que abre su panel, cada conexión lleva un «+» para agregar un paso ahí, el dibujo va de arriba abajo para que un flujo normal quepa sin desplazarse; los pasos con problemas se marcan como fallidos. En una ejecución, cada nodo dice su estado con color, ícono y texto; el paso elegido lleva un aro, y las conexiones que no se tomaron se ven tenues.
 
-- Nodo: tarjeta de 180 × 56 con clave en monoespaciada, plugin debajo y el ícono de estado arriba a la derecha.
+- Nodo: tarjeta de 180 × 56 con nombre, tipo de paso debajo y el ícono de estado arriba a la derecha.
 - Estados: borde y fondo suave del color del estado; en curso, el borde late (se detiene con «reducir movimiento»); pendiente, borde punteado; falló, borde grueso.
 - Aristas: curvas Bézier con flecha; rama de error en línea discontinua; aristas no tomadas en color de filete.
-- Etiquetas de arista cortas («si falla», «condición») sobre un halo del color del fondo; la condición completa va en el `<title>` de la arista y en la lista de conexiones.
+- Etiquetas de arista cortas («si falla», «sí», «no») sobre un halo del color del fondo; la condición completa va en el `<title>` de la arista y en la lista de conexiones.
 - El grafo se dibuja a su tamaño real (`.graph--natural`): uno chico no se agranda y uno ancho se desplaza en horizontal en lugar de encogerse.
 - Cada SVG lleva `<title>` y `<desc>` con el resumen de estados para lectores de pantalla.
 
