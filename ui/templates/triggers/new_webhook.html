@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
-{% block title %}Nuevo webhook · {{ workflow.name }} · Cauce{% endblock %}
+{% block title %}Empezar con un aviso · {{ workflow.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Nuevo webhook" subtitle="Una dirección a la que otro sistema envía eventos. Cada mensaje va firmado con un secreto.">
+<c-page-head title="Empezar cuando otro programa avise" subtitle="Cauce te da una dirección y una clave. Ponlas en el otro programa y tu flujo empezará con cada aviso que mande.">
   <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Arranque automático</a></c-slot>
 </c-page-head>
 <c-panel>
@@ -9,7 +9,7 @@
     {% csrf_token %}
     {% include "triggers/_webhook_fields.html" %}
     <div class="actions">
-      <c-button type="submit" variant="primary" icon="bolt">Crear webhook</c-button>
+      <c-button type="submit" variant="primary" icon="bolt">Crear dirección</c-button>
       <c-button variant="ghost" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Cancelar</c-button>
     </div>
   </form>

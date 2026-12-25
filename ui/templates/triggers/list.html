@@ -26,9 +26,9 @@
         <tr>
           <td class="break"><a class="row-link" href="{% url 'triggers:detail' access.workspace.slug item.id %}">{{ item.name }}</a></td>
           {% if not workflow %}<td class="break"><a href="{% url 'workflows:editor' access.workspace.slug item.workflow_id %}">{{ item.workflow_name }}</a>{% if item.workflow_status != "active" %}<br><span class="small muted">Flujo sin activar</span>{% endif %}</td>{% endif %}
-          <td>{% if item.webhook %}Cuando otro programa avisa{% else %}A cierta hora<br><code class="small nowrap">{{ item.cron.expression }}</code>{% endif %}</td>
+          <td>{% if item.webhook %}Cuando otro programa avisa{% else %}{{ item.cron.summary }}{% endif %}</td>
           <td>{% if item.enabled %}<c-status state="enabled" />{% else %}<c-status state="disabled" />{% endif %}</td>
-          <td class="small extra">{% if item.webhook %}{% if item.webhook.last_event_at %}Último aviso: {{ item.webhook.last_event_at|date:"j M, H:i" }}{% else %}Sin avisos aún{% endif %}{% elif item.cron.next_fire_at %}Próxima vez: {{ item.cron.next_fire_at|timezone:item.cron.timezone|date:"j M, H:i" }}<br><span class="muted">{{ item.cron.timezone }}</span>{% else %}<span class="muted">Sin próxima vez</span>{% endif %}</td>
+          <td class="small extra">{% if item.webhook %}{% if item.webhook.last_event_at %}Último aviso: {{ item.webhook.last_event_at|date:"j M, H:i"|lower }}{% else %}Sin avisos aún{% endif %}{% elif item.cron.next_fire_at %}Próxima vez: {{ item.cron.next_fire_at|timezone:item.cron.timezone|date:"j M, H:i"|lower }}<br><span class="muted">{{ item.cron.timezone }}</span>{% else %}<span class="muted">Sin próxima vez</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

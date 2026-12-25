@@ -65,7 +65,7 @@
     text-decoration: none;
     &:hover { border-color: var(--color-accent); background: var(--color-hover); }
   }
-  & .icon { grid-row: span 2; margin-block-start: 0.15em; color: var(--color-accent); }
+  & .icon { grid-row: span 2; margin-block-start: 0.15em; color: var(--color-ink-2); }
   & strong { font-weight: 600; }
   & span { color: var(--color-ink-2); font-size: var(--text-sm); }
 }
@@ -384,6 +384,30 @@
   align-items: start;
   & .input { font-size: var(--text-sm); }
   & textarea.input { min-height: var(--control-height); max-height: 12rem; field-sizing: content; resize: none; }
+}
+/* Horario: solo se ve lo que corresponde a la opción elegida, sin JavaScript. */
+.schedule {
+  display: grid;
+  gap: var(--space-4);
+  &:not(:has(option[value="hours"]:checked)) > .on-hours,
+  &:not(:has(option[value="week"]:checked)) > .on-week,
+  &:not(:has(option[value="month"]:checked)) > .on-month,
+  &:not(:has(option[value="custom"]:checked)) > .on-custom,
+  &:has(option:is([value="hours"], [value="custom"]):checked) > .on-time { display: none; }
+}
+.day-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.day {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: var(--border) solid var(--color-control);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  & input { accent-color: var(--color-accent); width: 1rem; height: 1rem; }
+  &:has(:checked) { background: var(--color-accent-soft); }
 }
 .hints h3 { font-size: var(--text-sm); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }

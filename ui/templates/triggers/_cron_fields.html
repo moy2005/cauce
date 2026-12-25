@@ -1,8 +1,15 @@
 <c-field label="Nombre" name="name" id="campo-nombre" value="{{ form.name }}" error="{{ errors.name|default:'' }}" hint="Para reconocerlo, por ejemplo «Reporte semanal»." required="1" maxlength="100" />
-<c-field label="Horario" name="expression" id="campo-horario" mono="1" spellcheck="false" autocomplete="off" value="{{ form.expression }}" placeholder="0 9 * * 1" error="{{ errors.expression|default:'' }}" hint="Cinco campos: minuto, hora, día del mes, mes y día de la semana (0 es domingo)." required="1" maxlength="100" />
-<div class="small">
-  <p class="muted">Ejemplos{% if min_minutes > 1 %} (como mucho, uno cada {{ min_minutes }} minutos){% endif %}:</p>
-  <dl class="facts">{% for expression, meaning in examples %}<dt><code>{{ expression }}</code></dt><dd>{{ meaning }}</dd>{% endfor %}</dl>
+<div class="schedule">
+  <c-select label="¿Cada cuándo?" name="every" id="campo-cada" :options="every_choices" value="{{ form.plan.every }}" error="{{ errors.every|default:'' }}" required="1" />
+  <div class="on-hours"><c-select label="Repetir" name="hours" id="campo-horas" :options="hours_choices" value="{{ form.plan.hours }}" error="{{ errors.hours|default:'' }}" hint="Siempre en punto." required="1" /></div>
+  <fieldset class="on-week fieldset"{% if errors.days %} aria-describedby="campo-dias-desc"{% endif %}>
+    <legend>Días</legend>
+    <div class="day-list">{% for number, day in week %}<label class="day"><input type="checkbox" name="days" value="{{ number }}"{% if number in form.plan.days %} checked{% endif %}>{{ day|capfirst }}</label>{% endfor %}</div>
+    {% if errors.days %}<p class="field-error" id="campo-dias-desc"><c-icon name="error" />{{ errors.days }}</p>{% endif %}
+  </fieldset>
+  <div class="on-month"><c-select label="Día del mes" name="day" id="campo-dia" :options="month_days" value="{{ form.plan.day }}" error="{{ errors.day|default:'' }}" hint="Si un mes no tiene ese día, ese mes no empieza." required="1" /></div>
+  <div class="on-time"><c-field label="Hora" name="time" id="campo-hora" type="time" value="{{ form.plan.time }}" error="{{ errors.time|default:'' }}" required="1" /></div>
+  <div class="on-custom"><c-field label="Expresión cron" name="expression" id="campo-horario" mono="1" spellcheck="false" autocomplete="off" value="{{ form.plan.expression }}" placeholder="0 9 * * 1" error="{{ errors.expression|default:'' }}" hint="Minuto, hora, día del mes, mes y día de la semana. {% if min_minutes > 1 %}Como mucho, una vez cada {{ min_minutes }} minutos.{% endif %}" required="1" maxlength="100" /></div>
 </div>
-<c-select label="Zona horaria" name="timezone" id="campo-zona" :options="timezone_choices" value="{{ form.timezone }}" error="{{ errors.timezone|default:'' }}" hint="El horario respeta el cambio de horario de verano de esa zona." required="1" />
-<c-select label="Si la anterior sigue corriendo" name="overlap" id="campo-solape" :options="overlap_choices" value="{{ form.overlap }}" error="{{ errors.overlap|default:'' }}" required="1" />
+<c-select label="Zona horaria" name="timezone" id="campo-zona" :options="timezone_choices" value="{{ form.timezone }}" error="{{ errors.timezone|default:'' }}" hint="La hora se ajusta sola con el horario de verano de esa zona." required="1" />
+<c-select label="Si la vez anterior no ha terminado" name="overlap" id="campo-solape" :options="overlap_choices" value="{{ form.overlap }}" error="{{ errors.overlap|default:'' }}" required="1" />

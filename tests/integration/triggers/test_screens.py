@@ -81,12 +81,39 @@ def test_schedule_screen_shows_local_hours_and_field_errors(setup: Setup) -> Non
     assert CronTrigger.objects.get().expression == "5 9 * * 1"
 
 
+def test_schedule_is_chosen_without_formulas(setup: Setup) -> None:
+    url = _url(setup, f"flujos/{setup.workflow_id}/disparadores/horario/")
+    page = setup.client.get(url).content.decode()
+    assert "Ciertos días de la semana" in page
+    data = {
+        "name": "Reporte",
+        "every": "week",
+        "time": "08:30",
+        "timezone": "America/Mexico_City",
+        "overlap": "skip",
+    }
+    missing = setup.client.post(url, data)
+    assert missing.status_code == 422
+    assert "Elige al menos un día." in missing.content.decode()
+    created = setup.client.post(url, data | {"days": ["1", "3"]})
+    assert CronTrigger.objects.get().expression == "30 8 * * 1,3"
+    detail = created.headers["location"]
+    page = setup.client.get(detail).content.decode()
+    assert "Cada lunes y miércoles a las 8:30" in page
+    assert '<option value="week" selected>' in page
+    assert re.search(r'name="days" value="3" checked', page)
+    setup.client.post(detail + "cambiar/", data | {"every": "month", "day": "15"})
+    assert CronTrigger.objects.get().expression == "30 8 15 * *"
+    listed = setup.client.get(_url(setup, "disparadores/")).content.decode()
+    assert "El día 15 de cada mes a las 8:30" in listed
+
+
 def test_disable_enable_and_delete(setup: Setup) -> None:
     info = setup.cron()
     url = _url(setup, f"disparadores/{info.id}/")
     setup.client.post(url + "activar/", {"enabled": "0"})
     assert CronTrigger.objects.get().next_fire_at is None
-    assert "no hay próximos disparos" in setup.client.get(url).content.decode()
+    assert "no va a empezar solo" in setup.client.get(url).content.decode()
     # Cambiar el horario de uno apagado no lo enciende.
     setup.client.post(
         url + "cambiar/",
@@ -109,7 +136,7 @@ def test_limits_per_workflow_and_minimum_interval(setup: Setup, settings: Any) -
     for _ in range(MAX_TRIGGERS):
         setup.cron()
     over = setup.client.post(url, data | {"expression": "0 9 * * *"})
-    assert "hasta 20 disparadores" in over.content.decode()
+    assert "hasta 20 arranques automáticos" in over.content.decode()
     assert Trigger.objects.count() == MAX_TRIGGERS
 
 

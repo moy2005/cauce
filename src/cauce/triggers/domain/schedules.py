@@ -45,7 +45,7 @@ def check_expression(expression: str, timezone: str, now: datetime, *, min_minut
         fires = upcoming(clean, timezone, now, _SAMPLES)
     except CronSimError as problem:
         raise InvalidTriggerError(
-            "expression", f"No entendemos ese horario ({problem})."
+            "expression", "No entendemos ese horario. Revisa los cinco campos."
         ) from problem
     if not fires:
         raise InvalidTriggerError("expression", "Ese horario no ocurre nunca.")

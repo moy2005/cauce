@@ -1,7 +1,7 @@
 {% extends "layouts/app.html" %}
-{% block title %}Nuevo horario · {{ workflow.name }} · Cauce{% endblock %}
+{% block title %}Empezar a cierta hora · {{ workflow.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="Nuevo horario" subtitle="El flujo corre solo, en la hora de la zona que elijas. Si el servidor estaba dormido, recupera únicamente el último turno.">
+<c-page-head title="Empezar a cierta hora" subtitle="El flujo se hace solo en el horario que elijas.">
   <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug workflow.id %}">{{ workflow.name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Arranque automático</a></c-slot>
 </c-page-head>
 <c-panel>
@@ -9,7 +9,7 @@
     {% csrf_token %}
     {% include "triggers/_cron_fields.html" %}
     <div class="actions">
-      <c-button type="submit" variant="primary" icon="calendar">Crear horario</c-button>
+      <c-button type="submit" variant="primary" icon="calendar">Guardar horario</c-button>
       <c-button variant="ghost" href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ workflow.id }}">Cancelar</c-button>
     </div>
   </form>

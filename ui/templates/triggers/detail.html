@@ -2,7 +2,7 @@
 {% load tz %}
 {% block title %}{{ trigger.name }} · Arranque automático · {{ access.workspace.name }} · Cauce{% endblock %}
 {% block content %}
-<c-page-head title="{{ trigger.name }}" subtitle="{% if trigger.webhook %}Webhook{% else %}Horario{% endif %} del flujo «{{ trigger.workflow_name }}».">
+<c-page-head title="{{ trigger.name }}" subtitle="{% if trigger.webhook %}«{{ trigger.workflow_name }}» empieza cuando otro programa avisa.{% else %}{{ trigger.cron.summary }} empieza «{{ trigger.workflow_name }}».{% endif %}">
   <c-slot name="crumbs"><a href="{% url 'workflows:editor' access.workspace.slug trigger.workflow_id %}">{{ trigger.workflow_name }}</a> / <a href="{% url 'triggers:list' access.workspace.slug %}?flujo={{ trigger.workflow_id }}">Arranque automático</a></c-slot>
   <c-slot name="actions">
     <c-status :state="state" />
@@ -11,40 +11,42 @@
 </c-page-head>
 
 {% if secret %}
-<c-notice tone="ok" title="Copia el secreto ahora">
-  <p>Solo lo mostramos esta vez: lo guardamos cifrado. Ponlo en el sistema que envía los eventos.</p>
+<c-notice tone="ok" title="Copia la clave ahora">
+  <p>Solo la mostramos esta vez. Ponla en el programa que manda los avisos.</p>
   <p><code class="secret">{{ secret }}</code></p>
 </c-notice>
 {% endif %}
 {% if trigger.workflow_status != "active" %}
-<c-notice tone="warn" title="El flujo no está activo">{% if trigger.workflow_status == "draft" %}Publícalo para que este disparador lo ejecute.{% elif trigger.workflow_status == "paused" %}Está en pausa. Reanúdalo para que este disparador lo ejecute.{% else %}Está archivado. Restáuralo para que este disparador lo ejecute.{% endif %}</c-notice>
+<c-notice tone="warn" title="El flujo no está activo">{% if trigger.workflow_status == "draft" %}Publícalo para que empiece solo.{% elif trigger.workflow_status == "paused" %}Está en pausa. Reanúdalo para que vuelva a empezar solo.{% else %}Está archivado. Restáuralo para que vuelva a empezar solo.{% endif %}</c-notice>
 {% endif %}
 
 {% if trigger.webhook %}
-<c-panel title="Recibir eventos">
+<c-panel title="Dirección para los avisos">
   <dl class="facts">
     <dt>Dirección</dt><dd class="break"><code>{{ url }}</code></dd>
-    <dt>Firma</dt><dd>{{ mode_label }}</dd>
-    <dt>Último evento</dt><dd>{{ trigger.webhook.last_event_at|date:"j M Y, H:i:s"|default:"Ninguno aún" }}</dd>
-    {% if trigger.webhook.last_rejected_at %}<dt>Último rechazo</dt><dd>{{ trigger.webhook.last_rejected_at|date:"j M Y, H:i:s" }}: {{ trigger.webhook.last_rejection }}</dd>{% endif %}
+    <dt>Quién avisa</dt><dd>{{ mode_label }}</dd>
+    <dt>Último aviso</dt><dd>{{ trigger.webhook.last_event_at|date:"j M Y, H:i:s"|lower|default:"Ninguno aún" }}</dd>
+    {% if trigger.webhook.last_rejected_at %}<dt>Último aviso rechazado</dt><dd>{{ trigger.webhook.last_rejected_at|date:"j M Y, H:i:s"|lower }}: {{ trigger.webhook.last_rejection }}</dd>{% endif %}
   </dl>
-  <p>El flujo recibe el contenido en <code>trigger.body</code> y las cabeceras en <code>trigger.headers</code>.</p>
+  <p>Para usar lo que llega en tus pasos, escribe un ejemplo en los datos del paso Inicio: después lo encontrarás en «Usar datos de otros pasos».</p>
 </c-panel>
-<c-panel title="Probarlo desde una terminal">
+<c-panel>
+  <details class="more"><summary>Para quien programa la conexión<c-icon name="chevron" /></summary><div class="stack">
   {% include "triggers/_curl.html" %}
-  <p class="small muted">{% if is_standard %}La firma vence a los 5 minutos y un id repetido se descarta.{% else %}Un cuerpo idéntico a uno ya recibido se descarta.{% endif %} El cuerpo puede pesar hasta 256 KB.</p>
+  <p class="small muted">{% if is_standard %}La firma vence a los 5 minutos y un id repetido se descarta.{% else %}Un cuerpo idéntico a uno ya recibido se descarta.{% endif %} El cuerpo puede pesar hasta 256 KB y llega al flujo en <code>trigger.body</code>; las cabeceras, en <code>trigger.headers</code>.</p>
+  </div></details>
 </c-panel>
 {% else %}
-<c-panel title="Próximos disparos">
+<c-panel title="Próximas veces">
   {% if upcoming %}
   <ol class="step-list">{% for fire in upcoming %}<li><span class="num">{{ fire|timezone:trigger.cron.timezone|date:"l j \\d\\e F \\d\\e Y, H:i"|lower }}</span></li>{% endfor %}</ol>
-  {% else %}<p class="muted">Está desactivado: no hay próximos disparos.</p>{% endif %}
+  {% else %}<p class="muted">Está desactivado: no va a empezar solo.</p>{% endif %}
   <dl class="facts">
-    <dt>Horario</dt><dd><code>{{ trigger.cron.expression }}</code></dd>
-    <dt>Zona horaria</dt><dd>{{ trigger.cron.timezone }}</dd>
-    <dt>Si la anterior sigue corriendo</dt><dd>{{ overlap_label }}</dd>
-    <dt>Último disparo</dt><dd>{{ trigger.cron.last_fired_at|timezone:trigger.cron.timezone|date:"j M Y, H:i"|default:"Ninguno aún" }}</dd>
-    {% if trigger.cron.last_skipped_at %}<dt>Último turno saltado</dt><dd>{{ trigger.cron.last_skipped_at|timezone:trigger.cron.timezone|date:"j M Y, H:i" }}</dd>{% endif %}
+    <dt>Horario</dt><dd>{{ trigger.cron.summary }}</dd>
+    <dt>Zona horaria</dt><dd>{{ zone_label }}</dd>
+    <dt>Si la vez anterior no ha terminado</dt><dd>{{ overlap_label }}</dd>
+    <dt>Última vez</dt><dd>{{ trigger.cron.last_fired_at|timezone:trigger.cron.timezone|date:"j M Y, H:i"|lower|default:"Ninguno aún" }}</dd>
+    {% if trigger.cron.last_skipped_at %}<dt>Última vez que se saltó</dt><dd>{{ trigger.cron.last_skipped_at|timezone:trigger.cron.timezone|date:"j M Y, H:i"|lower }}</dd>{% endif %}
   </dl>
 </c-panel>
 {% endif %}
@@ -59,20 +61,20 @@
 </c-panel>
 <c-panel title="Más opciones">
   <div class="actions">
-    {% if trigger.webhook %}<c-button icon="key" commandfor="cambiar-secreto" command="show-modal">Cambiar el secreto</c-button>{% endif %}
+    {% if trigger.webhook %}<c-button icon="key" commandfor="cambiar-secreto" command="show-modal">Cambiar la clave</c-button>{% endif %}
     <c-button variant="danger" icon="trash" commandfor="borrar-disparador" command="show-modal">Borrar</c-button>
   </div>
   {% if trigger.webhook %}
-  <c-dialog id="cambiar-secreto" title="¿Cambiar el secreto?">
-    <p>El actual deja de servir en el momento: los eventos se rechazan hasta que pongas el nuevo en el sistema que los envía.</p>
+  <c-dialog id="cambiar-secreto" title="¿Cambiar la clave?">
+    <p>La actual deja de servir enseguida: los avisos se rechazan hasta que pongas la nueva en el otro programa.</p>
     <c-slot name="footer">
       <button type="button" class="btn btn--secondary" commandfor="cambiar-secreto" command="close">Volver</button>
-      <form method="post" action="{% url 'triggers:rotate-secret' access.workspace.slug trigger.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Cambiar el secreto</button></form>
+      <form method="post" action="{% url 'triggers:rotate-secret' access.workspace.slug trigger.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Cambiar la clave</button></form>
     </c-slot>
   </c-dialog>
   {% endif %}
   <c-dialog id="borrar-disparador" title="¿Borrar «{{ trigger.name }}»?">
-    <p>{% if trigger.webhook %}Su dirección deja de funcionar y no se puede recuperar.{% else %}El flujo deja de correr en este horario.{% endif %} Las ejecuciones que ya arrancó se conservan.</p>
+    <p>{% if trigger.webhook %}Su dirección deja de funcionar y no se puede recuperar.{% else %}El flujo deja de empezar en este horario.{% endif %} Lo que ya hizo se conserva en el historial.</p>
     <c-slot name="footer">
       <button type="button" class="btn btn--secondary" commandfor="borrar-disparador" command="close">Volver</button>
       <form method="post" action="{% url 'triggers:delete' access.workspace.slug trigger.id %}">{% csrf_token %}<button type="submit" class="btn btn--danger">Borrar</button></form>
