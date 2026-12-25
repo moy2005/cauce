@@ -6,6 +6,7 @@ Necesita Chrome y ffmpeg. Los textos en pantalla están aquí; la app es la de v
 """
 
 import base64
+import re
 import shutil
 import subprocess
 import sys
@@ -28,18 +29,15 @@ OVERLAY = """
     text.id = "guia";
     css(text, {position: "fixed", left: 0, right: 0, bottom: "26px",
       margin: "0 auto", width: "fit-content",
-      background: "#10223a", color: "#fff", padding: "12px 22px", borderRadius: "8px",
-      font: "600 21px 'IBM Plex Sans', sans-serif", zIndex: 99999, maxWidth: "1100px",
-      boxShadow: "0 6px 24px rgba(16,34,58,.35)", pointerEvents: "none"});
+      background: "#1b1a1d", color: "#fff", padding: "12px 22px", borderRadius: "8px",
+      font: "600 21px 'Schibsted Grotesk', sans-serif", zIndex: 99999, maxWidth: "1100px",
+      boxShadow: "0 6px 24px rgba(27,26,29,.35)", pointerEvents: "none"});
     const dot = document.createElement("div");
     dot.id = "puntero";
     css(dot, {position: "fixed", width: "22px", height: "22px", borderRadius: "50%",
-      background: "rgba(27,112,126,.55)", border: "2px solid #fff", zIndex: 99999,
-      boxShadow: "0 0 0 2px #1b707e", pointerEvents: "none", transform: "translate(-50%,-50%)"});
+      background: "rgba(138,31,87,.5)", border: "2px solid #fff", zIndex: 99999,
+      boxShadow: "0 0 0 2px #8a1f57", pointerEvents: "none", transform: "translate(-50%,-50%)"});
     document.body.append(text, dot);
-    const catalog = document.querySelector("a[href*='/dev/']");
-    if (catalog)  // solo existe en desarrollo
-      css(catalog, {display: "none"});
     window.guia = () => {
       text.textContent = sessionStorage.getItem("guia") || "";
       text.hidden = !text.textContent;
@@ -113,6 +111,7 @@ class Guide:
 
     def click(self, target: Locator) -> None:
         self.point(target)
+        self.page.evaluate("() => { sessionStorage.removeItem('guia'); window.guia(); }")
         target.click()
         self.page.wait_for_load_state("load")
 
@@ -124,31 +123,33 @@ class Guide:
 def tour(page: Page, base: str) -> tuple[float, float]:
     """Unos 90 segundos. Devuelve el tramo del GIF."""
     g, main = Guide(page), page.locator("main")
-    menu = page.locator("aside nav")
+    menu = page.locator("aside")
     page.goto(base)
-    g.say("Cauce: flujos entre servicios que no se rompen", 3.5)
-    g.click(page.get_by_role("link", name="Probar sin cuenta"))
-    g.say("Se prueba sin registrarse: cada visita recibe su propio espacio", 3)
+    g.say("Cauce hace solo el trabajo que repites entre tus programas", 3.5)
+    g.click(page.get_by_role("link", name="Probar sin cuenta").first)
+    g.say("Se prueba sin registrarse: cada visita recibe su propio espacio", 2.5)
     g.click(page.get_by_role("button", name="Abrir la demostración"))
-    g.say("El panel muestra qué salió bien y qué falló", 1.5)
+    page.wait_for_timeout(2500)
     page.reload()
-    page.wait_for_timeout(3000)
+    g.say("Al entrar ves qué salió bien y qué necesita tu atención", 4)
     g.click(menu.get_by_role("link", name="Flujos"))
     g.click(main.get_by_role("link", name="Recorrido en vivo").first)
-    g.say("Cada flujo es un grafo de pasos: condiciones, ramas y pasos en paralelo", 5)
+    g.say("Un flujo es una lista de pasos, con caminos distintos según el caso", 4)
+    g.click(main.locator("#nodo-es_grande"))
+    g.say("Tocas un paso y lo cambias ahí mismo, sin programar", 4.5)
     g.click(main.get_by_role("link", name="Ejecutar"))
-    g.say("Se dispara a mano, por webhook firmado o por horario", 3)
+    g.say("Puede empezar a mano, a cierta hora o cuando otro programa avisa", 3)
     start = time.time()
-    g.click(main.get_by_role("button", name="Ejecutar"))
-    g.say("En vivo: un camino corre y el otro se salta", 7.5)
+    g.click(main.get_by_role("button", name="Ejecutar ahora"))
+    g.say("En vivo: un camino se hace y el otro se salta", 7.5)
     end = time.time()
-    g.click(main.locator("svg a").filter(has_text="resumen").first)
-    g.say("De cada paso queda su entrada, su salida, sus intentos y su error", 5)
-    g.click(menu.get_by_role("link", name="Ejecuciones"))
-    g.say("Esta otra falló: le faltaba una tabla", 2.5)
-    g.click(main.get_by_role("row", name="Fallo y reintento").get_by_role("link"))
+    g.click(main.locator("#nodo-resumen"))
+    g.say("De cada paso queda qué recibió y qué entregó", 4)
+    g.click(menu.get_by_role("link", name="Historial"))
+    g.say("Este otro falló: le faltaba una tabla", 2.5)
+    g.click(main.get_by_role("row", name="Fallo y reintento").get_by_role("link").first)
     failed = page.url
-    g.say("Se ve en qué paso se detuvo; lo anterior quedó guardado", 5)
+    g.say("Se ve dónde se detuvo; lo anterior quedó guardado", 4.5)
     g.click(menu.get_by_role("link", name="Tablas"))
     name = page.locator("input[name=name]")
     g.point(name)
@@ -157,19 +158,21 @@ def tour(page: Page, base: str) -> tuple[float, float]:
     g.click(main.get_by_role("button", name="Crear tabla"))
     page.wait_for_timeout(1200)
     page.goto(failed)
-    g.say("…y se reintenta desde el fallo, sin repetir lo ya hecho", 2)
-    g.click(main.get_by_role("button", name="Reintentar desde el fallo"))
+    g.say("…y se retoma donde falló, sin repetir lo ya hecho", 2)
+    g.click(main.get_by_role("button", name=re.compile("^Reintentar")))
     page.wait_for_timeout(5500)
     g.click(menu.get_by_role("link", name="Flujos"))
     g.click(main.get_by_role("link", name="Alta de clientes").first)
-    g.click(main.get_by_role("link", name="Disparadores"))
-    g.click(main.get_by_role("link", name="Nuevo webhook"))
-    page.locator("main input[type=text]").first.fill("Formulario web")
-    g.click(main.get_by_role("button", name="Crear webhook"))
-    g.say("Los webhooks van firmados y no se pierden aunque el servidor duerma", 5)
-    g.click(menu.get_by_role("link", name="Bitácora"))
-    g.say("Y todo cambio queda en la bitácora", 3.5)
-    g.say("Django · PostgreSQL · Celery · Cloudflare — github.com/moy2005/cauce", 4.5)
+    g.click(main.get_by_role("link", name="Arranque automático"))
+    g.click(main.get_by_role("link", name="A cierta hora"))
+    page.locator("input[name=name]").fill("Reporte semanal")
+    for day in ("Miércoles", "Viernes"):
+        g.click(main.get_by_label(day))
+    g.say("Los horarios se eligen por día y hora", 2.5)
+    g.click(main.get_by_role("button", name="Guardar horario"))
+    # El registro de cambios no se graba: muestra la IP de quien graba.
+    g.say("Desde ahí, el flujo se hace solo", 3.5)
+    g.say("Pruébalo en cauce-beqh.onrender.com", 4)
     return start, end
 
 
