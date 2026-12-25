@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from django import template
 
@@ -47,6 +48,15 @@ UNKNOWN = StatusMeta("idle", "info", "Desconocido")
 @register.simple_tag
 def status_meta(state: str) -> StatusMeta:
     return STATUSES.get(state, UNKNOWN)
+
+
+@register.filter
+def readable(problem: Any) -> str:
+    """El mensaje de un problema del flujo, con los nombres de sus pasos y no sus claves."""
+    text = str(problem.message)
+    for key in problem.nodes:
+        text = text.replace(f"«{key}»", f"«{step_name(key)}»")
+    return text
 
 
 @register.filter

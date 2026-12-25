@@ -14,22 +14,22 @@ from cauce.plugins.domain.contract import (
 )
 
 MAX_WAIT_S = 15 * 60
-VALUE_HELP = "Normalmente una expresión, por ejemplo {{ nodes.validar.output.total > 100 }}."
+VALUE_HELP = "Una comparación entre llaves, por ejemplo {{ trigger.body.total > 100 }}."
 
 
 class TransformConfig(PluginConfig):
     output: dict[str, JsonValue] = Field(
         default_factory=dict,
         title="Resultado",
-        description="Objeto JSON; cada texto puede usar plantillas. Es la salida del paso.",
+        description="Un nombre y un valor por fila. Los pasos siguientes pueden usarlos.",
     )
 
 
 @register_plugin
 class Transform(ActionPlugin[TransformConfig]):
     key = "transform"
-    label = "Transformar"
-    description = "Arma un JSON nuevo con plantillas."
+    label = "Preparar datos"
+    description = "Arma los datos que usarán los pasos siguientes."
     Config = TransformConfig
     example: ClassVar[dict[str, Any]] = {"output": {"correo": "ana@ejemplo.com", "total": 3}}
 
@@ -40,7 +40,11 @@ class Transform(ActionPlugin[TransformConfig]):
 class ValueConfig(PluginConfig):
     value: Annotated[
         JsonValue,
-        Field(title="Condición", description=VALUE_HELP, json_schema_extra={"widget": "template"}),
+        Field(
+            title="Condición",
+            description=VALUE_HELP,
+            json_schema_extra={"widget": "template", "expected": True},
+        ),
     ] = None
 
 
@@ -48,7 +52,7 @@ class ValueConfig(PluginConfig):
 class Condition(ActionPlugin[ValueConfig]):
     key = "condition"
     label = "Condición"
-    description = "Calcula sí o no; las conexiones siguientes pueden usar el resultado."
+    description = "Responde sí o no, para seguir un camino u otro."
     Config = ValueConfig
     example: ClassVar[dict[str, Any]] = {"value": True}
 
@@ -60,7 +64,7 @@ class Condition(ActionPlugin[ValueConfig]):
 class Filter(ActionPlugin[ValueConfig]):
     key = "filter"
     label = "Filtro"
-    description = "Si no se cumple, los pasos siguientes se saltan."
+    description = "Si no se cumple, lo que sigue no se hace."
     Config = ValueConfig
     example: ClassVar[dict[str, Any]] = {"value": True}
 
@@ -80,7 +84,7 @@ class WaitConfig(PluginConfig):
 class Wait(ActionPlugin[WaitConfig]):
     key = "wait"
     label = "Esperar"
-    description = "Pausa hasta 15 minutos."
+    description = "Hace una pausa de hasta 15 minutos."
     Config = WaitConfig
     example: ClassVar[dict[str, Any]] = {"seconds": 5}
 
@@ -91,17 +95,16 @@ class Wait(ActionPlugin[WaitConfig]):
 class VariablesConfig(PluginConfig):
     values: dict[str, JsonValue] = Field(
         default_factory=dict,
-        title="Variables",
-        description="Objeto JSON con los valores; los pasos siguientes los citan como "
-        "nodes.<clave>.output.<variable>.",
+        title="Valores",
+        description="Un nombre y un valor por fila. Los pasos siguientes pueden usarlos.",
     )
 
 
 @register_plugin
 class SetVariables(ActionPlugin[VariablesConfig]):
     key = "set_variables"
-    label = "Variables"
-    description = "Guarda valores para los pasos siguientes."
+    label = "Guardar valores"
+    description = "Anota valores que se repiten en varios pasos."
     Config = VariablesConfig
     example: ClassVar[dict[str, Any]] = {"values": {"intentos": 3, "canal": "ventas"}}
 

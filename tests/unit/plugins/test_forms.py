@@ -13,7 +13,7 @@ def test_field_kinds_follow_the_schema() -> None:
     assert ("POST", "POST") in http["method"].choices
     assert http["url"].kind == "text"
     assert http["url"].required
-    assert http["headers"].kind == "json"
+    assert http["headers"].kind == "rows"
     assert http["fail_on_error"].kind == "boolean"
     assert fields("wait")["seconds"].kind == "integer"
     assert fields("send_email")["text"].kind == "textarea"
