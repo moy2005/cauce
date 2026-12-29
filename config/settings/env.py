@@ -4,6 +4,7 @@ Un valor faltante o inválido detiene el arranque con un mensaje claro, en vez d
 más tarde durante una petición.
 """
 
+import re
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -32,8 +33,13 @@ class Env(BaseSettings):
     dispatcher: Literal["celery", "embedded"] = "celery"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_json: bool = True
-    # Correo propio del sistema (invitaciones, contraseña, verificación). Por API HTTP donde los
-    # puertos de SMTP están bloqueados (Render gratis); por SMTP en desarrollo, a Mailpit.
+    # Correo propio del sistema (invitaciones, contraseña, verificación). Lo normal en línea es
+    # Brevo: con su clave y el remitente basta, y mandan sobre las EMAIL_* de abajo.
+    brevo_api_key: SecretStr = SecretStr("")
+    brevo_from_email: str = ""
+    brevo_from_name: str = "Cauce"
+    # Otro servicio por API HTTP, donde los puertos de SMTP están bloqueados (Render gratis); o
+    # SMTP, en desarrollo, a Mailpit.
     email_api_service: Literal["", "brevo", "resend", "postmark"] = ""
     email_api_key: SecretStr = SecretStr("")
     email_host: str = ""
@@ -81,6 +87,25 @@ class Env(BaseSettings):
             raise ValueError("EDGE_URL y EDGE_SECRET van juntas.")
         if self.edge_url and len(self.edge_secret.get_secret_value()) < 32:
             raise ValueError("EDGE_SECRET necesita al menos 32 caracteres.")
+        return self
+
+    @field_validator("brevo_from_email", "brevo_from_name")
+    @classmethod
+    def without_quotes(cls, value: str) -> str:
+        """Render guarda las comillas de «"Cauce"» como parte del valor; un `.env` las quita."""
+        return value.strip().strip("\"'").strip()
+
+    @model_validator(mode="after")
+    def email_from_brevo(self) -> "Env":
+        key = self.brevo_api_key.get_secret_value().strip()
+        if not key:
+            return self
+        if not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+", self.brevo_from_email):
+            raise ValueError("BREVO_API_KEY necesita un correo válido en BREVO_FROM_EMAIL.")
+        if re.search(r"[<>\r\n]", self.brevo_from_name):
+            raise ValueError("BREVO_FROM_NAME es solo el nombre, sin el correo.")
+        self.email_api_service, self.email_api_key = "brevo", SecretStr(key)
+        self.default_from_email = f"{self.brevo_from_name or 'Cauce'} <{self.brevo_from_email}>"
         return self
 
     @model_validator(mode="after")
