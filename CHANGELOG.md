@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Agregado
+
+- El correo con Brevo se configura con `BREVO_API_KEY`, `BREVO_FROM_EMAIL` y `BREVO_FROM_NAME`. Las variables `EMAIL_*` siguen funcionando.
+
 ## [1.1.0] - 2026-12-25
 
 ### Cambiado

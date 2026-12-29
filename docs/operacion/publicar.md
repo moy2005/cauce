@@ -52,7 +52,7 @@ Límites comprobados el 22/12/2026: Render, 750 horas al mes por cuenta y se due
 
 Sin correo no hay «¿Olvidaste tu contraseña?» y las invitaciones se comparten copiando el enlace. Sin Turnstile, el registro solo se limita por IP.
 
-- **Brevo** ([app.brevo.com](https://app.brevo.com), 300 correos al día): crea una llave de API, verifica tu correo como remitente y, en *Security → Authorized IPs*, desactiva el bloqueo de IP desconocidas, porque la de Render cambia. En Render: `EMAIL_API_SERVICE=brevo`, `EMAIL_API_KEY` y `DEFAULT_FROM_EMAIL=Cauce <tu-correo-verificado>`.
+- **Brevo** ([app.brevo.com](https://app.brevo.com), 300 correos al día): crea una llave de API, verifica tu correo como remitente y, en *Security → Authorized IPs*, desactiva el bloqueo de IP desconocidas, porque la de Render cambia. En Render: `BREVO_API_KEY`, `BREVO_FROM_EMAIL` (tu correo verificado) y `BREVO_FROM_NAME` (el nombre que se ve; si falta, «Cauce»).
 - **Turnstile** (Cloudflare → *Turnstile → Add widget*, con el dominio de Render): `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`.
 
 ## Comprobar

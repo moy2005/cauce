@@ -72,3 +72,48 @@ def test_service_and_key_go_together() -> None:
     base = {"django_secret_key": "x", "database_url": "x", "encryption_keys": "x"}
     with pytest.raises(ValidationError, match="EMAIL_API_SERVICE"):
         Env(_env_file=None, email_api_service="brevo", **base)  # type: ignore[arg-type,call-arg]
+
+
+def _env(**values: str) -> Env:
+    base = {"django_secret_key": "x", "database_url": "x", "encryption_keys": "x"}
+    return Env(_env_file=None, **base, **values)  # type: ignore[arg-type,call-arg]
+
+
+@pytest.mark.parametrize("name", ["Cauce", '"Cauce"', "", '""'])
+def test_brevo_needs_only_its_key_and_sender(name: str) -> None:
+    env = _env(brevo_api_key=" clave\n", brevo_from_email="avisos@cauce.mx", brevo_from_name=name)
+    assert env.email_api_service == "brevo"
+    assert env.email_api_key.get_secret_value() == "clave"
+    assert split_address(env.default_from_email) == ("Cauce", "avisos@cauce.mx")
+
+
+def test_brevo_wins_over_the_general_settings() -> None:
+    env = _env(
+        brevo_api_key="clave",
+        brevo_from_email="avisos@cauce.mx",
+        email_api_service="resend",
+        email_api_key="otra",
+        default_from_email="Otro <otro@cauce.mx>",
+    )
+    assert (env.email_api_service, env.email_api_key.get_secret_value()) == ("brevo", "clave")
+    assert env.default_from_email == "Cauce <avisos@cauce.mx>"
+
+
+def test_without_a_brevo_key_mail_stays_off() -> None:
+    env = _env(brevo_api_key="", brevo_from_email="avisos@cauce.mx", brevo_from_name="Cauce")
+    assert env.email_api_service == ""
+
+
+@pytest.mark.parametrize(
+    ("values", "message"),
+    [
+        ({}, "BREVO_FROM_EMAIL"),
+        ({"brevo_from_email": "sin-arroba"}, "BREVO_FROM_EMAIL"),
+        ({"brevo_from_email": "Cauce <a@b.mx>"}, "BREVO_FROM_EMAIL"),
+        ({"brevo_from_email": "a@b.mx", "brevo_from_name": "Cauce <a@b.mx>"}, "BREVO_FROM_NAME"),
+    ],
+)
+def test_a_wrong_brevo_sender_stops_the_start(values: dict[str, str], message: str) -> None:
+    with pytest.raises(ValidationError, match=message) as error:
+        _env(brevo_api_key="clave-secreta", **values)
+    assert "clave-secreta" not in str(error.value)

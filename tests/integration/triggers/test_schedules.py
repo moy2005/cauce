@@ -159,7 +159,7 @@ def test_snapshot_says_when_to_wake_and_which_hooks_are_valid(setup: Setup) -> N
 def test_pending_work_keeps_the_service_awake(setup: Setup) -> None:
     setup.cron(now=CREATED)
     before = timezone.now().replace(second=0, microsecond=0)
-    fire_due(MONDAY, store=deps.store)
+    fire_due(timezone.now(), store=deps.store)
     wake = snapshot(deps.store).next_wake_at
     assert wake is not None
     assert wake <= timezone.now()
