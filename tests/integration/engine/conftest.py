@@ -29,8 +29,11 @@ SECRET = "token-secreto-123"
 
 
 class Clock:
+    """Parte de ayer a mediodía: las pantallas usan la hora real y una fecha fija caduca."""
+
     def __init__(self) -> None:
-        self.current = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+        yesterday = datetime.now(UTC) - timedelta(days=1)
+        self.current = yesterday.replace(hour=12, minute=0, second=0, microsecond=0)
 
     def __call__(self) -> datetime:
         return self.current

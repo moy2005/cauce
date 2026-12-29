@@ -1,6 +1,7 @@
 """El motor de punta a punta sobre PostgreSQL (PLAN.md §5)."""
 
 import json
+from datetime import timedelta
 
 import pytest
 
@@ -403,9 +404,7 @@ class TestOperations:
     def test_old_runs_are_purged(self, harness: Harness) -> None:
         run = harness.run(node("a"))
         harness.clock.advance(31 * 24 * 3600)
-        Run.objects.filter(id=run.id).update(
-            finished_at=harness.clock.current.replace(year=2026, month=11)
-        )
+        Run.objects.filter(id=run.id).update(finished_at=harness.clock() - timedelta(days=31))
         assert harness.engine.reconcile()["purged"] == 1
         assert not Run.objects.filter(id=run.id).exists()
 
