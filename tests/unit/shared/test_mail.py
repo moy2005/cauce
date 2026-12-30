@@ -4,7 +4,8 @@ from collections.abc import Callable
 import httpx
 import pytest
 from django.conf import LazySettings
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, EmailMultiAlternatives
+from django.test import Client
 from pydantic import ValidationError
 
 from cauce.shared.domain.mail import split_address
@@ -60,6 +61,63 @@ def test_rejection_names_the_service_and_nothing_private(settings: LazySettings)
     with pytest.raises(mail.MailServiceError, match=r"^Brevo respondió 401\.$"):
         _backend(settings, answer, silent=False).send_messages([MESSAGE])
     assert _backend(settings, answer, silent=True).send_messages([MESSAGE]) == 0
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        ('{"code": "unauthorized", "message": "IP 10.0.0.1"}', " (unauthorized)"),
+        ('{"code": "Correo ana@ejemplo.com"}', ""),
+        ("[1]", ""),
+        ("nada", ""),
+    ],
+)
+def test_the_reason_never_carries_private_data(
+    settings: LazySettings, body: str, reason: str
+) -> None:
+    with pytest.raises(mail.MailServiceError) as error:
+        _backend(settings, lambda _: httpx.Response(401, text=body), silent=False).send_messages(
+            [MESSAGE]
+        )
+    assert str(error.value) == f"Brevo respondió 401{reason}."
+
+
+def test_sends_the_html_version(settings: LazySettings) -> None:
+    seen: list[dict[str, str]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(201, json={})
+
+    message = EmailMultiAlternatives("Asunto", "Hola", "a@cauce.mx", ["ana@ejemplo.com"])
+    message.attach_alternative("<p>Hola</p>", "text/html")
+    _backend(settings, answer, silent=False).send_messages([message])
+    assert (seen[0]["textContent"], seen[0]["htmlContent"]) == ("Hola", "<p>Hola</p>")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_health_says_why_the_last_mail_failed(
+    client: Client, settings: LazySettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def state() -> str:
+        return str(client.get("/health/ready").json()["checks"]["mail"])
+
+    monkeypatch.setattr(mail, "last_failure", "")
+    context = {"name": "A", "url": "u", "code": "123456"}
+    assert state() == "ok"
+
+    def rejected(*_args: object, **_kwargs: object) -> None:
+        raise mail.MailServiceError("Brevo respondió 401 (unauthorized).")
+
+    monkeypatch.setattr(mail, "send_mail", rejected)
+    mail.post("ana@ejemplo.com", "Asunto", "identity/email/reset.txt", context)
+    assert state() == "error: Brevo respondió 401 (unauthorized)."
+    assert client.get("/health/ready").status_code == 200
+    monkeypatch.setattr(mail, "send_mail", lambda *_args, **_kwargs: 1)
+    mail.post("ana@ejemplo.com", "Asunto", "identity/email/reset.txt", context)
+    assert state() == "ok"
+    settings.EMAIL_ENABLED = False
+    assert state() == "off"
 
 
 @pytest.mark.django_db(transaction=True)

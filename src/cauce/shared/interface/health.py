@@ -11,6 +11,8 @@ from django.http import HttpRequest, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from cauce.shared.infrastructure import mail
+
 logger = structlog.get_logger(__name__)
 
 
@@ -30,6 +32,12 @@ def _check_broker() -> None:
     url: str = settings.CELERY_BROKER_URL
     if settings.DISPATCHER == "celery" and url.startswith(("redis://", "rediss://")):
         redis.Redis.from_url(url, socket_timeout=2).ping()
+
+
+def _mail() -> str:
+    if not settings.EMAIL_ENABLED:
+        return "off"
+    return f"error: {mail.last_failure}" if mail.last_failure else "ok"
 
 
 CHECKS: tuple[tuple[str, Callable[[], None]], ...] = (
@@ -52,6 +60,7 @@ def ready(_request: HttpRequest) -> JsonResponse:
         else:
             checks[name] = f"ok ({(time.perf_counter() - start) * 1000:.0f} ms)"
     healthy = all(value.startswith("ok") for value in checks.values())
+    checks["mail"] = _mail()  # no impide atender: solo se informa
     return JsonResponse(
         {"status": "ok" if healthy else "error", "checks": checks},
         status=200 if healthy else 503,

@@ -4,6 +4,7 @@ Se envían en un hilo aparte: la página responde igual de rápido exista o no l
 servicio de correo caído no se convierte en un error para quien visita.
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -20,6 +21,11 @@ from cauce.shared.domain.mail import Email, mail_request
 
 log = structlog.get_logger("cauce.mail")
 _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cauce-correo")
+
+
+# Por qué falló el último correo; vacío si salió. `/health/ready` lo muestra, porque quien pidió
+# el correo no se entera y los registros del servidor no siempre están a la mano.
+last_failure = ""
 
 
 class MailServiceError(Exception):
@@ -44,31 +50,54 @@ class ApiEmailBackend(BaseEmailBackend):
         return sent
 
     def _send(self, client: httpx.Client, message: EmailMessage) -> None:
-        mail = Email(message.from_email, tuple(message.to), str(message.subject), str(message.body))
+        html = next((str(a[0]) for a in getattr(message, "alternatives", [])), "")
+        mail = Email(
+            message.from_email, tuple(message.to), str(message.subject), str(message.body), html
+        )
         request = mail_request(settings.EMAIL_API_SERVICE, settings.EMAIL_API_KEY, mail)
         if request is None:
             raise MailServiceError("Servicio de correo desconocido.")
         answer = client.post(request.url, headers=request.headers, json=request.body)
         if answer.is_error:
-            raise MailServiceError(f"{request.service} respondió {answer.status_code}.")
+            raise MailServiceError(
+                f"{request.service} respondió {answer.status_code}{_reason(answer)}."
+            )
 
 
-def _deliver(to: str, subject: str, template: str, context: Mapping[str, Any]) -> None:
+def _reason(answer: httpx.Response) -> str:
+    """Solo el código del error («unauthorized»): el mensaje puede traer correos o IP."""
+    try:
+        body = answer.json()
+    except ValueError:
+        return ""
+    code = body.get("code") or body.get("name") if isinstance(body, dict) else ""
+    return f" ({code})" if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else ""
+
+
+def _deliver(
+    to: str, subject: str, template: str, context: Mapping[str, Any], html: str = ""
+) -> None:
+    global last_failure
     try:
         text = render_to_string(template, dict(context))
-        send_mail(subject, text, settings.DEFAULT_FROM_EMAIL, [to])
+        rich = render_to_string(html, dict(context)) if html else None
+        send_mail(subject, text, settings.DEFAULT_FROM_EMAIL, [to], html_message=rich)
+        last_failure = ""
         log.info("mail_sent", template=template)
     except Exception as error:
         # Sin el destinatario: es un dato personal.
         detail = str(error) if isinstance(error, MailServiceError) else type(error).__name__
+        last_failure = detail
         log.error("mail_failed", template=template, error=detail)
 
 
-def post(to: str, subject: str, template: str, context: Mapping[str, Any]) -> None:
+def post(
+    to: str, subject: str, template: str, context: Mapping[str, Any], *, html: str = ""
+) -> None:
     """Envía al confirmarse la transacción. Nunca falla hacia quien llama."""
     if settings.MAIL_INLINE:
-        transaction.on_commit(lambda: _deliver(to, subject, template, context))
+        transaction.on_commit(lambda: _deliver(to, subject, template, context, html))
     else:
         transaction.on_commit(
-            lambda: _pool.submit(_deliver, to, subject, template, context) and None
+            lambda: _pool.submit(_deliver, to, subject, template, context, html) and None
         )
