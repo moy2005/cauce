@@ -1,7 +1,9 @@
-{% autoescape off %}Hola, {{ name }}:
+{% autoescape off %}{{ code }}
 
-Pediste cambiar tu contraseña de Cauce. Elige una nueva aquí:
+Ese es tu código de Cauce, {{ name }}. Escríbelo en la página donde lo pediste. Vence en 15 minutos.
+
+También puedes elegir tu contraseña nueva directamente aquí. El enlace sirve una sola vez y vence en 1 hora:
 {{ url }}
 
-El enlace sirve una sola vez y vence en 1 hora. Si no lo pediste, ignora este correo: tu contraseña sigue igual.
+Si no lo pediste, ignora este correo: tu contraseña sigue igual. Nadie de Cauce te pedirá este código.
 {% endautoescape %}

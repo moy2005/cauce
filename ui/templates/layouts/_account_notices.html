@@ -1,6 +1,6 @@
 {% if user.is_authenticated and email_enabled and not user.expires_at and not user.email_verified_at %}
 <c-notice tone="info" title="Confirma tu correo">
-  <p>Te enviamos un enlace a <span class="break">{{ user.email }}</span>. Hace falta para invitar personas.</p>
-  <form method="post" action="{% url 'identity:resend_verification' %}">{% csrf_token %}<c-button type="submit" size="sm">Enviar otro enlace</c-button></form>
+  <p>Hace falta para invitar personas. Te enviamos un código a <span class="break">{{ user.email }}</span>.</p>
+  <form method="post" action="{% url 'identity:resend_verification' %}">{% csrf_token %}<c-button type="submit" size="sm">Enviar código</c-button></form>
 </c-notice>
 {% endif %}

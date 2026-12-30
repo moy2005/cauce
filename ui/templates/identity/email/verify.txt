@@ -1,7 +1,9 @@
-{% autoescape off %}Hola, {{ name }}:
+{% autoescape off %}{{ code }}
 
-Confirma que este correo es tuyo para poder invitar personas a tus espacios de Cauce:
+Ese es tu código de Cauce, {{ name }}. Escríbelo en la página donde lo pediste para confirmar tu correo. Vence en 15 minutos.
+
+También puedes confirmarlo aquí. El enlace vence en 3 días:
 {{ url }}
 
-El enlace vence en 3 días. Si no creaste una cuenta, ignora este correo.
+Si no creaste una cuenta, ignora este correo. Nadie de Cauce te pedirá este código.
 {% endautoescape %}

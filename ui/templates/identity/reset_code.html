@@ -1,0 +1,16 @@
+{% extends "layouts/card.html" %}
+{% load static %}
+{% block title %}Escribe tu código · Cauce{% endblock %}
+{% block head %}<script src="{% static 'js/codigo.js' %}" defer></script>{% endblock %}
+{% block card %}
+<h1>Escribe tu código</h1>
+<p>Si hay una cuenta con <strong class="break">{{ pending.email }}</strong>, le llega {% if pending.again %}otro código{% else %}un código{% endif %} en un minuto{% if pending.again %}: usa el del último correo{% endif %}. Vence en {{ minutes }} minutos.</p>
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  <c-code :error="error" :sent="pending.sent" />
+  <div class="actions code-send"><c-button type="submit" variant="primary">Continuar</c-button></div>
+</form>
+{% url 'identity:forgot_password' as action %}
+{% include "identity/_resend.html" with email=pending.email %}
+<p class="small muted">¿No llega? Mira en correo no deseado. Si nunca creaste una cuenta con este correo, no recibirás nada: <a href="{% url 'identity:signup' %}">créala aquí</a> o <a href="{% url 'identity:forgot_password' %}">usa otro correo</a>.</p>
+{% endblock %}

@@ -11,6 +11,7 @@ from cauce.identity.infrastructure.gateways import (
     count_unreadable_second_factors,
     delete_guest,
     expired_guests,
+    purge_mail_codes,
     purge_sessions,
     reseal_second_factors,
 )
@@ -53,6 +54,7 @@ __all__ = [
     "find_account",
     "get_account",
     "is_human",
+    "purge_mail_codes",
     "purge_sessions",
     "reseal_second_factors",
     "start_session",

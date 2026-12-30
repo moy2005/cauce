@@ -1,0 +1,16 @@
+{% extends "layouts/card.html" %}
+{% load static %}
+{% block title %}Confirma tu correo · Cauce{% endblock %}
+{% block head %}<script src="{% static 'js/codigo.js' %}" defer></script>{% endblock %}
+{% block card %}
+<h1>Confirma tu correo</h1>
+<p>Enviamos {% if pending.again %}otro código; usa el del último correo{% else %}un código{% endif %} a <strong class="break">{{ pending.email }}</strong>. Vence en {{ minutes }} minutos.</p>
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  <c-code :error="error" :sent="pending.sent" />
+  <div class="actions code-send"><c-button type="submit" variant="primary">Confirmar</c-button></div>
+</form>
+{% url 'identity:resend_verification' as action %}
+{% include "identity/_resend.html" %}
+<p class="small muted">¿No llega? Mira en correo no deseado. Solo hace falta para invitar personas: <a href="{% if pending.next %}{{ pending.next }}{% else %}{% url 'identity:account' %}{% endif %}">hazlo después</a>.</p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% load static %}<c-vars name="code" label="Código de 6 dígitos" error="" sent="" />
+{# Un solo campo de verdad, con seis cuadros dibujados encima: así pegar, dictar y el autocompletado del teléfono funcionan solos. Sin JavaScript queda el campo. #}
+<div class="code" data-code{% if sent %} data-sent="{{ sent }}"{% endif %}>
+  <label for="{{ name }}">{{ label }}</label>
+  <div class="code-entry">
+    <input class="input code-input" id="{{ name }}" name="{{ name }}" inputmode="numeric" autocomplete="one-time-code" autofocus required aria-describedby="{{ name }}-status"{% if error %} aria-invalid="true"{% endif %}>
+    <div class="code-boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <p class="code-status" id="{{ name }}-status" role="status">{{ error }}</p>
+  <c-button icon="copy" class="code-paste" hidden>Pegar código</c-button>
+</div>

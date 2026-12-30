@@ -1,5 +1,7 @@
 {% extends "layouts/card.html" %}
+{% load static %}
 {% block title %}Activar verificación en dos pasos · Cauce{% endblock %}
+{% block head %}<script src="{% static 'js/codigo.js' %}" defer></script>{% endblock %}
 {% block card %}
 <h1>Activar verificación en dos pasos</h1>
 <ol class="steps">
@@ -12,9 +14,9 @@
   <li>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
-      {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
-      <c-field label="Código de 6 dígitos que muestra la app" name="code" autocomplete="one-time-code" inputmode="numeric" mono="1" required="1" />
-      <div class="actions"><c-button type="submit" variant="primary">Activar</c-button><c-button variant="ghost" href="{% url 'identity:account' %}">Cancelar</c-button></div>
+      <c-code label="Código de 6 dígitos que muestra la app" :error="error" />
+      <div class="actions code-send"><c-button type="submit" variant="primary">Activar</c-button></div>
+      <p class="small"><a href="{% url 'identity:account' %}">Cancelar</a></p>
     </form>
   </li>
 </ol>

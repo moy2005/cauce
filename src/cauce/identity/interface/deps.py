@@ -3,11 +3,16 @@
 from django.conf import settings
 
 from cauce.identity.infrastructure import turnstile
-from cauce.identity.infrastructure.gateways import DjangoAccounts, DjangoSecondFactors
+from cauce.identity.infrastructure.gateways import (
+    DjangoAccounts,
+    DjangoMailCodes,
+    DjangoSecondFactors,
+)
 from cauce.identity.infrastructure.mail import AccountMailer, SignedMailTokens
 
 accounts = DjangoAccounts()
 second_factors = DjangoSecondFactors()
+mail_codes = DjangoMailCodes()
 mail_tokens = SignedMailTokens()
 mailer = AccountMailer()
 

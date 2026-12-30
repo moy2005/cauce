@@ -24,5 +24,5 @@ MAX_SIGNUPS_PER_IP = 5
 # Correos que alguien puede provocar (recuperar la contraseña, verificar): protege el buzón de
 # otras personas y la cuota diaria del servicio de correo.
 MAIL_WINDOW = timedelta(hours=1)
-MAX_MAILS_PER_ACCOUNT = 3
+MAX_MAILS_PER_ACCOUNT = 5
 MAX_MAILS_PER_IP = 10
