@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Agregado
 
+- Recuperar la contraseña y confirmar el correo usan un código de 6 dígitos. En el correo aparece primero y en grande, con un botón para seguir sin escribirlo.
+- La página del código tiene seis cuadros: se llena al pegar o escribir, se envía sola y avisa al momento si es correcto. También se usa en la verificación en dos pasos.
+- Al crear una cuenta se pide el código; se puede dejar para después.
+- `/health/ready` dice si el último correo falló y por qué.
 - El correo con Brevo se configura con `BREVO_API_KEY`, `BREVO_FROM_EMAIL` y `BREVO_FROM_NAME`. Las variables `EMAIL_*` siguen funcionando.
 
 ## [1.1.0] - 2026-12-25
