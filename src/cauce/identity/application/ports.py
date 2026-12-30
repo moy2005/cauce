@@ -1,6 +1,7 @@
 """Lo que los casos de uso necesitan del exterior. `infrastructure` lo implementa."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
@@ -42,7 +43,25 @@ class MailTokens(Protocol):
     def read_verification(self, token: str) -> tuple[UUID, str] | None: ...
 
 
+class MailCodes(Protocol):
+    """Códigos de seis dígitos. Solo se guarda su huella."""
+
+    def create(
+        self, purpose: str, key: str, user_id: UUID | None, code: str, expires_at: datetime
+    ) -> UUID: ...
+    def use(self, code_id: UUID, purpose: str, code: str, now: datetime) -> "CodeUse": ...
+
+
+@dataclass(frozen=True, slots=True)
+class CodeUse:
+    """`tries_left` es None si el código ya no servía antes de este intento."""
+
+    user_id: UUID | None = None
+    key: str = ""
+    tries_left: int | None = None
+
+
 class Mailer(Protocol):
-    def send_reset(self, account: Account, token: str) -> None: ...
+    def send_reset(self, account: Account, token: str, code: str) -> None: ...
     def send_password_changed(self, account: Account) -> None: ...
-    def send_verification(self, account: Account, token: str) -> None: ...
+    def send_verification(self, account: Account, token: str, code: str) -> None: ...

@@ -83,8 +83,19 @@ def test_focus_ring_is_visible() -> None:
         assert contrast(PALETTE["accent"], PALETTE[ground]) >= 3
 
 
+def _pages() -> list[Path]:
+    """Sin los correos: sus programas no entienden variables ni hojas de estilo."""
+    return [p for p in TEMPLATES.rglob("*.html") if p.parent.name != "email"]
+
+
 def _files() -> list[Path]:
-    return [*CSS.glob("*.css"), *TEMPLATES.rglob("*.html")]
+    return [*CSS.glob("*.css"), *_pages()]
+
+
+def test_mail_uses_the_same_palette() -> None:
+    mails = [p.read_text(encoding="utf-8") for p in TEMPLATES.rglob("email/*.html")]
+    assert mails
+    assert set(HEX.findall("".join(mails))) <= set(PALETTE.values())
 
 
 def test_colors_live_only_in_tokens() -> None:
@@ -101,9 +112,7 @@ def test_templates_have_no_inline_styles_or_scripts() -> None:
     """Preparan la política CSP estricta de la fase 10: sin style=, on…= ni <script> en línea."""
     inline = re.compile(r"\sstyle=|\son[a-z]+=|<script(?![^>]*\ssrc=)|<style")
     offenders = [
-        str(p.relative_to(ROOT))
-        for p in TEMPLATES.rglob("*.html")
-        if inline.search(p.read_text(encoding="utf-8"))
+        str(p.relative_to(ROOT)) for p in _pages() if inline.search(p.read_text(encoding="utf-8"))
     ]
     assert offenders == []
 

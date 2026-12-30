@@ -1,12 +1,13 @@
 """Vistas de acceso y de cuenta. Solo traducen: validan, llaman al caso de uso y responden."""
 
 from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,15 +19,19 @@ from django.views.decorators.http import require_http_methods, require_POST
 from cauce.identity.application import authentication, password, recovery, registration
 from cauce.identity.application import second_factor as two_factor
 from cauce.identity.application.authentication import SignInResult
+from cauce.identity.domain import codes as mail_codes
 from cauce.identity.domain.accounts import Account
 from cauce.identity.domain.errors import (
     AccountExistsError,
+    CodesBlockedError,
     InvalidCredentialsError,
     InvalidLinkError,
     InvalidSecondFactorError,
     NotHumanError,
     SecondFactorAlreadyEnabledError,
+    SpentCodeError,
     TooManyAttemptsError,
+    WrongCodeError,
 )
 from cauce.identity.infrastructure.models import User
 from cauce.identity.infrastructure.qr import qr_svg
@@ -46,6 +51,8 @@ from cauce.shared.interface.request_meta import client_ip
 PENDING_KEY = "_pending_second_factor"
 PENDING_LIFETIME = timedelta(minutes=5)
 NEW_CODES_KEY = "_new_backup_codes"
+MAIL_CODE_KEY = "_mail_code"
+RESEND_AFTER = 30  # segundos; solo evita pedir otro por impaciencia, el límite real va aparte
 NOTICES = {
     "contrasena-cambiada": ("ok", "Guardamos tu contraseña nueva."),
     "verificacion-activada": ("ok", "La verificación en dos pasos está activa."),
@@ -53,8 +60,8 @@ NOTICES = {
     "codigos-nuevos": ("ok", "Generamos códigos de respaldo nuevos; los anteriores ya no sirven."),
     "contrasena-incorrecta": ("err", "La contraseña no es correcta. No cambiamos nada."),
     "demasiados-intentos": ("err", TooManyAttemptsError.title),
-    "correo-enviado": ("ok", "Te enviamos un enlace. Ábrelo para confirmar tu correo."),
-    "demasiados-correos": ("err", "Ya te enviamos varios enlaces. Revisa tu correo no deseado."),
+    "correo-confirmado": ("ok", "Confirmamos tu correo."),
+    "demasiados-correos": ("err", "Ya te enviamos varios códigos. Revisa tu correo no deseado."),
 }
 
 
@@ -63,7 +70,8 @@ def _now() -> datetime:
 
 
 def _status(error: str) -> int:
-    return 429 if error == TooManyAttemptsError.title else 422 if error else 200
+    waits = {TooManyAttemptsError.title, CodesBlockedError.title}
+    return 429 if error in waits else 422 if error else 200
 
 
 def _enter(request: HttpRequest, result: SignInResult) -> HttpResponse:
@@ -99,6 +107,56 @@ def _account(request: HttpRequest) -> Account:
     return account
 
 
+# Códigos de seis dígitos: la página los envía sola y espera JSON; sin JavaScript, un formulario
+
+
+def _code_page(
+    request: HttpRequest, template: str, context: dict[str, Any], *, error: str = "", spent: bool
+) -> HttpResponse:
+    status = _status(error)
+    if error and request.headers.get("Accept") == "application/json":
+        return JsonResponse({"error": error, "spent": spent}, status=status)
+    return render(request, template, {**context, "error": error, "spent": spent}, status=status)
+
+
+def _code_accepted(request: HttpRequest, url: str) -> HttpResponse:
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"next": url})
+    return redirect(url)
+
+
+def _remember_code(
+    request: HttpRequest, purpose: str, code_id: UUID, email: str, next_url: str = ""
+) -> None:
+    before = _pending_code(request, purpose)
+    request.session[MAIL_CODE_KEY] = {
+        "id": str(code_id),
+        "purpose": purpose,
+        "email": email,
+        "sent": _now().isoformat(),
+        "again": bool(before and before["email"] == email),
+        "next": next_url,
+    }
+
+
+def _pending_code(request: HttpRequest, purpose: str) -> dict[str, Any] | None:
+    pending = request.session.get(MAIL_CODE_KEY)
+    return pending if pending and pending["purpose"] == purpose else None
+
+
+def _mail_code_page(
+    request: HttpRequest, pending: dict[str, Any], *, error: str = "", spent: bool = False
+) -> HttpResponse:
+    elapsed = (_now() - datetime.fromisoformat(pending["sent"])).total_seconds()
+    context = {
+        "pending": pending,
+        "wait": 0 if spent else max(0, round(RESEND_AFTER - elapsed)),
+        "minutes": int(mail_codes.LIFETIME.total_seconds() // 60),
+    }
+    template = f"identity/{pending['purpose']}_code.html"
+    return _code_page(request, template, context, error=error, spent=spent)
+
+
 # Alta, inicio y cierre de sesión
 
 
@@ -125,9 +183,13 @@ def sign_up(request: HttpRequest) -> HttpResponse:
         except (AccountExistsError, NotHumanError, TooManyAttemptsError) as failure:
             error = failure.detail
         else:
-            _send_verification(request, account)
             start_session(request, account.id)
-            return redirect(_next_url(request))
+            target = _next_url(request)
+            try:
+                asked = _send_verification(request, account, target)
+            except TooManyAttemptsError:  # ya tiene su cuenta: puede confirmar después
+                asked = False
+            return redirect("identity:verify_code") if asked else redirect(target)
     elif request.method == "POST":
         error = "Revisa los campos marcados."
     site_key = settings.TURNSTILE_SITE_KEY
@@ -187,10 +249,11 @@ def second_factor(request: HttpRequest) -> HttpResponse:
         else:
             request.session.pop(PENDING_KEY, None)
             start_session(request, account.id)
-            return redirect(pending["next"])
+            return _code_accepted(request, pending["next"])
     elif request.method == "POST":
         error = "Escribe el código."
-    return render(request, "identity/second_factor.html", {"error": error}, status=_status(error))
+    context = {"backup": "respaldo" in request.POST}
+    return _code_page(request, "identity/second_factor.html", context, error=error, spent=False)
 
 
 @never_cache
@@ -205,15 +268,22 @@ def sign_out(request: HttpRequest) -> HttpResponse:
 # Correo: recuperar la contraseña y verificar la dirección
 
 
-def _send_verification(request: HttpRequest, account: Account) -> None:
-    if settings.EMAIL_ENABLED:
-        recovery.request_verification(
-            account,
-            ip=client_ip(request),
-            now=_now(),
-            tokens=deps.mail_tokens,
-            mailer=deps.mailer,
-        )
+def _send_verification(request: HttpRequest, account: Account, next_url: str = "") -> bool:
+    """Si hay un código por escribir."""
+    if not settings.EMAIL_ENABLED:
+        return False
+    code_id = recovery.request_verification(
+        account,
+        ip=client_ip(request),
+        now=_now(),
+        tokens=deps.mail_tokens,
+        codes=deps.mail_codes,
+        mailer=deps.mailer,
+    )
+    if code_id is None:
+        return False
+    _remember_code(request, mail_codes.VERIFY, code_id, account.email, next_url)
+    return True
 
 
 @never_cache
@@ -222,25 +292,55 @@ def forgot_password(request: HttpRequest) -> HttpResponse:
     if not settings.EMAIL_ENABLED:
         raise Http404
     form = EmailForm(request.POST or None)
-    error, sent = "", False
+    error = ""
     if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
         try:
-            recovery.request_reset(
-                form.cleaned_data["email"],
+            code_id = recovery.request_reset(
+                email,
                 ip=client_ip(request),
                 now=_now(),
                 accounts=deps.accounts,
                 tokens=deps.mail_tokens,
+                codes=deps.mail_codes,
                 mailer=deps.mailer,
             )
-            sent = True
         except TooManyAttemptsError:
-            error = "Ya pediste varios enlaces. Revisa tu correo o espera una hora."
+            error = "Ya pediste varios códigos. Revisa tu correo o espera una hora."
+        else:
+            _remember_code(request, mail_codes.RESET, code_id, email)
+            return redirect("identity:reset_code")
     elif request.method == "POST":
         error = "Escribe un correo válido."
-    context = {"form": form, "error": error, "sent": sent}
+    context = {"form": form, "error": error}
     status = 429 if error.startswith("Ya") else 422 if error else 200
     return render(request, "identity/forgot_password.html", context, status=status)
+
+
+@never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def reset_code(request: HttpRequest) -> HttpResponse:
+    pending = _pending_code(request, mail_codes.RESET)
+    if not pending:
+        return redirect("identity:forgot_password")
+    if request.method == "GET":
+        return _mail_code_page(request, pending)
+    try:
+        token = recovery.reset_token(
+            UUID(pending["id"]),
+            pending["email"],
+            request.POST.get("code", ""),
+            ip=client_ip(request),
+            now=_now(),
+            tokens=deps.mail_tokens,
+            codes=deps.mail_codes,
+        )
+    except (WrongCodeError, SpentCodeError, CodesBlockedError) as failure:
+        spent = not isinstance(failure, WrongCodeError)
+        return _mail_code_page(request, pending, error=failure.detail, spent=spent)
+    request.session.pop(MAIL_CODE_KEY, None)
+    return _code_accepted(request, reverse("identity:reset_password", kwargs={"token": token}))
 
 
 @never_cache
@@ -279,10 +379,43 @@ def resend_verification(request: HttpRequest) -> HttpResponse:
     if not settings.EMAIL_ENABLED:
         raise Http404
     try:
-        _send_verification(request, _account(request))
+        before = _pending_code(request, mail_codes.VERIFY)
+        asked = _send_verification(request, _account(request), before["next"] if before else "")
     except TooManyAttemptsError:
         return _account_notice("demasiados-correos")
-    return _account_notice("correo-enviado")
+    return redirect("identity:verify_code" if asked else "identity:account")
+
+
+@login_required
+@never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def verify_code(request: HttpRequest) -> HttpResponse:
+    pending = _pending_code(request, mail_codes.VERIFY)
+    current = _account(request)
+    if not pending or pending["email"] != current.email:
+        return redirect("identity:account")
+    done = pending["next"] or f"{reverse('identity:account')}?aviso=correo-confirmado"
+    if current.email_verified:  # con el botón del correo, quizá desde el teléfono
+        request.session.pop(MAIL_CODE_KEY, None)
+        return _code_accepted(request, done)
+    if request.method == "GET":
+        return _mail_code_page(request, pending)
+    try:
+        recovery.verify_code(
+            UUID(pending["id"]),
+            current.email,
+            request.POST.get("code", ""),
+            ip=client_ip(request),
+            now=_now(),
+            accounts=deps.accounts,
+            codes=deps.mail_codes,
+        )
+    except (WrongCodeError, SpentCodeError, CodesBlockedError) as failure:
+        spent = not isinstance(failure, WrongCodeError)
+        return _mail_code_page(request, pending, error=failure.detail, spent=spent)
+    request.session.pop(MAIL_CODE_KEY, None)
+    return _code_accepted(request, done)
 
 
 @never_cache
@@ -382,11 +515,13 @@ def enable_second_factor(request: HttpRequest) -> HttpResponse:
             error = failure.detail
         else:
             request.session[NEW_CODES_KEY] = codes
-            return _account_notice("verificacion-activada")
+            account_url = reverse("identity:account")
+            return _code_accepted(request, f"{account_url}?aviso=verificacion-activada")
     elif request.method == "POST":
         error = "Escribe el código."
-    context = {"secret": secret, "qr": qr_svg(uri), "error": error}
-    return render(request, "identity/enable_second_factor.html", context, status=_status(error))
+    context = {"secret": secret, "qr": qr_svg(uri)}
+    template = "identity/enable_second_factor.html"
+    return _code_page(request, template, context, error=error, spent=False)
 
 
 @login_required

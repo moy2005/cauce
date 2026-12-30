@@ -1,0 +1,24 @@
+{% comment %}Los programas de correo ignoran hojas de estilo y variables: aquí sí van estilos en línea. El código es texto seguido, sin espacios, para que al copiarlo salga completo.{% endcomment %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="color-scheme" content="light">
+<title>{{ code }} es tu código de Cauce</title>
+</head>
+<body style="margin:0;padding:0;background:#F6F5F7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F5F7;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border-radius:14px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#1B1A1D;">
+<tr><td align="center" style="padding:36px 28px 0;font-size:16px;line-height:24px;color:#5D5A62;">Tu código de Cauce</td></tr>
+<tr><td align="center" style="padding:12px 20px 0;"><div style="display:inline-block;padding:18px 16px 18px 26px;background:#FAF1F5;border-radius:12px;font-family:Consolas,Menlo,'Courier New',monospace;font-size:42px;line-height:48px;font-weight:700;letter-spacing:10px;color:#8A1F57;-webkit-user-select:all;user-select:all;">{{ code }}</div></td></tr>
+<tr><td align="center" style="padding:14px 28px 0;font-size:14px;line-height:21px;color:#5D5A62;">Cópialo y vuelve a la página de Cauce. Vence en 15 minutos.</td></tr>
+<tr><td align="center" style="padding:28px 28px 0;font-size:16px;line-height:24px;">{% block lead %}{% endblock %}</td></tr>
+<tr><td align="center" style="padding:16px 28px 0;"><a href="{{ url }}" style="display:inline-block;padding:14px 28px;background:#8A1F57;border-radius:8px;color:#FFFFFF;font-size:16px;line-height:20px;font-weight:600;text-decoration:none;">{% block button %}{% endblock %}</a></td></tr>
+<tr><td align="center" style="padding:28px 28px 36px;font-size:13px;line-height:20px;color:#5D5A62;">{% block foot %}{% endblock %} Nadie de Cauce te pedirá este código.</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

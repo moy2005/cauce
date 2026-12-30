@@ -40,7 +40,8 @@ class TestSignup:
             },
         )
         assert response.status_code == 302
-        assert response["Location"] == "/espacios/"
+        assert response["Location"] == "/cuenta/correo/codigo/"
+        assert client.get("/espacios/").status_code == 200
         user = User.objects.get()
         assert user.email == "ana@ejemplo.com"
         assert user.password.startswith("md5$")  # en pruebas; Argon2 en producción

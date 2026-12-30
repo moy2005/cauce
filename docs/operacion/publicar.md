@@ -55,6 +55,12 @@ Sin correo no hay «¿Olvidaste tu contraseña?» y las invitaciones se comparte
 - **Brevo** ([app.brevo.com](https://app.brevo.com), 300 correos al día): crea una llave de API, verifica tu correo como remitente y, en *Security → Authorized IPs*, desactiva el bloqueo de IP desconocidas, porque la de Render cambia. En Render: `BREVO_API_KEY`, `BREVO_FROM_EMAIL` (tu correo verificado) y `BREVO_FROM_NAME` (el nombre que se ve; si falta, «Cauce»).
 - **Turnstile** (Cloudflare → *Turnstile → Add widget*, con el dominio de Render): `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`.
 
+Si un correo no llega, abre `/health/ready`: `mail` dice si el último falló y por qué.
+
+- `401 (unauthorized)`: la clave no es correcta o Brevo bloqueó la IP.
+- `400 (invalid_parameter)`: el remitente no está verificado.
+- `ok`: Brevo lo aceptó. Búscalo en *Transactional → Logs*, en correo no deseado, o revisa que exista una cuenta con ese correo.
+
 ## Comprobar
 
 ```

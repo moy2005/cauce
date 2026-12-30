@@ -55,18 +55,21 @@ def _link(name: str, token: str) -> str:
 
 
 class AccountMailer:
-    def _post(self, account: Account, subject: str, template: str, url: str) -> None:
-        context = {"name": account.full_name, "url": url}
-        mail.post(account.email, subject, f"identity/email/{template}.txt", context)
+    def _post_code(self, account: Account, template: str, url: str, code: str) -> None:
+        # El código va primero en el asunto: se lee en el aviso del teléfono sin abrir el correo.
+        context = {"name": account.full_name, "url": url, "code": code}
+        path = f"identity/email/{template}"
+        subject = f"{code} es tu código de Cauce"
+        mail.post(account.email, subject, f"{path}.txt", context, html=f"{path}.html")
 
-    def send_reset(self, account: Account, token: str) -> None:
-        url = _link("reset_password", token)
-        self._post(account, "Cambia tu contraseña de Cauce", "reset", url)
+    def send_reset(self, account: Account, token: str, code: str) -> None:
+        self._post_code(account, "reset", _link("reset_password", token), code)
 
     def send_password_changed(self, account: Account) -> None:
         url = settings.SITE_URL.rstrip("/") + reverse("identity:forgot_password")
-        self._post(account, "Cambiaste tu contraseña de Cauce", "password_changed", url)
+        context = {"name": account.full_name, "url": url}
+        subject = "Cambiaste tu contraseña de Cauce"
+        mail.post(account.email, subject, "identity/email/password_changed.txt", context)
 
-    def send_verification(self, account: Account, token: str) -> None:
-        url = _link("verify_email", token)
-        self._post(account, "Confirma tu correo en Cauce", "verify", url)
+    def send_verification(self, account: Account, token: str, code: str) -> None:
+        self._post_code(account, "verify", _link("verify_email", token), code)

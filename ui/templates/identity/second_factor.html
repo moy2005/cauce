@@ -1,12 +1,24 @@
 {% extends "layouts/card.html" %}
+{% load static %}
 {% block title %}Verificación en dos pasos · Cauce{% endblock %}
+{% block head %}<script src="{% static 'js/codigo.js' %}" defer></script>{% endblock %}
 {% block card %}
+<h1>Verificación en dos pasos</h1>
+<p>Escribe el código que muestra tu app de autenticación.</p>
 <form method="post" class="form" novalidate>
   {% csrf_token %}
-  <h1>Verificación en dos pasos</h1>
-  <p>Escribe el código de 6 dígitos de tu app de autenticación, o uno de tus códigos de respaldo.</p>
-  {% if error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
-  <c-field label="Código" name="code" autocomplete="one-time-code" inputmode="numeric" mono="1" required="1" />
-  <div class="actions"><c-button type="submit" variant="primary">Verificar</c-button><c-button variant="ghost" href="{% url 'identity:login' %}">Volver</c-button></div>
+  {% if backup %}<c-code />{% else %}<c-code :error="error" />{% endif %}
+  <div class="actions code-send"><c-button type="submit" variant="primary">Verificar</c-button></div>
 </form>
+<details class="more"{% if backup %} open{% endif %}>
+  <summary>Usar un código de respaldo<c-icon name="chevron" /></summary>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="respaldo" value="1">
+    {% if backup and error %}<c-notice tone="err">{{ error }}</c-notice>{% endif %}
+    <c-field label="Código de respaldo" name="code" id="backup" autocomplete="off" mono="1" required="1" />
+    <div class="actions"><c-button type="submit">Usar código</c-button></div>
+  </form>
+</details>
+<p class="small"><a href="{% url 'identity:login' %}">Volver a entrar</a></p>
 {% endblock %}

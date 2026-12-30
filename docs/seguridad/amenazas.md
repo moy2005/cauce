@@ -32,8 +32,8 @@ Revisado el 22/12/2026, al cerrar la fase 10. Se revisa de nuevo cuando un cambi
 | Adivinar contraseñas o códigos | Argon2; 5 fallos por cuenta y 20 por IP cada 15 minutos; también dentro de una sesión abierta | `tests/integration/identity` |
 | Falsificar la IP para saltarse esos límites | La IP sale de la conexión o de `CLIENT_IP_HEADER`, que solo escribe el proxy | `test_security_headers.py` |
 | Registros automáticos | Cloudflare Turnstile y 5 registros por IP cada hora | `tests/integration/identity` |
-| Robar una cuenta con «Olvidé mi contraseña» | Enlace firmado de 1 hora y un uso; misma respuesta exista o no la cuenta; el segundo factor se sigue pidiendo; aviso por correo al cambiarla | `identity/test_recovery.py` |
-| Usar a Cauce para llenar buzones ajenos | 3 correos por dirección y 10 por IP cada hora; solo invita quien confirmó su correo; la demostración no envía | `test_recovery.py`, `demo/test_demo.py` |
+| Robar una cuenta con «Olvidé mi contraseña» | Enlace firmado de 1 hora y un uso; código de 6 dígitos ligado al navegador que lo pidió, 15 minutos, 5 intentos y 15 fallos al día por correo; misma respuesta exista o no la cuenta; el segundo factor se sigue pidiendo; aviso por correo al cambiarla | `identity/test_recovery.py` |
+| Usar a Cauce para llenar buzones ajenos | 5 correos por dirección y 10 por IP cada hora; solo invita quien confirmó su correo; la demostración no envía | `test_recovery.py`, `demo/test_demo.py` |
 | Abusar de la demostración sin cuenta | Un espacio aislado por visita, mismos límites y casilla que el registro, borrado a las 24 horas | `demo/test_demo.py` |
 | Código ajeno en la página (XSS) | Autoescape y una CSP sin scripts ni estilos en línea | `test_security_headers.py`, `test_extreme_data.py` |
 | Acciones desde otro sitio (CSRF, clickjacking) | Token de Django, cookies `Secure`, `HttpOnly` y `SameSite`, `frame-ancestors 'none'` | escaneo de ZAP |

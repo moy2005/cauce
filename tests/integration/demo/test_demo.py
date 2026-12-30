@@ -100,7 +100,7 @@ def test_a_guest_can_sign_up(client: Client) -> None:
     assert client.get("/registro/").status_code == 200
     data = {"full_name": "Ana", "email": "ana@ejemplo.com"}
     answer = client.post("/registro/", {**data, "password1": PASSWORD, "password2": PASSWORD})
-    assert answer.headers["Location"] == "/espacios/"
+    assert answer.headers["Location"] == "/cuenta/correo/codigo/"
     assert client.get("/cuenta/").context["account"].email == "ana@ejemplo.com"
     assert client.session.get_expiry_age() > 7 * 24 * 3600  # ya no vence con la demo
 

@@ -33,6 +33,7 @@ class Actions:
     PASSWORD_RESET_REQUESTED = "identity.password_reset_requested"  # noqa: S105
     PASSWORD_RESET = "identity.password_reset"  # noqa: S105
     VERIFICATION_REQUESTED = "identity.verification_requested"
+    MAIL_CODE_FAILED = "identity.mail_code_failed"
     EMAIL_VERIFIED = "identity.email_verified"
     TWO_FACTOR_ENABLED = "identity.two_factor_enabled"
     TWO_FACTOR_DISABLED = "identity.two_factor_disabled"

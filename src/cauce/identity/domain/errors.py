@@ -31,7 +31,25 @@ class AccountExistsError(ConflictError):
 
 class InvalidLinkError(DomainError):
     code = "invalid_link"
-    title = "El enlace ya se usó, venció o está incompleto. Pide uno nuevo."
+    title = "El enlace ya se usó, venció o está incompleto. Pide otro correo."
+
+
+class WrongCodeError(DomainError):
+    code = "wrong_code"
+    title = "Ese código no es correcto."
+
+
+class SpentCodeError(DomainError):
+    """Venció, se usó o se agotaron sus intentos: ya no vale la pena escribir otro."""
+
+    code = "spent_code"
+    title = "Ese código ya no sirve. Pide uno nuevo."
+
+
+class CodesBlockedError(DomainError):
+    code = "codes_blocked"
+    title = "Hubo muchos códigos equivocados. Usa el botón que viene en el correo."
+    status = 429
 
 
 class SecondFactorAlreadyEnabledError(ConflictError):

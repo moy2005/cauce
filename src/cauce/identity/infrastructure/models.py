@@ -100,6 +100,29 @@ class TotpDevice(models.Model):
         return f"TOTP de {self.user_id}"
 
 
+class MailCode(models.Model):
+    """Código de seis dígitos enviado por correo. Dura minutos y se borra al usarse."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    purpose = models.CharField(max_length=10)
+    # Huella del correo al que se pidió, como en la bitácora de intentos.
+    email_key = models.CharField(max_length=40)
+    # Vacío si no hay cuenta con ese correo: la página no debe delatarlo.
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, related_name="+")
+    # HMAC con la llave del servicio: con seis dígitos, un hash simple se revierte al instante.
+    code_hmac = models.CharField(max_length=64)
+    tries = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        db_table = "identity_mail_code"
+        verbose_name = "código por correo"
+        verbose_name_plural = "códigos por correo"
+
+    def __str__(self) -> str:
+        return f"Código por correo {self.id}"
+
+
 class BackupCode(models.Model):
     """Código de respaldo de un solo uso; solo se guarda su hash."""
 

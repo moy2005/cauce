@@ -7,7 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from cauce.engine.api import every_minute
-from cauce.identity.api import purge_sessions
+from cauce.identity.api import purge_mail_codes, purge_sessions
 from cauce.shared.infrastructure.encryption import RESEALERS, Keyring, Resealer, get_keyring
 from cauce.triggers.application.edge import EdgeSync
 from cauce.triggers.application.schedules import fire_due
@@ -50,6 +50,7 @@ def register() -> None:
     )
     # `identity` está abajo del motor y no puede registrarse solo.
     every_minute("sessions", lambda: purge_sessions(timezone.now()))
+    every_minute("mail_codes", lambda: purge_mail_codes(timezone.now()))
     every_minute("edge", sync_edge)
     RESEALERS["webhooks"] = Resealer(
         "secretos de webhook", reseal_secrets, count_stale_secrets, count_unreadable_secrets

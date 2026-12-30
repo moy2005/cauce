@@ -101,6 +101,10 @@ Licencias OFL en `ui/static/fonts/`. Solo el subconjunto latino (incluye acentos
 
 Clases de pantalla (en `screens.css`): `.card` y `.card--wide` para acceso y cuenta; `.secret` para valores que se muestran una sola vez (tokens y enlaces de invitación), seleccionables con un clic; `.matrix` para la tabla de permisos por rol. `.provider-list` para elegir proveedor de credencial y `.pick-list` para elegir un paso o un tipo de paso. `.flow-head` lleva el nombre del flujo, sus pestañas y sus acciones; `.editor` pone el diagrama junto al panel (`.editor-panel`), y por debajo de 72 rem muestra uno a la vez. `.row-pair` son filas de nombre y valor: nunca se pide JSON a una persona. `.schedule` muestra solo los campos de la opción elegida, sin JavaScript. Un secreto ya guardado se muestra solo como `••••` y sus últimos 4 caracteres; sus campos son `type="password"` y nunca se rellenan al volver a mostrar el formulario.
 
+### Código de 6 dígitos (`<c-code>`)
+
+Un solo campo real con seis cuadros dibujados encima, para que pegar y el autocompletado del teléfono funcionen. Se envía solo al completarse. Escribir da un pulso corto a cada cuadro; revisar, una ola; acertar, verde en cascada; fallar, una sacudida, el motivo y el campo vacío listo para otro intento. Leer lo copiado solo ocurre con «Pegar código» o, si la persona ya dio ese permiso, al volver a la página.
+
 ## Grafo
 
 El grafo es SVG generado en el servidor (`workflows/_graph_svg.html`): capas por camino más largo a partir del orden de Kahn y heurística del baricentro para reducir cruces. En el editor, cada nodo es un enlace que abre su panel, cada conexión lleva un «+» para agregar un paso ahí, el dibujo va de arriba abajo para que un flujo normal quepa sin desplazarse; los pasos con problemas se marcan como fallidos. En una ejecución, cada nodo dice su estado con color, ícono y texto; el paso elegido lleva un aro, y las conexiones que no se tomaron se ven tenues.

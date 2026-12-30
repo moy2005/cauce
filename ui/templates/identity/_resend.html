@@ -1,0 +1,5 @@
+<form method="post" action="{{ action }}" class="code-resend" data-resend="{{ wait }}">
+  {% csrf_token %}
+  {% if email %}<input type="hidden" name="email" value="{{ email }}">{% endif %}
+  <c-button type="submit" variant="ghost">Enviar otro código</c-button>
+</form>

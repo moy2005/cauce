@@ -7,9 +7,19 @@ from uuid import UUID
 from django.contrib.auth import authenticate
 from django.contrib.sessions.models import Session
 from django.db import transaction
+from django.db.models import F
+from django.utils.crypto import constant_time_compare, salted_hmac
 
+from cauce.identity.application.ports import CodeUse
 from cauce.identity.domain.accounts import Account
-from cauce.identity.infrastructure.models import BackupCode, TotpDevice, User, normalize_email
+from cauce.identity.domain.codes import MAX_TRIES
+from cauce.identity.infrastructure.models import (
+    BackupCode,
+    MailCode,
+    TotpDevice,
+    User,
+    normalize_email,
+)
 from cauce.shared.infrastructure.encryption import get_keyring
 
 
@@ -131,6 +141,40 @@ class DjangoSecondFactors:
     def remove(self, user_id: UUID) -> None:
         TotpDevice.objects.filter(user_id=user_id).delete()
         BackupCode.objects.filter(user_id=user_id).delete()
+
+
+class DjangoMailCodes:
+    @staticmethod
+    def _hmac(code_id: UUID, code: str) -> str:
+        return salted_hmac(f"cauce.identity.codigo:{code_id}", code, algorithm="sha256").hexdigest()
+
+    def create(
+        self, purpose: str, key: str, user_id: UUID | None, code: str, expires_at: datetime
+    ) -> UUID:
+        """No anula los anteriores: si no, cualquiera que sepa el correo dejaría inservible el
+        código que su dueño está escribiendo."""
+        row = MailCode(purpose=purpose, email_key=key, user_id=user_id, expires_at=expires_at)
+        row.code_hmac = self._hmac(row.id, code)
+        row.save(force_insert=True)
+        return row.id
+
+    def use(self, code_id: UUID, purpose: str, code: str, now: datetime) -> CodeUse:
+        """Cuenta el intento antes de comparar: varias peticiones a la vez no ganan intentos."""
+        alive = MailCode.objects.filter(id=code_id, purpose=purpose, expires_at__gt=now)
+        if not alive.filter(tries__lt=MAX_TRIES).update(tries=F("tries") + 1):
+            return CodeUse()
+        row = MailCode.objects.filter(id=code_id).first()
+        if row is None:  # lo usó otra petición en este instante
+            return CodeUse()
+        right = constant_time_compare(row.code_hmac, self._hmac(code_id, code))
+        if right and row.user_id and MailCode.objects.filter(id=code_id).delete()[0]:
+            return CodeUse(row.user_id, row.email_key)
+        return CodeUse(None, row.email_key, max(MAX_TRIES - row.tries, 0))
+
+
+def purge_mail_codes(now: datetime) -> int:
+    old = MailCode.objects.filter(expires_at__lt=now).values_list("pk", flat=True)
+    return MailCode.objects.filter(pk__in=list(old[:5000])).delete()[0]
 
 
 def reseal_second_factors() -> int:
